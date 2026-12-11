@@ -156,8 +156,8 @@ export function montarTienda(root, ganchos = {}) {
   };
   // Poderes que dependen de CONF (D66): el texto sale de los mismos números que usa la cuenta.
   const PODER = {
-    mandril: () => G.CONF.jefeFila ? `Jefe de fila: 4 veces más rápido, y además el ritmo de todo su sector ×(1 + mandriles)^${coma(String(G.CONF.jefeFila))}.` : null,
-    capuchino: () => G.CONF.capuExp != null ? `Economista: maravedís de su sector ×(1 + capuchinos)^${coma(String(G.CONF.capuExp))}. No toca la probabilidad.` : null,
+    mandril: () => G.CONF.jefeFila ? `Jefe de fila: 4 veces más rápido, y acelera a todo su sector (cuantos más, más).` : null,
+    capuchino: () => G.CONF.capuExp != null ? `Economista: sube los maravedís de su sector (cuantos más, más). No toca la probabilidad.` : null,
   };
   function cuantos(op) {
     if (op.tipo) return p.sec[op.sec].monos[op.tipo] || 0;
@@ -165,6 +165,30 @@ export function montarTienda(root, ganchos = {}) {
   }
   // F18a (D70): el número que salta. Reinicia la animación CSS aunque se compre dos veces seguidas.
   function saltar(el) { if (!el) return; el.classList.remove('salta'); void el.offsetWidth; el.classList.add('salta'); }
+  // El efecto de comprar el próximo, ANTES de comprarlo (compra.js: la misma cuenta que el papelito de después). Cada
+  // tarjeta copia la partida: se recalcula a lo sumo una vez por segundo y apenas se compra algo.
+  let efectos = { t: -1e9, v: new Map() };
+  const efectoVivo = () => { efectos.t = -1e9; };
+  function vistaPrevia(op) {
+    const ahora = performance.now();
+    if (ahora - efectos.t > 1000) efectos = { t: ahora, v: new Map() };
+    let h = efectos.v.get(op.id);
+    if (h == null) {
+      const ef = efectoCompra(p, op), cs = ef.cambios.slice(0, 3);
+      h = cs.map(c => {
+        let txt = c.txt;
+        // la línea casi no se mueve con una compra chica: «10^12,57744 → 10^12,57743» es ruido; se dice el cambio en %
+        // (exacto: el tiempo esperado cambia en 10^(−Δ) con Δ el cambio del log de la tasa).
+        if (c.clave === 'linea' && c.antes !== c.despues && Math.abs(c.despues - c.antes) < 0.01) {
+          const pct = (Math.pow(10, c.antes - c.despues) - 1) * 100;
+          txt = `línea: ${pct < 0 ? '−' : '+'}${coma(Math.abs(pct).toPrecision(2))} %`;
+        } else if (c.clave === 'linea' && c.antes === c.despues) txt = 'línea: igual';
+        return `<span class="${c.clave === 'linea' && c.antes === c.despues ? 'igual' : c.mejora ? 'mejora' : 'peor'}">${txt}</span>`;
+      }).join(' · ');
+      efectos.v.set(op.id, h);
+    }
+    return h;
+  }
   const botones = new Map();
   function dibujarTienda() {
     const ops = G.opciones(p), caja = $('compras');
@@ -172,7 +196,7 @@ export function montarTienda(root, ganchos = {}) {
       let b = botones.get(op.id);
       if (!b) {
         b = document.createElement('button'); b.type = 'button'; b.className = 'compra';
-        b.innerHTML = '<span class="nom"></span><span class="precio"></span><span class="desc"></span>';
+        b.innerHTML = '<span class="nom"></span><span class="precio"></span><span class="desc"></span><span class="efecto"></span>';
         // el «?» va al costado (un botón no puede ir dentro de otro): la fila lleva los dos
         const fila = document.createElement('div'); fila.className = 'compraFila';
         fila.innerHTML = botonAyuda(op.tipo || op.id, op.nombre); fila.prepend(b); b.fila = fila;
@@ -181,7 +205,7 @@ export function montarTienda(root, ganchos = {}) {
           if (!o || o.precio > p.plata) return;
           const efecto = efectoCompra(p, o); // antes de comprar: la copia lleva la compra, p todavía no
           if (G.comprar(p, o)) {
-            dibujar(); saltar(b.querySelector('.nom')); saltar($('plata')); medir('compra_' + o.id);
+            efectoVivo(); dibujar(); saltar(b.querySelector('.nom')); saltar($('plata')); medir('compra_' + o.id);
             ganchos.alComprar?.(o, efecto, b);
           }
         });
@@ -193,6 +217,8 @@ export function montarTienda(root, ganchos = {}) {
       const su = op.tipo ? M.TIPOS[op.tipo].sueldo : G.CONF[op.id]?.sueldo;
       const d = (op.tipo ? (PODER[op.tipo]?.() ?? M.TIPOS[op.tipo].poder) : DESC[op.id]?.() ?? '') + (su ? ` Sueldo: ${fmtNum(su * G.CONF.jornal)} cada ${G.CONF.jornal / 60} min.` : '');
       const desc = b.querySelector('.desc'); if (desc.textContent !== d) desc.textContent = d;
+      const ef = b.querySelector('.efecto'), h = vistaPrevia(op);
+      if (ef._h !== h) { ef.innerHTML = h ? `Si lo comprás: ${h}` : ''; ef._h = h; }
       b.disabled = op.precio > p.plata;
     }
     const vivos = new Set(ops.map(o => o.id));
@@ -265,7 +291,7 @@ export function montarTienda(root, ganchos = {}) {
     const req = G.requisito(p), lg = p.ganado > 0 ? Math.log10(p.ganado) : 0, n = p.borradores.length;
     const ord = NOMBRE_ORD[n] ?? `${n + 1}.º`;
     const txt = `<div>Para tirar el ${ord} borrador hay que ganar <b>${fmtLg(req)}</b> maravedís en él. Llevás <b>${fmtNum(p.ganado)}</b>.</div>` +
-      `<div class="tenue">Tirarlo reinicia maravedís, monos, bananas y reclutadores. Quedan el mejor comienzo y la tinta (1 por borrador). ` +
+      `<div class="tenue">Tirarlo reinicia maravedís, monos, bananas y capataces. Quedan el mejor comienzo y la tinta (1 por borrador). ` +
       `Al releerlo, cada letra del mejor comienzo da ritmo ×${coma(String(G.CONF.releer))}` +
       (p.releidas ? ` (ahora ${p.releidas} letras: ×${coma(Math.pow(G.CONF.releer, p.releidas).toFixed(2))})` : '') + '.</div>';
     if ($('borrTexto').dataset.html !== txt) { $('borrTexto').innerHTML = txt; $('borrTexto').dataset.html = txt; }
@@ -286,7 +312,7 @@ export function montarTienda(root, ganchos = {}) {
   });
   $('tirar').addEventListener('click', () => {
     if (!G.puedeTirar(p)) return;
-    if (!gags.tiroAntes && !confirm('Tirar el borrador: se pierden los maravedís, los monos y los reclutadores. Quedan el mejor comienzo y 1 tinta. ¿Seguro?')) return;
+    if (!gags.tiroAntes && !confirm('Tirar el borrador: se pierden los maravedís, los monos y los capataces. Quedan el mejor comienzo y 1 tinta. ¿Seguro?')) return;
     gags.tiroAntes = true;
     G.tirarBorrador(p); medir('borrador_tirado_' + p.borradores.length);
     anotar(`Borrador tirado (van ${p.borradores.length}). Una gota de tinta para la próxima versión.`, 'bien');

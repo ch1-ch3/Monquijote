@@ -21,7 +21,7 @@ try {
   console.log('sala', await textos());
   guardar('LEY_sala.png', await c.captura());
   guardar('LEY_sala_pizarra.png', await c.captura(await panel()));
-  await c.eval(`document.querySelector('.law-full').open = true`); await c.sleep(400);
+  await c.eval(`document.querySelector('.law-full').open = true; document.querySelector('.law-mate').open = true`); await c.sleep(400);
   await c.eval(`document.querySelector('#panel-ley .panel-body').scrollTop = 1e6`); await c.sleep(400);
   guardar('LEY_sala_completa.png', await c.captura(await panel()));
 
@@ -50,7 +50,7 @@ try {
   await c.sleep(2500);
   guardar('LEY_granja_despues.png', await c.captura(await panel()));
   console.log('granja después', await textos());
-  await c.eval(`document.querySelector('.law-full').open = true`); await c.sleep(400);
+  await c.eval(`document.querySelector('.law-full').open = true; document.querySelector('.law-mate').open = true`); await c.sleep(400);
   await c.eval(`(() => { const b = document.querySelector('#panel-ley .panel-body'); b.scrollTop = document.querySelector('.law-full').offsetTop - b.offsetTop; })()`); await c.sleep(400);
   guardar('LEY_granja_completa.png', await c.captura(await panel()));
   console.log('errores:', c.errores.slice(0, 5));

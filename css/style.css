@@ -75,13 +75,24 @@ b, strong { font-weight: normal; }
 .ley-titular { font-size: calc(var(--fs) * 2); line-height: calc(var(--lh) * 2); color: var(--tinta); }
 .ley-titular .ley-frase { display: block; color: var(--resalta); }
 .ley-titular .ley-sale { color: var(--tinta); }
-.ley-compara { color: var(--tenue); margin-top: calc(var(--u) * 2); }
+.ley-compara { color: var(--tinta); font-size: calc(var(--fs) * 1.25); line-height: calc(var(--lh) * 1.25); margin-top: calc(var(--u) * 2); }
 .ley-mejor { font-size: calc(var(--fs) * 1.5); line-height: calc(var(--lh) * 1.5); letter-spacing: 0; white-space: pre; }
 .ley-mejor .si { color: var(--resalta); }
 .ley-mejor .no { color: rgba(238, 242, 232, .38); }
-.ley-cuenta b { white-space: nowrap; }
+.ley-cuenta { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; column-gap: calc(var(--u) * 3); margin-top: calc(var(--u) * 3); }
+.ley-cuenta .cc { display: flex; flex-direction: column; align-items: center; text-align: center; padding: calc(var(--u) * 4) calc(var(--u) * 2);
+  background: rgba(0, 0, 0, .18); border: var(--u) dashed rgba(238, 242, 232, .4); border-radius: calc(var(--u) * 2); min-height: calc(var(--lh) * 3.4); justify-content: center; }
+.ley-cuenta .cc b { font-size: calc(var(--fs) * 1.25); line-height: calc(var(--lh) * 1.25); color: var(--tinta); white-space: nowrap; }
+.ley-cuenta .cc span { color: var(--tenue); font-size: calc(var(--fs) * .8); line-height: calc(var(--lh) * .85); margin-top: calc(var(--u) * 2); }
+.ley-cuenta .cc.res { border-style: solid; border-color: #f6e27a; } .ley-cuenta .cc.res b { color: #f6e27a; }
+.ley-cuenta .op { color: var(--resalta); font-size: calc(var(--fs) * 1.5); }
+.ley-chiste { text-align: center; color: var(--resalta); margin-top: calc(var(--u) * 4); }
+.law-mate { margin-top: calc(var(--u) * 8); }
+.law-mate summary { cursor: pointer; color: var(--tenue); list-style: none; }
+.law-mate summary::-webkit-details-marker { display: none; }
+.law-mate > summary::before { content: '► '; } .law-mate[open] > summary::before { content: '▼ '; }
 .ley-camino { display: block; width: 100%; height: auto; margin-top: calc(var(--u) * 4); }
-.ley-escala { display: flex; justify-content: space-between; color: var(--tenue); }
+.ley-escala { display: flex; justify-content: space-between; gap: 1ch; color: var(--tenue); }
 .ley-falta { text-align: center; font-size: calc(var(--fs) * 1.5); line-height: calc(var(--lh) * 1.5); margin-top: calc(var(--u) * 2); }
 .ley-tec { margin-top: calc(var(--u) * 8); }
 /* el teclado: 33 teclas cuadradas. Dos cosas distintas, dos lenguajes: el BORDE y la letra en amarillo dicen «es de la
@@ -92,9 +103,9 @@ b, strong { font-weight: normal; }
   border: var(--u) solid rgba(238, 242, 232, .22); border-radius: calc(var(--u) * 2); line-height: calc(var(--lh) + var(--u) * 2); }
 .ley-teclado .tecla.frase { color: #f6e27a; border-color: #f6e27a; }
 .law-full { margin-top: calc(var(--u) * 12); border-top: var(--u) dashed rgba(238, 242, 232, .5); padding-top: calc(var(--u) * 4); }
-.law-full summary { cursor: pointer; color: var(--resalta); list-style: none; }
-.law-full summary::-webkit-details-marker { display: none; }
-.law-full summary::before { content: '► '; } .law-full[open] summary::before { content: '▼ '; }
+.law-full > summary { cursor: pointer; color: var(--resalta); list-style: none; }
+.law-full > summary::-webkit-details-marker { display: none; }
+.law-full > summary::before { content: '► '; } .law-full[open] > summary::before { content: '▼ '; }
 #panel-ley .f2 { grid-template-columns: 15ch 1fr; }
 #panel-ley .ayuda { display: inline-grid; place-items: center; width: calc(var(--u) * 16); height: calc(var(--u) * 16); padding: 0;
   margin-left: calc(var(--u) * 4); border-radius: 50%; border: var(--u) solid rgba(238, 242, 232, .7); background: #24403a;

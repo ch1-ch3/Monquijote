@@ -18,7 +18,7 @@ export const DICC = [...new Set([...CORTAS, ...PALABRAS])];
 // ritmo: tiros por segundo con 1 banana de base. Los números de precio/sueldo son de partida: los ajusta el simulador.
 export const TIPOS = {
   chimpance: { nombre: 'Chimpancé', escribe: 'letras', ritmo: 1, precio: 10, crece: 1.10, sueldo: 0.02,
-    poder: 'Ninguno: teclea parejo las 33 teclas. El mono del teorema.' },
+    poder: 'Sin poder especial: teclea parejo las 33 teclas. El mono del teorema.' },
   mandril: { nombre: 'Mandril', escribe: 'letras', ritmo: 4, precio: 400, crece: 1.18, sueldo: 0.6,
     poder: 'Fuerza bruta: 4 veces más rápido. Rompe teclados (1 cada ~10 min de trabajo).' },
   capuchino: { nombre: 'Capuchino', escribe: null, precio: 500, crece: 1.15, sueldo: 1.5,   // F19: antes 1500 ×1,25

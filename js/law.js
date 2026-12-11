@@ -76,6 +76,24 @@ export function comparacion(lgSeg, anio = new Date().getFullYear()) {
   if (lgSeg >= lg10(180)) return `${veces(lgSeg - lg10(180))} canciones de 3 minutos`;
   return 'menos que una canción de 3 minutos';
 }
+// Los años dichos en voz alta (es-AR: billón = 10^12): «unos 4 billones de años». Solo de millones a 10^24.
+export function enPalabras(lgA) {
+  const U = [[6, 'millones'], [9, 'mil millones'], [12, 'billones'], [15, 'mil billones'], [18, 'trillones'], [21, 'mil trillones']];
+  if (lgA < 6 || lgA >= 24) return '';
+  let u = U[0]; for (const x of U) if (lgA >= x[0] - 1e-9) u = x;
+  const m = Math.pow(10, lgA - u[0]);
+  return `≈ ${m >= 10 ? Math.round(m) : coma(m.toFixed(1)).replace(/,0$/, '')} ${u[1]}`;
+}
+// El chiste del «1 en 10^X»: contra qué cosa grande se compara. Exacta: veces = 10^(X − lo comparado).
+const LG_QUINI = lg10(9366819); // Quini 6: 6 números de 46, 1 en 9.366.819
+export function chance(lgUno) {
+  if (!isFinite(lgUno)) return '';
+  if (lgUno >= 80) return `son ${veces(lgUno - 80)} veces los átomos del universo (10^80)`;
+  if (lgUno >= 24) return `son ${veces(lgUno - 24)} veces las estrellas del universo (10^24)`;
+  if (lgUno >= 18.88) return `son ${veces(lgUno - 18.88)} veces los granos de arena de la Tierra (7,5x10^18)`;
+  if (lgUno >= LG_QUINI) return `es como ganar el Quini 6 ${coma((lgUno / LG_QUINI).toFixed(1))} veces seguidas`;
+  return 'es más fácil que ganar el Quini 6';
+}
 // Modo granja: los mismos números que la tienda y el antes → después de compra.js (G.lgTasa con la granja entera).
 // lgSeg = −log10 λ (tiempo esperado = 1/λ). Intentos por segundo: letras de todos los sectores + palabras gritadas.
 // P por intento = λ ÷ intentos por segundo: el promedio exacto de la puntería de todos los monos.
@@ -105,42 +123,53 @@ export class LawPanel {
         <div class="ley-mejor" data-f="mejorFrase"></div>
         <div class="law-dim" data-f="mejorQuien"></div>
         <div class="law-sec">La cuenta</div>
-        <div class="ley-cuenta">acertar las ${target.length} letras${A('acertar', 'acertar las letras')}: <b data-f="unoEn"></b> · tus monos prueban <b data-f="prueban"></b> por segundo${A('prueban', 'prueban por segundo')} → <b data-f="cuentaT"></b></div>
+        <div class="ley-cuenta">
+          <div class="cc"><b data-f="unoEn"></b><span>intentos que hacen falta${A('acertar', 'acertar las letras')}</span></div>
+          <div class="op">÷</div>
+          <div class="cc"><b data-f="prueban"></b><span>intentos por segundo${A('prueban', 'prueban por segundo')}</span></div>
+          <div class="op">=</div>
+          <div class="cc res"><b data-f="cuentaT"></b><span data-f="cuentaN">de espera</span></div>
+        </div>
+        <div class="ley-chiste" data-f="chiste"></div>
         <div class="law-sec">El camino del mono${A('camino', 'el camino del mono')}</div>
         <canvas class="ley-camino" width="200" height="32"></canvas>
-        <div class="ley-escala"><span data-f="desde"></span><span>1 día</span></div>
+        <div class="ley-escala"><span data-f="desde"></span><span class="law-dim">cada marca: 10 veces menos</span><span>1 día</span></div>
         <div class="ley-falta">faltan <b data-f="faltan"></b></div>
-        <div class="ley-tec"><div class="ley-teclado">${KEYS.map((ch, i) => `${i && i % 11 === 0 ? '<br>' : ''}<span class="tecla${new Set(target).has(ch) ? ' frase' : ''}">${ch === ' ' ? '_' : ch}</span>`).join('')}</div><div class="law-dim">borde amarillo: la tecla es de la frase («_» es el espacio) · relleno azul: tus monos la tocan más seguido que al azar${A('teclado', 'el teclado iluminado')}</div></div>
+        <div class="ley-tec"><div class="ley-teclado">${KEYS.map((ch, i) => `${i && i % 11 === 0 ? '<br>' : ''}<span class="tecla${new Set(target).has(ch) ? ' frase' : ''}">${ch === ' ' ? '_' : ch}</span>`).join('')}</div><div class="law-dim">amarillas: letras de la frase · más azul: más tecleada${A('teclado', 'el teclado iluminado')}</div></div>
       </div>
       <details class="law-full"><summary>Ver la cuenta completa</summary>
       <div class="law-body">
         <div data-f="granjaSec"></div>
+        <div class="law-sec">La pantalla de la sala</div>
         <div class="law-row law-dim" data-f="salaNota"></div>
-        <div class="law-sec">El teclado</div>
-        ${F('N', '<b data-f="N"></b> teclas · <b data-f="M"></b> monos')}
-        ${F('P(tecla)', '1/N = <b data-f="p1"></b>')}
-        <canvas class="law-bars" width="297" height="34"></canvas>
-        <div class="law-row law-dim" data-f="dist"></div>
-        ${F('Entropía' + A('entropia', 'la entropía'), 'H = -Σ p·log2 p = <b data-f="H"></b> bits <span class="law-dim">(máx <span data-f="Hmax"></span>)</span>')}
-        <div class="law-sec">El ritmo</div>
-        ${F('Velocidad', '<b data-f="vel"></b> <span class="law-dim">(1x = ~1 tecla/s por mono)</span>')}
-        ${F('Ritmo' + A('ritmo', 'el ritmo'), '<b data-f="rate"></b> letras/s <span class="law-dim">(medido <span data-f="rate2"></span>; sin interacciones <span data-f="rateBase"></span>)</span>')}
-        ${F('Modificad.' + A('modificadores', 'los modificadores'), '<b data-f="mods"></b>')}
+        ${F('Monos', '<b data-f="M"></b> tecleando')}
+        ${F('Ritmo' + A('ritmo', 'el ritmo'), '<b data-f="rate"></b> letras por segundo')}
+        ${F('Velocidad', '<b data-f="vel"></b>')}
+        ${F('Ayudas' + A('modificadores', 'los modificadores'), '<b data-f="mods"></b>')}
         <div class="law-row law-dim" data-f="modsDet"></div>
         <div class="law-row" data-f="angry"></div>
         <div class="law-row law-ev" data-f="ev"></div>
-        <div class="law-sec">Escribir «<span class="law-text">${target}</span>»</div>
-        ${F('L', '<b data-f="L"></b> letras')}
-        ${F('P' + A('probFrase', 'la P de la frase'), '<span data-f="pform"></span> = <b data-f="ptext"></b>')}
-        ${F('Intentos' + A('intentos', 'los intentos'), 'n = letras - L + 1 = <b data-f="n"></b>')}
-        ${F('No escrito' + A('noEscrito', 'no escrito'), 'X = prod (1 - P) = <b data-f="X"></b>')}
-        ${F('Tiempo esp.' + A('espera', 'el tiempo esperado'), '1/(P · ritmo) = <b data-f="eta"></b>')}
         <div class="law-row" data-f="delta"></div>
-        <div class="law-row law-dim">Cada letra cierra un intento: las ventanas se pisan, pero con P tan chica (1 - P)^n aproxima muy bien. Cada intento usa la P de su momento. La frase no se repite a sí misma: se esperan justo 1/P = N^L letras.</div>
-        <div class="law-sec">El absurdo</div>
-        ${F('Letras', '<b data-f="letters"></b> <span class="law-dim">(todas las visitas: <span data-f="allLetters"></span>)</span>')}
+        ${F('Letras', '<b data-f="letters"></b> <span class="law-dim">(en todas las visitas: <span data-f="allLetters"></span>)</span>')}
         ${F('Mejor' + A('mejor', 'el mejor intento'), '<b data-f="qbest"></b>')}
         <div class="law-row law-dim" data-f="qaut"></div>
+        <details class="law-mate"><summary>Para matemáticos: las fórmulas</summary>
+          <div data-f="granjaMate"></div>
+          <div class="law-sec">El teclado</div>
+          ${F('N', '<b data-f="N"></b> teclas')}
+          ${F('P(tecla)', '1/N = <b data-f="p1"></b>')}
+          <canvas class="law-bars" width="297" height="34"></canvas>
+          <div class="law-row law-dim" data-f="dist"></div>
+          ${F('Entropía' + A('entropia', 'la entropía'), 'H = -Σ p·log2 p = <b data-f="H"></b> bits <span class="law-dim">(máx <span data-f="Hmax"></span>)</span>')}
+          ${F('Ritmo medido', '<span data-f="rate2"></span> <span class="law-dim">(sin ayudas <span data-f="rateBase"></span>)</span>')}
+          <div class="law-sec">La frase</div>
+          ${F('L', '<b data-f="L"></b> letras')}
+          ${F('P' + A('probFrase', 'la P de la frase'), '<span data-f="pform"></span> = <b data-f="ptext"></b>')}
+          ${F('Intentos' + A('intentos', 'los intentos'), 'n = letras - L + 1 = <b data-f="n"></b>')}
+          ${F('No escrito' + A('noEscrito', 'no escrito'), 'X = prod (1 - P) = <b data-f="X"></b>')}
+          ${F('Tiempo esp.' + A('espera', 'el tiempo esperado'), '1/(P · ritmo) = <b data-f="eta"></b>')}
+          <div class="law-row law-dim">Cada letra cierra un intento. Las ventanas se pisan, pero con P tan chica (1 - P)^n aproxima muy bien. La frase no se repite a sí misma: se esperan justo 1/P = N^L letras.</div>
+        </details>
       </div></details>`;
     this.f = {}; root.querySelectorAll('[data-f]').forEach(el => (this.f[el.dataset.f] = el));
     this.bars = root.querySelector('.law-bars').getContext('2d');
@@ -180,22 +209,25 @@ export class LawPanel {
       set(f.compara, `y volvería a salir en ${t}`);
     } else {
       set(f.sale, isFinite(r.lgSeg) ? `sale en ${t}` : 'no sale nunca');
-      set(f.compara, isFinite(r.lgSeg) ? `o sea, ${comparacion(r.lgSeg)}` : !(r.intentosSeg > 0) ? 'todavía no hay monos tecleando: comprá el primero' : comparacion(r.lgSeg));
+      set(f.compara, isFinite(r.lgSeg) ? `o sea, ${comparacion(r.lgSeg).replace(/ \([^)]*\)$/, '')}` : !(r.intentosSeg > 0) ? 'todavía no hay monos tecleando: comprá el primero' : comparacion(r.lgSeg));
     }
     // el mejor intento: acertadas en amarillo, el resto en gris (los espacios que faltan, como «·»)
     const fr = [...this.target].map((ch, i) => i < r.best ? `<span class="si">${ch}</span>` : `<span class="no">${ch === ' ' ? '·' : ch}</span>`).join('');
     set(f.mejorFrase, fr);
     let quien;
     if (!r.best) quien = 'todavía ninguna letra';
-    else if (r.modo === 'granja') quien = r.tMejor != null ? `lo escribió tu granja a los ${fmtDur(r.tMejor)} de partida` : 'lo escribió tu granja';
+    else if (r.modo === 'granja') quien = r.tMejor != null ? `tu granja, a los ${fmtDur(r.tMejor)}` : 'tu granja';
     else {
       const a = [...new Set(r.autores)].map(m => '#' + (m + 1));
       quien = a.length === 1 ? `lo escribió el ${a[0]}` : a.length === 2 ? `lo escribieron el ${a[0]} y el ${a[1]}` : a.length ? `lo escribieron ${a.length} monos: ${a.slice(0, 3).join(', ')}${a.length > 3 ? '…' : ''}` : '';
     }
     set(f.mejorQuien, `${r.best} de ${L} letras${quien ? ' · ' + quien : ''}`);
-    set(f.unoEn, isFinite(r.unoEnLg) ? `1 en 10^${coma(r.unoEnLg.toFixed(1))}` : 'imposible');
+    const vacio = !(r.intentosSeg > 0);
+    set(f.unoEn, vacio ? '—' : isFinite(r.unoEnLg) ? `10^${coma(r.unoEnLg.toFixed(1))}` : 'imposible');
     set(f.prueban, fmtNum(r.intentosSeg));
-    set(f.cuentaT, isFinite(r.lgSeg) ? t : 'nunca');
+    set(f.cuentaT, vacio ? '—' : isFinite(r.lgSeg) ? t : 'nunca');
+    set(f.cuentaN, !vacio && isFinite(r.lgSeg) && r.lgSeg - LG_ANIO >= 6 ? `de espera: ${enPalabras(r.lgSeg - LG_ANIO)}` : 'de espera');
+    set(f.chiste, isFinite(r.unoEnLg) ? chance(r.unoEnLg) : '');
     set(f.desde, fmtSeg(r.lgIni));
     set(f.faltan, r.escrita ? 'nada: ¡ya salió!' : isFinite(r.lgSeg) ? t : 'para siempre');
     this._granjaSec(r);
@@ -206,20 +238,19 @@ export class LawPanel {
   // abajo es la pantalla de la sala (los 100 que se ven), no la granja entera.
   _granjaSec(r) {
     const f = this.f;
-    if (r.modo !== 'granja') { if (f.granjaSec._h !== '') { f.granjaSec.innerHTML = ''; f.granjaSec._h = ''; } f.salaNota.textContent = ''; return; }
+    if (r.modo !== 'granja') { for (const e of [f.granjaSec, f.granjaMate]) if (e._h !== '') { e.innerHTML = ''; e._h = ''; } f.salaNota.textContent = ''; return; }
     const p = r.p, F = (k, v) => `<div class="law-row f2"><span class="k">${k}</span><span class="v">${v}</span></div>`, A = botonAyuda;
     const k = Math.min(p.mejor + 1, G.L), lgK = G.lgTasa(p, k), ic = G.indiceCervantes(p), lg = x => `${coma(Math.pow(10, x - Math.floor(x)).toFixed(2))}x10^${Math.floor(x)}`;
-    const html = `<div class="law-sec">La granja entera</div>` +
-      (p.mejor < G.L ? F('Próximo' + A('espera', 'se espera en'), `«${M.LINEA.slice(0, k)}» en <b>${fmtEsperaLg(lgK)}</b>`) + F('  tasa λ' + A('lambda', 'la tasa λ'), `${isFinite(lgK) ? lg(lgK) : '0'} por segundo`) : '') +
-      F('La línea' + A('espera', 'se espera en'), `en <b>${fmtEsperaLg(r.lgL)}</b>`) +
-      F('  tasa λ' + A('lambda', 'la tasa λ'), `${isFinite(r.lgL) ? lg(r.lgL) : '0'} por segundo`) +
+    const html = `<div class="law-sec">Tu granja entera</div>` +
+      (p.mejor < G.L ? F('Lo próximo' + A('espera', 'se espera en'), `«${M.LINEA.slice(0, k)}» en <b>${fmtEsperaLg(lgK)}</b>`) : '') +
+      F('La frase' + A('espera', 'se espera en'), `en <b>${fmtEsperaLg(r.lgL)}</b>`) +
       F('Letras/s' + A('letras', 'letras por segundo'), `<b>${fmtNum(r.R)}</b>`) +
-      (r.Rw > 0 ? F('Palabras/s' + A('palabrasSeg', 'palabras gritadas'), `<b>${fmtNum(r.Rw)}</b>`) : '') +
-      F('P promedio' + A('acertar', 'acertar las letras'), `λ / intentos por s = <b>${isFinite(r.lgP) ? lg(r.lgP) : '0'}</b>`) +
-      F('Cervantes' + A('cervantes', 'el Índice Cervantes'), `<b>${isFinite(ic) ? coma(ic.toFixed(2)) : '—'}</b>`) +
-      `<div class="law-row law-dim">El tiempo esperado es 1/λ: el mismo cálculo que la tienda. Ninguna letra está fija.</div>`;
+      (r.Rw > 0 ? F('Palabras/s' + A('palabrasSeg', 'palabras gritadas'), `<b>${fmtNum(r.Rw)}</b>`) : '');
+    const mate = F('Cervantes' + A('cervantes', 'el Índice Cervantes'), `<b>${isFinite(ic) ? coma(ic.toFixed(2)) : '—'}</b>`) + F('Tasa λ' + A('lambda', 'la tasa λ'), `${isFinite(r.lgL) ? lg(r.lgL) : '0'} por segundo <span class="law-dim">(tiempo = 1/λ, como la tienda)</span>`) +
+      F('P promedio' + A('acertar', 'acertar las letras'), `λ / intentos por s = <b>${isFinite(r.lgP) ? lg(r.lgP) : '0'}</b>`);
+    if (f.granjaMate._h !== mate) { f.granjaMate.innerHTML = mate; f.granjaMate._h = mate; }
     if (f.granjaSec._h !== html) { f.granjaSec.innerHTML = html; f.granjaSec._h = html; }
-    f.salaNota.textContent = 'Lo que sigue es la pantalla de la sala: los monos que ves teclear, una muestra de tu granja. El tiempo de arriba es el de la granja entera.';
+    f.salaNota.textContent = 'Los monos que ves teclear: una muestra de tu granja. El tiempo de arriba es el de la granja entera.';
   }
 
   // El teclado en tiza: 33 teclas en 3 filas de 11. Las de la frase llevan borde amarillo (fijo); el relleno azul arranca apagado y sube
@@ -323,9 +354,9 @@ export class LawPanel {
     f.H.textContent = es(v.H, 4); f.Hmax.textContent = es(H_MAX, 4);
     const mods = eng.modifiers ? eng.modifiers(now) : [], by = {};
     for (const x of mods) by[x.type] = (by[x.type] || 0) + 1;
-    const NAMES = { comer: 'comiendo', banana: 'banana x2', molestar: 'molestado x1,5', jefe: 'jefe cerca x1,5', ...TIPOS };
-    f.mods.textContent = mods.length ? `${mods.length} en ${new Set(mods.map(x => x.monkeyId)).size} monos` : 'ninguno (probá la barra de abajo)';
-    f.modsDet.textContent = Object.keys(by).length ? Object.entries(by).map(([k, n]) => `${NAMES[k] || k}: ${n}`).join(' · ') : '';
+    const NAMES = { apoyo: 'de apoyo (no teclea)', comer: 'comiendo', banana: 'banana x2', molestar: 'molestado x1,5', jefe: 'jefe cerca x1,5', ...TIPOS };
+    f.mods.textContent = mods.length ? `${mods.length} activas en ${new Set(mods.map(x => x.monkeyId)).size} monos` : 'ninguno (probá la barra de abajo)';
+    f.modsDet.textContent = Object.keys(by).length ? Object.entries(by).map(([k, n]) => `${(NAMES[k] || k).replace(/ x0$/, ' (no teclea)')}: ${n}`).join(' · ') : '';
     // F4: eventos en curso (los pone main.js) y cómo tocan la matemática
     const evs = this.eventos ? this.eventos(now) : [];
     f.ev.textContent = evs.length ? 'Evento: ' + evs.join(' · ') : '';
@@ -340,8 +371,7 @@ export class LawPanel {
     const fp = v.lgP - v.lgP0, ft = v.lgEta - v.lgEta0;
     if (Math.abs(fp) < 1e-9 && Math.abs(ft) < 1e-9) { f.delta.textContent = ''; f.delta.className = 'law-row'; }
     else {
-      const x = d => Math.abs(d) < 3 ? es(Math.pow(10, d), 3) : sci(d);
-      f.delta.innerHTML = `Frente a sin interacciones: P x${x(fp)} · tiempo x${x(ft)} → ${ft > 0 ? 'el Quijote se aleja' : 'el Quijote se acerca'}`;
+      f.delta.innerHTML = ft > 0 ? `Con tus ayudas, la frase sale <b>${veces(ft)}</b> veces más lenta que sin ellas` : `Con tus ayudas, la frase sale <b>${veces(-ft)}</b> veces más rápido que sin ellas`;
       f.delta.className = 'law-row ' + (ft > 0 ? 'law-worse' : 'law-better');
     }
   }

@@ -35,6 +35,9 @@
 #granja .compra .nom { color: #fff; justify-self: start; }
 #granja .compra .precio { text-align: right; color: var(--banana); }
 #granja .compra .desc { grid-column: 1 / -1; color: var(--tenue); font-size: calc(var(--u) * 17); line-height: calc(var(--u) * 18); }
+#granja .compra .efecto { grid-column: 1 / -1; color: var(--tenue); font-size: calc(var(--u) * 17); line-height: calc(var(--u) * 18); margin-top: calc(var(--u) * 2); }
+#granja .compra .efecto:empty { display: none; }
+#granja .compra .efecto .mejora { color: #5fe08f; } #granja .compra .efecto .peor { color: #ff8f7a; }
 #granja .compraFila { display: flex; align-items: flex-start; margin-bottom: calc(var(--u) * 3); }
 #granja .compraFila[hidden] { display: none; }
 #granja .compraFila .compra { flex: 1; margin-bottom: 0; }
