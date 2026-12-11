@@ -48,6 +48,10 @@ button:disabled { opacity: .45; cursor: default; }
 
 .fila { display: flex; justify-content: space-between; gap: 8px; }
 #leyTexto .fila b { white-space: nowrap; }
+#leyTexto .law-mate { margin-top: 8px; }
+#leyTexto .law-mate summary { cursor: pointer; color: var(--tenue); list-style: none; }
+#leyTexto .law-mate summary::-webkit-details-marker { display: none; }
+#leyTexto .law-mate > summary::before { content: '► '; } #leyTexto .law-mate[open] > summary::before { content: '▼ '; }
 .barra { height: 10px; background: var(--panelOsc); border: 1px solid var(--borde); margin: 6px 0; }
 #borrBarra { height: 100%; width: 0; background: var(--led); }
 #tirar { width: 100%; }

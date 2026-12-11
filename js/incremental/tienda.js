@@ -267,6 +267,8 @@ export function montarTienda(root, ganchos = {}) {
   }
 
   // ---------------- La ley ----------------
+  let leyAbierta = false;
+  $('leyTexto').addEventListener('toggle', e => { if (e.target.matches('details.law-mate')) leyAbierta = e.target.open; }, true);
   function dibujarLey() {
     const k = Math.min(p.mejor + 1, G.L), lgK = G.lgTasa(p, k), lgL = G.lgTasa(p, G.L);
     let R = 0, Rw = 0; for (const h of G.hojas(p)) { R += h.R; Rw += h.Rw; }
@@ -274,13 +276,16 @@ export function montarTienda(root, ganchos = {}) {
     const ic = G.indiceCervantes(p);
     const html =
       (p.mejor < G.L ? f(`Próximo comienzo «${M.LINEA.slice(0, k)}»${botonAyuda('espera', 'se espera en')}`, `se espera en ${fmtEsperaLg(lgK)}`) +
-        f(`&nbsp;&nbsp;tasa λ${botonAyuda('lambda', 'la tasa λ')}`, `${fmtLg(lgK)} por segundo`) : f('La línea', '¡escrita!')) +
+        '' : f('La línea', '¡escrita!')) +
       f(`La línea entera${botonAyuda('espera', 'se espera en')}`, `se espera en ${fmtEsperaLg(lgL)}`) +
-      f(`&nbsp;&nbsp;tasa λ${botonAyuda('lambda', 'la tasa λ')}`, `${fmtLg(lgL)} por segundo`) +
+      // las tasas y los índices, plegados (como «Para matemáticos» en la pizarra); abierto o cerrado se conserva al redibujar
+      `<details class="law-mate"${leyAbierta ? ' open' : ''}><summary>Para matemáticos: tasas e índices</summary>` +
+      (p.mejor < G.L ? f(`Próximo comienzo: tasa λ${botonAyuda('lambda', 'la tasa λ')}`, `${fmtLg(lgK)} por segundo`) : '') +
+      f(`La línea entera: tasa λ${botonAyuda('lambda', 'la tasa λ')}`, `${fmtLg(lgL)} por segundo`) +
       f(`Letras por segundo${botonAyuda('letras', 'letras por segundo')}`, fmtNum(R)) +
       (Rw > 0 ? f(`Palabras gritadas por segundo${botonAyuda('palabrasSeg', 'palabras gritadas')}`, fmtNum(Rw)) : '') +
       f(`Índice Cervantes${botonAyuda('cervantes', 'el Índice Cervantes')}`, isFinite(ic) ? coma(ic.toFixed(2)) : '—') +
-      `<div class="tenue">El tiempo esperado es 1/λ. Ninguna letra está fija: cada compra cambia el ritmo o el azar, y esto lo calcula con la fórmula exacta.</div>`;
+      `<div class="tenue">El tiempo esperado es 1/λ. Ninguna letra está fija: cada compra cambia el ritmo o el azar, y esto lo calcula con la fórmula exacta.</div></details>`;
     // solo si cambió: si se redibuja en cada cuadro, un clic en un «?» cae entre dos botones y se pierde
     if ($('leyTexto').dataset.html !== html) { $('leyTexto').innerHTML = html; $('leyTexto').dataset.html = html; }
   }
@@ -387,7 +392,7 @@ export function montarTienda(root, ganchos = {}) {
     // si la compu durmió, se pone al día igual (como sin conexión), en a lo sumo 20.000 pasos
     const nuevas = correrTiempo(dt, Math.max(0.1, Math.min(60, dt / 20), dt / 20000));
     const c = ganchos.cobroSala?.();
-    if (c && (c.pagado || c.esperado)) { const d = c.pagado - c.esperado; p.plata = Math.max(0, p.plata + d); p.ganado += d; }
+    if (c && (c.pagado || c.esperado)) { const d = c.pagado - c.esperado; p.plata = Math.max(0, p.plata + d); p.ganado = Math.max(0, p.ganado + d); }
     if (nuevas > 0) festejar(nuevas);
     gagsDePlata();
     dibujar();
