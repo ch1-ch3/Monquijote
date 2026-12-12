@@ -92,3 +92,33 @@ footer { margin-top: 10px; display: flex; gap: 12px; align-items: center; flex-w
 /* El ícono de la banana en su tarjeta (js/banana_px.js) */
 .compra.con-ico .nom::before { content: ''; display: inline-block; width: 1.3em; height: 1em; margin-right: .35em; vertical-align: -.1em;
   background: var(--ico) center / contain no-repeat; image-rendering: pixelated; }
+
+/* Hitos (2026-12-12): barrita hasta el próximo umbral de la especie */
+.compra .hito { grid-column: 1 / -1; position: relative; display: block; margin-top: .2em; height: 1.15em; line-height: 1.15em; font-size: .85em;
+  background: rgba(0, 0, 0, .35); border: 1px solid #6a5a2a; overflow: hidden; }
+.compra .hito:empty { display: none; }
+.compra .hito i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#ffe46a, #d18a14); opacity: .55; transition: width .3s; }
+.compra .hito span { position: relative; padding-left: .3em; color: #ffe9a8; }
+
+/* Logros (2026-12-12): medallas en grilla; la nueva late; el aviso entra por la derecha */
+#logrosGrid { display: flex; flex-wrap: wrap; gap: .3em; }
+.medalla { position: relative; display: inline-block; width: 1.6em; height: 2em; cursor: help; background: var(--med) center / contain no-repeat; image-rendering: pixelated; }
+.medalla.ok { filter: drop-shadow(0 0 .25em rgba(255, 210, 58, .7)); }
+.medalla.nueva { animation: salta .6s cubic-bezier(.3, 1.6, .5, 1) 3; }
+.aviso-logro { position: fixed; right: 1em; top: 1em; z-index: 50; display: flex; gap: .6em; align-items: center; padding: .5em .9em;
+  font-family: 'Jersey', 'VGA', monospace; color: #3b2a17; background: linear-gradient(#fff3a6, #ffc93a); border: 3px solid #8a5a12;
+  box-shadow: 0 0 12px #ffd23a, 4px 4px 0 rgba(30, 24, 40, .45); animation: logroEntra .5s cubic-bezier(.3, 1.5, .5, 1), logroSale .5s ease-in 3.7s forwards; }
+.aviso-logro .medalla { font-size: 1.6em; }
+.aviso-logro small { display: block; color: #9a2414; text-transform: uppercase; letter-spacing: 2px; }
+.aviso-logro b { display: block; font-size: 1.3em; font-weight: normal; }
+.aviso-logro em { display: block; font-style: normal; font-size: .85em; color: #6b4b26; }
+@keyframes logroEntra { from { transform: translateX(120%); } to { transform: none; } }
+@keyframes logroSale { to { transform: translateX(120%); opacity: 0; } }
+
+/* Álbum (2026-12-12): una barra por largo de palabra */
+#albumLargos { display: grid; gap: 2px; }
+.alb { display: grid; grid-template-columns: 5.2em 1fr 5em; gap: .4em; align-items: center; font-size: .9em; }
+.alb .bar { position: relative; height: .7em; background: rgba(0, 0, 0, .35); border: 1px solid #55204a; }
+.alb .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #f39ad6; }
+.alb span:last-child { text-align: right; }
+#albumUlt { margin-top: .3em; font-size: .85em; }

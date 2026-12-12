@@ -209,6 +209,20 @@ export class Jefe {
     if (now < v.vuelta) return { ...p, parado: true };
     this._volver(p, now); return this._mover(now);
   }
+  // Fiesta (2026-12-12): el jefe entra, se planta en el medio del pasillo (abajo de la bola) y baila hasta que termina;
+  // después vuelve a lo suyo. Si está con algo urgente (el Quijote, un resbalón) no viene.
+  bailar(hasta, now) {
+    if (this.visita && ['quijote', 'resbalon', 'virrey', 'teclado'].includes(this.visita.kind)) return false;
+    if (this.patrulla && !this.visita) this.patrulla.hecho += now - this.patrulla.desde;
+    this.visita = { id: null, fase: 'ida', r: this.caminarA({ x: PASILLO, y: 236 }, now), kind: 'fiesta', hasta };
+    this.log.push({ t: now, ev: 'fiesta' }); return true;
+  }
+  _moverFiesta(v, now) {
+    const p = enRuta(v.r, now);
+    if (now < v.r.fin) return p;
+    if (now < v.hasta) return { ...p, parado: true, accion: 'baila', accionT: now - v.r.fin };
+    this._volver(p, now); return this._mover(now);
+  }
   // F10 (D48): va al escritorio del que saca la banana, se la roba y se la come ahí parado (comerMs); después se va.
   _moverRobo(v, now) {
     if (v.fase === 'ida') {
@@ -313,6 +327,7 @@ export class Jefe {
     if (v && v.kind === 'guerra') return this._moverGuerra(v, now);
     if (v && v.kind === 'resbalon') return this._moverResbalon(v, now);
     if (v && v.kind === 'virrey') return this._moverVirrey(v, now);
+    if (v && v.kind === 'fiesta') return this._moverFiesta(v, now);
     if (v) {
       if (v.fase === 'ida') {
         if (!this.eventos.dormido(v.id)) { this._volver(enRuta(v.r, now), now); return this._mover(now); } // ya lo despertaron
@@ -358,9 +373,9 @@ export class Jefe {
     for (const sl of this.scene.slots) {
       const dx = sl.wx != null ? (sl.wx - m.X) / CERCA.x : (this.scene.center(sl.id).x - x) / radius.rx, dy = sl.wx != null ? (sl.wz - m.Z) / CERCA.z : (this.scene.center(sl.id).y - p.y) / radius.ry;
       if (dx * dx + dy * dy <= 1) {
-        now2.add(sl.id); jefeCerca(this.engine, sl.id, now);
+        now2.add(sl.id); if (p.accion !== 'baila') jefeCerca(this.engine, sl.id, now); // bailando no apura a nadie
         // al que va a despertar lo despierta él al llegar ("¡EY!"), no al pasar cerca
-        if (!this.near.has(sl.id) && !(sl.id === this.visitando && this.visita.fase === 'ida')) this.onBossNear(sl.id);
+        if (p.accion !== 'baila' && !this.near.has(sl.id) && !(sl.id === this.visitando && this.visita.fase === 'ida')) this.onBossNear(sl.id);
       }
     }
     this.near = now2;

@@ -16,7 +16,26 @@ export const CONF = {
   // Fiesta (2026-12-12): la barra se llena con las palabras que cobran los monos de la sala (en promedio, en llenaS s de
   // sala a la vista). Llena, el jugador arma la fiesta: dura s de bola de disco (siguen tecleando, bailando) y al final el
   // premio: premioS s de maravedís brutos de golpe e «inspirados», ritmo ×inspira durante inspiraS s (solo ritmo, regla 1).
-  fiesta: { llenaS: 420, dura: 20, premioS: 240, inspira: 2, inspiraS: 90 },
+  // Hitos de especie (2026-12-12, estilo Antimatter Dimensions): cada umbral de monos de una especie que teclea
+  // (10, 25, 50, 100, 250, 500, 1000, …) multiplica el ritmo de esa especie por efecto. Solo ritmo (regla 1).
+  hitos: { efecto: 1.1, especies: ['chimpance', 'mandril', 'aullador', 'orangutan'] },
+  // Ánimo de la oficina (2026-12-12): de 0 a 1; los monos teclean ×(1 + efecto·ánimo) (solo ritmo, regla 1). Nunca baja del
+  // piso que da la decoración; lo suben las bananas que les das, la banana dorada, las fiestas y los hitos, y vuelve al
+  // piso de a poco (tau s). La decoración se compra una vez y queda para siempre (también al tirar el borrador).
+  animo: { efecto: 0.5, tau: 900, banana: 0.03, dorada: 0.15, fiesta: 0.4, hito: 0.1 },
+  deco: [
+    { id: 'planta', nombre: 'Palmeras en maceta', precio: 3e3, piso: 0.05 },
+    { id: 'cafetera', nombre: 'Cafetera', precio: 4e4, piso: 0.07 },
+    { id: 'banderines', nombre: 'Banderines', precio: 5e5, piso: 0.08 },
+    { id: 'alfombra', nombre: 'Alfombra roja', precio: 6e6, piso: 0.1 },
+    { id: 'radio', nombre: 'Radio a válvulas', precio: 8e7, piso: 0.12 },
+    { id: 'busto', nombre: 'Busto de Cervantes', precio: 1e9, piso: 0.15 },
+  ],
+  logro: 1.02,
+  // Álbum de palabras (2026-12-12): la primera vez que la sala cobra una palabra paga ×x; cada `pagina` palabras
+  // nuevas, maravedís ×efecto para siempre.
+  album: { x: 10, pagina: 50, efecto: 1.01 },      // (2026-12-12) maravedís ×1,02 por cada logro (js/incremental/logros.js), se multiplican
+  fiesta: { llenaS: 420, dura: 20, premioS: 240, inspira: 2, inspiraS: 90, casi: 0.1, iguala: 0.35 },
   memoria: [5e4, 5e6, 5e8, 5e10],
   capataz: { precio: 2e4, crece: 1.4, sueldo: 2, tasa: 0.05 },          // contrata chimpancés
   capatazP: { precio: 5e6, crece: 1.5, sueldo: 50, tasa: 0.00012 },     // contrata aulladores
@@ -92,7 +111,7 @@ export function traePorSeg(p) {
 // Frenesí (banana dorada): ×efecto mientras p.t < p.frenesiHasta. Tocar otra durante el frenesí lo alarga.
 export const frenesi = p => (p.t < (p.frenesiHasta || 0) ? CONF.dorada.efecto : 1);
 export const frenesiFalta = p => Math.max(0, (p.frenesiHasta || 0) - p.t);
-export function tomarDorada(p) { p.frenesiHasta = Math.max(p.frenesiHasta || 0, p.t) + CONF.dorada.dura; p.doradas = (p.doradas || 0) + 1; }
+export function tomarDorada(p) { p.frenesiHasta = Math.max(p.frenesiHasta || 0, p.t) + CONF.dorada.dura; p.doradas = (p.doradas || 0) + 1; subirAnimo(p, CONF.animo.dorada); }
 // Inspirados (después de la fiesta): ×inspira mientras p.t < p.inspiraHasta.
 export const inspira = p => (p.t < (p.inspiraHasta || 0) ? CONF.fiesta.inspira : 1);
 export const inspiraFalta = p => Math.max(0, (p.inspiraHasta || 0) - p.t);
@@ -104,18 +123,38 @@ export function cargarFiesta(p, monto, salaPorSeg) {
   return p.fiesta >= 1;
 }
 export const fiestaLista = p => (p.fiesta || 0) >= 1;
+// Lo que suben la barra un casi-récord (a una letra), igualar el récord o un récord nuevo (la llena).
+export function empujarFiesta(p, cuanto) { if ((p.fiesta || 0) >= 1) return false; p.fiesta = Math.min(1, (p.fiesta || 0) + cuanto); return p.fiesta >= 1; }
 export function empezarFiesta(p) { if (!fiestaLista(p)) return false; p.fiesta = 0; return true; }
 // El premio, al terminar: maravedís (premioS segundos de lo bruto de ahora, con todo lo que esté activo) y la inspiración.
 export function premioFiesta(p) {
   const plata = bruto(p) * CONF.fiesta.premioS;
   p.plata += plata; p.ganado += plata;
-  p.inspiraHasta = Math.max(p.inspiraHasta || 0, p.t) + CONF.fiesta.inspiraS; p.fiestas = (p.fiestas || 0) + 1;
+  p.inspiraHasta = Math.max(p.inspiraHasta || 0, p.t) + CONF.fiesta.inspiraS; p.fiestas = (p.fiestas || 0) + 1; subirAnimo(p, CONF.animo.fiesta);
   return plata;
 }
-export const mult = p => Math.pow(CONF.banana.efecto, p.bananas) * ritmoPerm(p) * frenesi(p) * inspira(p);
-export const multPlata = p => Math.pow(CONF.imprenta.efecto, p.imprenta);
+export const tieneDeco = (p, id) => (p.deco || []).includes(id);
+export const pisoAnimo = p => CONF.deco.reduce((a, d) => a + (tieneDeco(p, d.id) ? d.piso : 0), 0);
+export const animo = p => Math.min(1, Math.max(pisoAnimo(p), p.animo ?? 0));
+export const multAnimo = p => 1 + CONF.animo.efecto * animo(p);
+export function subirAnimo(p, x) { p.animo = Math.min(1, animo(p) + x); return p.animo; }
+export const mult = p => Math.pow(CONF.banana.efecto, p.bananas) * ritmoPerm(p) * frenesi(p) * inspira(p) * multAnimo(p);
+export const paginasAlbum = p => Math.floor((p.albumN || 0) / CONF.album.pagina);
+export const multPlata = p => Math.pow(CONF.imprenta.efecto, p.imprenta) * Math.pow(CONF.logro, Object.keys(p.logros || {}).length) *
+  Math.pow(CONF.album.efecto, paginasAlbum(p));
+// Devuelve true si la palabra es nueva para el álbum (y la anota). p.album: { palabra: segundo de juego }.
+export function anotarAlbum(p, w) { p.album ||= {}; if (p.album[w]) return false; p.album[w] = Math.round(p.t) || 1; p.albumN = (p.albumN || 0) + 1; return true; }
+// Hitos: umbral i (desde 0) = 10, 25, 50, 100, 250, 500, 1000, … (la serie 1 · 2,5 · 5 por diez).
+export const umbralHito = i => [1, 2.5, 5][i % 3] * Math.pow(10, 1 + Math.floor(i / 3));
+export const cuantosEsp = (p, t) => Object.values(p.sec).reduce((a, s) => a + (s.monos[t] || 0), 0);
+export function hitosDe(p, t) { if (!CONF.hitos.especies.includes(t)) return 0; const n = cuantosEsp(p, t); let i = 0; while (n >= umbralHito(i)) i++; return i; }
+export const multHito = (p, t) => Math.pow(CONF.hitos.efecto, hitosDe(p, t));
 export const hojas = p => Object.values(p.sec).map(s => {
   const h = M.hoja(s, { bananas: mult(p) }), c = s.monos;
+  if (CONF.hitos.efecto !== 1) {
+    for (const m of h.letras) m.r *= multHito(p, m.t);
+    h.R = h.letras.reduce((a, m) => a + m.r, 0); h.Rw *= multHito(p, 'aullador');
+  }
   if (CONF.jefeFila && c.mandril) {
     const f = Math.pow(1 + c.mandril, CONF.jefeFila);
     h.R *= f; h.Rw *= f; for (const m of h.letras) m.r *= f;
@@ -182,6 +221,9 @@ export function opciones(p) {
   if (!CONF.reparto) o.push({ id: 'capatazP', nombre: 'Capataz de aulladores', precio: CONF.capatazP.precio * Math.pow(CONF.capatazP.crece, p.capP), aplicar: q => { q.capP++; } });
   if (p.capataz >= 5 || p.gerente > 0) o.push({ id: 'gerente', nombre: 'Mayordomo', precio: CONF.gerente.precio * Math.pow(CONF.gerente.crece, p.gerCompras), aplicar: q => { q.gerente++; q.gerCompras++; } });
   if (CONF.conVirrey && (p.gerente >= 5 || p.virrey > 0)) o.push({ id: 'virrey', nombre: 'Virrey', precio: CONF.virrey.precio * Math.pow(CONF.virrey.crece, p.virrey), aplicar: q => { q.virrey++; } });
+  // Oficina: los adornos que faltan, de a dos (el más barato y el siguiente)
+  for (const d of CONF.deco.filter(d => !tieneDeco(p, d.id)).slice(0, 2))
+    o.push({ id: 'deco:' + d.id, deco: d.id, nombre: d.nombre, precio: d.precio, aplicar: q => { q.deco = [...(q.deco || []), d.id]; } });
   return o;
 }
 // Opciones del orangután (fuera de la primera versión jugable; las usa el simulador).
@@ -225,6 +267,8 @@ export function avanzar(p, dt, rnd) {
   // (lo mismo con la inspiración: el corte que llegue primero)
   const t0 = p.t, fh = Math.min(...[p.frenesiHasta || 0, p.inspiraHasta || 0].filter(x => x > t0), Infinity);
   if (fh < t0 + dt) { const a = avanzar(p, fh - t0, rnd); p.t = fh; return a + avanzar(p, t0 + dt - fh, rnd); }
+  // con el ánimo bajando hacia el piso, de a 30 s (tau = 900 s: el ritmo cambia de a poco; así la cuenta sigue la curva)
+  if (dt > 30 && p.animo != null && p.animo > pisoAnimo(p) + 1e-9) { let a = 0, r = dt; while (r > 1e-9) { const d = Math.min(30, r); a += avanzar(p, d, rnd); r -= d; } return a; }
   const r = reclut(p);
   p.gerFrac += p.virrey * CONF.virrey.tasa * r * dt; const ng = Math.floor(p.gerFrac); p.gerFrac -= ng; p.gerente += ng;
   p.capFrac += p.gerente * CONF.gerente.tasa * r * dt; const nc = Math.floor(p.capFrac); p.capFrac -= nc; p.capataz += nc;
@@ -242,6 +286,7 @@ export function avanzar(p, dt, rnd) {
   p.sec.palabras.monos.aullador = (p.sec.palabras.monos.aullador || 0) + na;
   // Las palabras pagan ahora; los sueldos se juntan y se pagan en el jornal (cada CONF.jornal s): mismo total, otro
   // momento. ganado (para tirar el borrador) cuenta lo neto, como antes.
+  if (p.animo != null) { const pi = pisoAnimo(p); if (p.animo > pi) p.animo = pi + (p.animo - pi) * Math.exp(-dt / CONF.animo.tau); }
   const b = bruto(p), s = sueldos(p);
   p.plata += b * dt; p.deuda = (p.deuda || 0) + s * dt; if (b > s) p.ganado += (b - s) * dt;
   for (const fin = p.t + dt; p.jornalT <= fin; p.jornalT += CONF.jornal) pagarJornal(p);
@@ -249,6 +294,11 @@ export function avanzar(p, dt, rnd) {
   for (let k = L; k > p.mejor; k--) {
     const lam = Math.pow(10, lgTasa(p, k));
     if (U < -Math.expm1(-lam * dt)) { for (let j = p.mejor + 1; j <= k; j++) p.hitos[j] = p.t; p.mejor = k; break; }
+  }
+  // Casi-récord (2026-12-12): con el mismo U, el mejor intento de este paso (acoplamiento monótono: es exacto). Si igualó
+  // el récord o quedó a una letra, queda anotado en p.casi (lo muestra la sala; no cambia nada más).
+  if (p.mejor === antes && antes >= 2) {
+    for (const k of [antes, antes - 1]) if (U < -Math.expm1(-Math.pow(10, lgTasa(p, k)) * dt)) { p.casi = { k, t: p.t, n: (p.casi?.n || 0) + 1 }; break; }
   }
   if (p.mejor === L && p.linea == null) p.linea = p.t;
   p.t += dt;

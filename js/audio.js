@@ -235,6 +235,18 @@ export class Audio {
       // Fiesta (2026-12-12): la barra llena (dos campanitas que suben), la música (disco a 120 por minuto: bombo en cada
       // tiempo, platillo a contratiempo, bajo en octavas y acordes cortos; dura lo que la fiesta) y el premio (cascada de
       // monedas y la fanfarria del frenesí)
+      // Hito (2026-12-12): arpegio mayor que sube dos octavas y un acorde largo
+      case 'hito': for (const [i, n] of [523, 659, 784, 1047, 1319, 1568, 2093].entries()) this._tono({ x: W / 2, tipo: 'square', f: [n, n], dur: i === 6 ? 0.45 : 0.06, cuando: i * 0.05, gain: 0.03, filtro: 4200 });
+        for (const n of [1047, 1319, 1568]) this._tono({ x: W / 2, tipo: 'triangle', f: [n, n], dur: 0.5, cuando: 0.32, gain: 0.02, filtro: 5000 }); break;
+      // Logro: campanita de tres notas y un brillo agudo (más corta que el hito)
+      case 'logro': for (const [i, n] of [1568, 2093, 2637].entries()) this._tono({ x: W - 100, tipo: 'triangle', f: [n, n], dur: i === 2 ? 0.35 : 0.08, cuando: i * 0.08, gain: 0.03, filtro: 7000 });
+        this._tono({ x: W - 100, tipo: 'square', f: [4186, 4186], dur: 0.04, cuando: 0.3, gain: 0.012, filtro: 9000 }); break;
+      // Casi-récord: cada letra que aparece, un golpe de tecla seco; la que falla, un error grave; al final, «wah-wah»
+      case 'tecla': this._tono({ x: W / 2, tipo: 'square', f: [1800, 600], dur: 0.025, gain: 0.02, filtro: 3000 }); break;
+      case 'casiMal': this._tono({ x: W / 2, tipo: 'square', f: [180, 120], dur: 0.18, gain: 0.04, filtro: 900 }); break;
+      case 'casi': for (const [i, f] of [[392, 370], [370, 349], [349, 262]].entries()) this._tono({ x: W / 2, tipo: 'square', f, dur: i === 2 ? 0.5 : 0.22, cuando: i * 0.24, gain: 0.03, filtro: 1400, trino: i === 2 ? 6 : 0 }); break;
+      // Palabra nueva para el álbum: arpegio de cajita de música (más brillante que la palabra grande)
+      case 'palabraNueva': for (const [i, n] of [1319, 1568, 1976, 2637].entries()) this._tono({ id, tipo: 'triangle', f: [n, n], dur: i === 3 ? 0.25 : 0.06, cuando: i * 0.055, gain: 0.032, filtro: 7000 }); break;
       case 'fiestaLista': for (const [i, n] of [1319, 1760, 2637].entries()) this._tono({ x: 60, tipo: 'triangle', f: [n, n], dur: i === 2 ? 0.3 : 0.09, cuando: i * 0.09, gain: 0.03, filtro: 6000 }); break;
       case 'fiestaMusica': {
         const beat = 0.5, n = Math.round((id || 20) / beat), BAJO = [110, 110, 131, 147, 98, 98, 123, 147], ACORDE = [[440, 523, 659], [392, 494, 587], [349, 440, 523], [392, 494, 587]];

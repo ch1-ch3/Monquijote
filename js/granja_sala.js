@@ -121,6 +121,23 @@ function tablaEnPared(parte) {
   return `scale(var(--k)) ${homografia(TABLA.w, TABLA.h, [P(X, h1, z0), P(X, h1, z1), P(X, h0, z1), P(X, h0, z0)])}`;
 }
 
+// Cara de mono 16×16 en pixel art (mismos marrones que los títeres): 0 triste, 1 tranqui, 2 contento, 3 feliz.
+function carita(cv, m) {
+  const c = cv.getContext('2d'); c.clearRect(0, 0, 16, 16);
+  const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+  const B = '#2a2433', PEL = '#7a4a26', PEL2 = '#9a6638', CARA = '#e8c39a', CARA2 = '#d1a57a';
+  R(0, 5, 3, 4, B); R(13, 5, 3, 4, B); R(1, 6, 1, 2, CARA2); R(14, 6, 1, 2, CARA2);                 // orejas
+  R(3, 1, 10, 1, B); R(2, 2, 12, 12, B); R(3, 14, 10, 1, B);
+  R(3, 2, 10, 12, PEL); R(3, 2, 4, 2, PEL2);                                                         // cabeza, luz arriba a la izq.
+  R(4, 5, 8, 8, CARA); R(5, 4, 2, 1, CARA); R(9, 4, 2, 1, CARA); R(10, 9, 2, 4, CARA2);              // cara
+  const ojo = (x) => m === 0 ? (R(x, 7, 2, 1, B)) : m === 3 ? (R(x, 7, 1, 1, B), R(x + 1, 6, 1, 1, B), R(x + 2, 7, 1, 1, B)) : R(x, 6, 2, 2, B);
+  ojo(5); ojo(9); if (m === 1 || m === 2) { R(5, 6, 1, 1, '#fff'); R(9, 6, 1, 1, '#fff'); }
+  if (m === 0) { R(6, 11, 4, 1, B); R(5, 12, 1, 1, B); R(10, 12, 1, 1, B); R(11, 8, 1, 2, '#5ad8ff'); }  // boca triste y lágrima
+  else if (m === 1) R(6, 11, 4, 1, B);
+  else if (m === 2) { R(5, 10, 1, 1, B); R(10, 10, 1, 1, B); R(6, 11, 4, 1, B); }
+  else { R(5, 10, 6, 1, B); R(5, 11, 6, 1, '#9a2414'); R(6, 12, 4, 1, B); R(4, 9, 1, 1, '#f39ad6'); R(11, 9, 1, 1, '#f39ad6'); } // carcajada
+}
+
 export class GranjaSala {
   constructor({ engine, scene, eventos, stage, screen = null, cue = () => {} }) {
     Object.assign(this, { engine, scene, eventos, stage, screen, cue });
@@ -158,6 +175,7 @@ export class GranjaSala {
   sincronizar(p, now = performance.now(), animar = true) {
     if (!this.activo) return;
     this.p = p;
+    this.scene.ponerDeco?.(p.deco || []); this._animo(p);
     this.n = Object.fromEntries(Object.keys(PASEOS).map(k => [k, cuantos(p, k)]));
     const r = this.ultimo = repartir(p), quiere = r.adentro, hay = Object.fromEntries(ESPECIES_SALA.map(t => [t, 0]));
     for (const L of this.lug) if (L.esp) hay[L.esp]++;
@@ -186,6 +204,8 @@ export class GranjaSala {
       if (animar) this.cola.push(id); else this._sentar(id, now, false);
     }
     this._ritmos(p);
+    this._hitos(p, now);
+    this._casi(p, now);
     this.hp = G.hojas(p)[0]?.plata ?? 1; this.mp = G.multPlata(p);
     this._jornal(p, now);
     this._cartel(r);
@@ -315,6 +335,98 @@ export class GranjaSala {
     for (const x of items) { const e = c.querySelector(`[data-k="${x.k}"] .s`), t = `${Math.ceil(x.s)} s`; if (e.textContent !== t) e.textContent = t; }
   }
 
+  // ---------------- Ánimo (2026-12-12) ----------------
+  // En la barra de abajo: la cara de un mono en pixel art (triste, tranqui, contento, feliz) y una barra; la marca del
+  // mínimo que dan los adornos. Al subir, la cara salta.
+  _animo(p) {
+    let b = this.botonAnimo;
+    if (!b) {
+      const tools = document.getElementById('tools'); if (!tools) return;
+      b = this.botonAnimo = document.createElement('div'); b.className = 'granja-animo';
+      b.innerHTML = `<canvas width="16" height="16"></canvas><span class="bar"><i class="piso"></i><i class="val"></i></span>${botonAyuda('animo', 'el ánimo')}`;
+      (tools.querySelector('.boton-fiesta') || tools.querySelector('[data-tool="jefe"]'))?.after(b) ?? tools.append(b);
+    }
+    const a = G.animo(p), pi = G.pisoAnimo(p), cara = a < 0.15 ? 0 : a < 0.4 ? 1 : a < 0.7 ? 2 : 3;
+    b.querySelector('.val').style.width = (a * 100).toFixed(1) + '%'; b.querySelector('.piso').style.left = (pi * 100).toFixed(1) + '%';
+    b.title = `Ánimo ${Math.round(a * 100)} %: teclean ×${G.multAnimo(p).toFixed(2).replace('.', ',')}`;
+    if (b._cara !== cara) { carita(b.querySelector('canvas'), cara); if (b._cara != null && cara > b._cara) { b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta'); } b._cara = cara; }
+  }
+  subirAnimo(x) { if (!this.p) return; G.subirAnimo(this.p, x); this._animo(this.p); this._ritmos(this.p); }
+
+  // ---------------- Hitos (2026-12-12) ----------------
+  // Al cruzar un umbral de una especie (G.hitosDe sube): cartel grande «¡HITO!», fanfarria y los de esa especie festejan.
+  _hitos(p, now) {
+    const antes = this.hitosV;
+    this.hitosV = Object.fromEntries(G.CONF.hitos.especies.map(t => [t, G.hitosDe(p, t)]));
+    if (!antes || G.CONF.hitos.efecto === 1) return;
+    for (const t of G.CONF.hitos.especies) if (this.hitosV[t] > antes[t]) this.celebrarHito(t, this.hitosV[t], now);
+  }
+  celebrarHito(t, i, now = performance.now()) {
+    const n = G.umbralHito(i - 1), d = document.createElement('div'); d.className = 'granja-hito'; d.setAttribute('role', 'status');
+    d.innerHTML = `<div class="t">¡HITO!</div><div class="n">${fmtNum(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}</div>`
+      + `<div class="i">teclean ×${G.CONF.hitos.efecto} · ya van ×${fmtNum(G.multHito(this.p, t))}</div>`;
+    this.stage.append(d); setTimeout(() => d.remove(), 3200);
+    this.cue('hito', null);
+    const suyos = this.lug.map((L, id) => (L.estado === 'sentado' && L.esp === t ? id : -1)).filter(id => id >= 0 && !this.eventos.ocupado(id, now));
+    for (const [k, id] of suyos.slice(0, 20).entries()) {
+      this.engine.addModifier(id, { type: 'fiesta', tag: 'granja:hito', rateMul: 1, from: now + k * 40, duration: 1800, now });
+    }
+    this._festejo(6, now); this.subirAnimo(G.CONF.animo.hito);
+    this.alHito?.(t, n);
+  }
+
+  // ---------------- Casi-récord y récord (2026-12-12) ----------------
+  // G.avanzar anota en p.casi el mejor intento cuando igualó el récord o quedó a una letra (sorteo exacto). La sala lo
+  // muestra en un foco con el estilo del monitor: las letras acertadas en amarillo, una por una, y la que falló en rojo
+  // (sorteada entre las teclas que no son, con los pesos reales). Premio: la barra de la fiesta sube (10 % o 35 %). Un
+  // récord nuevo llena la barra entera y sale en el mismo foco, en dorado.
+  _casi(p, now) {
+    const n = p.casi?.n || 0, mejor = p.mejor;
+    if (this.casiN == null) { this.casiN = n; this.mejorV = mejor; return; }
+    if (mejor > this.mejorV) { this.mejorV = mejor; this.casiN = n; G.empujarFiesta(p, 1); this.foco('record', mejor, now); return; }
+    if (n === this.casiN) return;
+    this.casiN = n;
+    const k = p.casi.k, iguala = k >= mejor;
+    if (!iguala && now - (this.tCasi || 0) < 45000) return;   // a una letra pasa seguido: a lo sumo uno cada 45 s a la vista
+    this.tCasi = now;
+    const lleno = G.empujarFiesta(p, iguala ? G.CONF.fiesta.iguala : G.CONF.fiesta.casi);
+    this.foco(iguala ? 'iguala' : 'casi', k, now);
+    if (lleno) this.cue('fiestaLista', null);
+  }
+  foco(tipo, k, now = performance.now()) {
+    if (this.fiestaEn || document.visibilityState !== 'visible') return;
+    this._foco?.remove();
+    const frase = M.LINEA, ok = frase.slice(0, k), sig = frase[k];
+    // la tecla que falló: al azar entre las que no son, con los pesos del sector de letras (los del cartel de los macacos)
+    let mala = '';
+    if (tipo !== 'record' && sig != null) {
+      const ws = KEYS.map((ch, i) => (ch === sig ? 0 : this.w?.[i] ?? 1)), tot = ws.reduce((a, b) => a + b, 0);
+      let r = Math.random() * tot, i = 0; while (i < ws.length - 1 && (r -= ws[i]) > 0) i++; mala = KEYS[i];
+    }
+    const d = this._foco = document.createElement('div'); d.className = 'granja-foco ' + tipo; d.setAttribute('role', 'status');
+    const TIT = { casi: '¡CASI!', iguala: '¡IGUALÓ EL RÉCORD!', record: '¡NUEVO RÉCORD!' };
+    const PREMIO = { casi: `fiesta +${Math.round(G.CONF.fiesta.casi * 100)} %`, iguala: `fiesta +${Math.round(G.CONF.fiesta.iguala * 100)} %`, record: '¡fiesta llena!' };
+    const letras = [...ok].map(ch => `<b>${ch === ' ' ? '·' : ch}</b>`).join('') + (mala ? `<b class="mala">${mala === ' ' ? '·' : mala}</b>` : '');
+    d.innerHTML = `<div class="vidrio"><div class="frase">${letras}<span class="cursor">█</span></div></div>`
+      + `<div class="tit">${TIT[tipo]}</div><div class="premio">${PREMIO[tipo]}</div>`;
+    this.stage.append(d);
+    const bs = [...d.querySelectorAll('.frase b')], paso = Math.max(35, Math.min(110, 1400 / bs.length));
+    bs.forEach((b, i) => setTimeout(() => { b.classList.add('ve'); if (i % 2 === 0 || b.classList.contains('mala')) this.cue(b.classList.contains('mala') ? 'casiMal' : 'tecla', null); }, 250 + i * paso));
+    const fin = 250 + bs.length * paso;
+    setTimeout(() => { d.classList.add('cierra'); this.cue(tipo === 'casi' ? 'casi' : 'hito', null); if (tipo !== 'casi') this._festejo(tipo === 'record' ? 16 : 8); }, fin + 150);
+    setTimeout(() => { if (this._foco === d) { d.remove(); this._foco = null; } }, fin + (tipo === 'record' ? 4200 : 2800));
+  }
+
+  // Página del álbum completa (cada 50 palabras nuevas): cartel de pergamino y +1 % de maravedís para siempre.
+  paginaAlbum(now = performance.now()) {
+    const p = this.p, pag = Math.floor(p.albumN / G.CONF.album.pagina);
+    const d = document.createElement('div'); d.className = 'granja-hito album'; d.setAttribute('role', 'status');
+    d.innerHTML = `<div class="t">ÁLBUM</div><div class="n">página ${pag} completa</div><div class="i">${fmtNum(p.albumN)} palabras · maravedís ×${String(G.CONF.album.efecto).replace('.', ',')} más</div>`;
+    this.stage.append(d); setTimeout(() => d.remove(), 3200);
+    this.cue('logro', null); this._festejo(6, now);
+    this.alAlbum?.(pag);
+  }
+
   // ---------------- Fiesta (2026-12-12) ----------------
   // La barra del botón «Fiesta» se llena con lo que cobran por palabra los monos de la sala (G.cargarFiesta: en promedio
   // ~7 min; las palabras largas la hacen saltar). Llena, el botón late: al tocarlo baja la bola de disco, se apagan las
@@ -358,6 +470,7 @@ export class GranjaSala {
     if (forzar) p.fiesta = 1;
     if (!G.empezarFiesta(p)) return false;
     const D = G.CONF.fiesta.dura * 1000;
+    this.jefe?.bailar(now + D, now); // el jefe también viene a bailar
     // las luces: reflejos de la bola, puestos al azar (sin grilla) en una rueda que gira alrededor de la bola
     const luces = document.createElement('div'); luces.className = 'fiesta-luces';
     const giro = document.createElement('div'); giro.className = 'giro'; luces.append(giro);
@@ -511,14 +624,15 @@ export class GranjaSala {
     const pal = p.sec.palabras?.monos || {}, nA = pal.aullador || 0;
     if (nA >= 1) { const h = G.hojas({ ...p, sec: { palabras: p.sec.palabras } })[0]; this.rAull = h.Rw / nA; this.qAull = h.q; } else this.rAull = 0;
     const c = p.sec.plata.monos, f = G.CONF.jefeFila && c.mandril ? Math.pow(1 + c.mandril, G.CONF.jefeFila) : 1;
-    const m = G.mult(p) * f, q = M.qMacacos(c.macaco || 0), clave = m + ':' + q;
+    this.mh = Object.fromEntries([...TECLEAN].map(t => [t, G.multHito(p, t)]));
+    const m = G.mult(p) * f, q = M.qMacacos(c.macaco || 0), clave = m + ':' + q + ':' + Object.values(this.mh).join(',');
     if (clave === this.clave) return;
     this.clave = clave; this.m = m; this.w = KEYS.map(ch => M.pTecla(ch, q, null)); this.ppl = M.plataPorLetra(q, null);
     for (const [id, L] of this.lug.entries()) if (L.estado === 'sentado' && TECLEAN.has(L.esp)) this._ritmo(id, L.esp);
   }
   _ritmo(id, esp) {
     if (this.m == null) return;
-    this.engine.setRate(id, Math.min(TOPE_RITMO, M.TIPOS[esp].ritmo * this.m));
+    this.engine.setRate(id, Math.min(TOPE_RITMO, M.TIPOS[esp].ritmo * this.m * (this.mh?.[esp] ?? 1)));
     this.engine.setWeights(id, this.w);
   }
   // Jornal (pedido del usuario, 2026-12-11): el reloj de la pared cuenta los 5 minutos (scene.jornal) y, cuando se
@@ -553,7 +667,7 @@ export class GranjaSala {
       if (L.estado !== 'sentado' || !TECLEAN.has(L.esp)) continue;
       const mk = e.monkeys[id];
       if (!(mk.rate > 0) || mk.forced || mk.mods.some(x => x.weights)) continue;
-      S.add(id); Rm += M.TIPOS[L.esp].ritmo * this.m; Re += mk.rate;
+      S.add(id); Rm += M.TIPOS[L.esp].ritmo * this.m * (this.mh?.[L.esp] ?? 1); Re += mk.rate;
     }
     const k = this.hp * this.mp;
     if (Rm > 0) c.esperado += Rm * dt / 1000 * this.ppl * k;
@@ -569,22 +683,28 @@ export class GranjaSala {
         const w = c.run.slice(-len);
         if (!PAL.sets[len]?.has(w)) continue;
         const monto = M.valor(len) * F * k;
-        c.pagado += monto; this._verCobro(e.monkeyAt(i), monto, w, now); this._cargarFiesta(monto);
+        // Álbum (2026-12-12): la primera vez que sale una palabra cobra ×albumX y queda pegada en el álbum
+        const nueva = this.p && G.anotarAlbum(this.p, w), pago = nueva ? monto * G.CONF.album.x : monto;
+        c.pagado += pago; this._verCobro(e.monkeyAt(i), pago, w, now, nueva); this._cargarFiesta(pago);
+        if (nueva && this.p.albumN % G.CONF.album.pagina === 0) this.paginaAlbum(now);
         this.screen?.mark(c.idx[c.idx.length - len], i, kindCobrada(len), now); // en la pantalla grande, del color de su largo
       }
     }
   }
   // El «+N» que sube del mono que cerró la palabra. Las de 2 letras, de a una cada tanto (con muchos monos son varias
   // por segundo); las más largas, siempre, con su sonido.
-  _verCobro(id, monto, w, now) {
-    const gordo = w.length >= 4;
+  _verCobro(id, monto, w, now, nueva = false) {
+    // las nuevas se ven todas mientras haya pocas en pantalla; si salen muchas juntas (al principio), como las demás
+    if (nueva && this.stage.querySelectorAll('.granja-cobro.nueva').length >= 3) nueva = false;
+    const gordo = w.length >= 4 || nueva;
     if (!gordo && (now - (this._tVer || 0) < COBRO.verMs || this.stage.querySelectorAll('.granja-cobro').length >= COBRO.vivos)) return;
     this._tVer = now;
     const s = this.scene.center(id), d = document.createElement('div');
-    d.className = 'granja-cobro' + (gordo ? ' gordo' : w.length === 3 ? ' medio' : '');
+    d.className = 'granja-cobro' + (nueva ? ' gordo nueva' : gordo ? ' gordo' : w.length === 3 ? ' medio' : '');
     d.style.left = `calc(var(--k) * ${s.x.toFixed(1)}px)`; d.style.top = `calc(var(--k) * ${(s.y - 14 * s.k).toFixed(1)}px)`;
-    d.textContent = (gordo ? w + ' ' : '') + '+' + fmtNum(monto);
-    this.stage.append(d); setTimeout(() => d.remove(), gordo ? 2200 : 1100);
+    d.textContent = (nueva ? '¡NUEVA! ' : '') + (gordo ? w + ' ' : '') + '+' + fmtNum(monto);
+    this.stage.append(d); setTimeout(() => d.remove(), nueva ? 2600 : gordo ? 2200 : 1100);
+    if (nueva) { this.cue('palabraNueva', id); this._tSon = now; return; }
     if (w.length >= 3 && now - (this._tSon || 0) > COBRO.sonidoMs) { this._tSon = now; this.cue(gordo ? 'palabraGrande' : 'palabra', id); }
   }
   _cartel(r) {

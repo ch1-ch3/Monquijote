@@ -13,6 +13,7 @@
 // tipo Infinity Points, precios geométricos) están descritos en DISENO §7.5.
 import * as M from '../js/incremental/modelo.js';
 import * as G from '../js/incremental/granja.js';
+import { revisarLogros } from '../js/incremental/logros.js';
 
 const args = process.argv.slice(2), flags = new Set(args.filter(a => a.startsWith('--')));
 const nums = args.filter(a => !a.startsWith('--'));
@@ -35,6 +36,7 @@ G.configurar({
   pluma: { efecto: num('P_EF', C.pluma.efecto) }, silbato: { efecto: num('S_EF', C.silbato.efecto) },
   imprenta: { efecto: num('I_EF', C.imprenta.efecto) },
   reparto: E.REP === '0' ? false : E.REP ? true : C.reparto, valor: num('VALOR', C.valor), jefeFila: num('JEFE', C.jefeFila),
+  hitos: { ...C.hitos, efecto: num('HITO_EF', C.hitos.efecto) },
   capuExp: E.CAPU != null ? +E.CAPU : C.capuExp, plataInicial: num('PLATA0', C.plataInicial), jornal: num('JORNAL', C.jornal),
 });
 // Precios de los monos (js/incremental/modelo.js, los mismos del juego): PRECIO_macaco=400, CRECE_macaco=1.2, etc.
@@ -141,6 +143,18 @@ function multsPlata(p) {
   return { mac: M.plataPorLetra(M.qMacacos(s.monos.macaco || 0), null) / M.plataPorLetra(0, null), cap: h.plata };
 }
 
+// ACTIVO=1 (2026-12-12): un jugador que está frente a la pantalla una fracción ACTIVO_FR del tiempo (por defecto 1):
+// toca cada banana dorada, arma la fiesta cuando se llena (la barra, al ritmo promedio), gana logros y el álbum suma
+// una página cada ALBUM_S s de pantalla. Usa las funciones del juego (G.tomarDorada, G.premioFiesta, revisarLogros).
+const ACTIVO = E.ACTIVO === '1', ACTIVO_FR = num('ACTIVO_FR', 1), ALBUM_S = num('ALBUM_S', 900);
+function jugarActivo(p, dt) {
+  const D = C.dorada, F = C.fiesta, a = p._act ||= { dor: D.primera, fie: 0, alb: 0, log: 0 };
+  const dtv = dt * ACTIVO_FR;   // segundos de pantalla
+  if ((a.dor -= dtv) <= 0) { G.tomarDorada(p); a.dor += (D.cadaMin + D.cadaMax) / 2 + D.vida / 2; }
+  if ((a.fie += dtv / F.llenaS) >= 1) { a.fie = 0; p.t += 0; G.premioFiesta(p); }
+  if ((a.alb += dtv) >= ALBUM_S) { a.alb = 0; p.albumN = (p.albumN || 0) + C.album.pagina; }
+  if ((a.log += dt) >= 60) { a.log = 0; revisarLogros(p); }
+}
 function correr(semilla) {
   let s = semilla >>> 0; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) + 0.5) / 4294967296;
   const p = G.nuevaPartida(); p.acciones = []; p.horas = [];
@@ -157,6 +171,7 @@ function correr(semilla) {
       nb: p.borradores.length, pl: p.pluma, si: p.silbato, rel: p.releidas }); proxLog += num("LOG_MIN", 360) * 60; }
     const tr = p.t - p.tBorr;
     if (REP) p.rep = REP2 && tr >= CAMBIO ? REP2 : REP;
+    if (ACTIVO) jugarActivo(p, dt);
     G.avanzar(p, dt, rnd); if (POR_PALABRA) porPalabra(p, dt);
     dt = tr < 600 ? 1 : tr < 7200 ? 10 : 60;
   }
@@ -184,7 +199,7 @@ function huecos(p) {
 }
 
 const fmt = t => t == null ? '—' : t < 3600 ? (t / 60).toFixed(1) + ' min' : t < 172800 ? (t / 3600).toFixed(1) + ' h' : (t / 86400).toFixed(1) + ' d';
-console.log((REP ? `Reparto ${JSON.stringify(REP)} · valor ${C.valor} · jefe de fila ^${C.jefeFila} · capuchino ^${C.capuExp}\n` : 'Sin reparto\n') + (CON_BORRADORES ? `Con borradores · requisito 10^(${C.tinta.desde} + ${C.tinta.paso}·n), 1 tinta por borrador · releer ×${C.releer} · ciclo ${CICLO}: pluma ritmo ×${C.pluma.efecto} · silbato reclutadores ×${C.silbato.efecto} · imprenta maravedís ×${C.imprenta.efecto}${C.conVirrey ? ' · con virrey' : ''}` : 'Sin borradores'));
+console.log((ACTIVO ? `JUGADOR ACTIVO (pantalla ${ACTIVO_FR * 100} % del tiempo) · ` : '') + `hitos ×${C.hitos.efecto} · ` + (REP ? `Reparto ${JSON.stringify(REP)} · valor ${C.valor} · jefe de fila ^${C.jefeFila} · capuchino ^${C.capuExp}\n` : 'Sin reparto\n') + (CON_BORRADORES ? `Con borradores · requisito 10^(${C.tinta.desde} + ${C.tinta.paso}·n), 1 tinta por borrador · releer ×${C.releer} · ciclo ${CICLO}: pluma ritmo ×${C.pluma.efecto} · silbato reclutadores ×${C.silbato.efecto} · imprenta maravedís ×${C.imprenta.efecto}${C.conVirrey ? ' · con virrey' : ''}` : 'Sin borradores'));
 const res = [];
 for (let c = 0; c < corridas; c++) {
   const { p, log } = correr(12345 + c * 7919);

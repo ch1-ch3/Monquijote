@@ -14,6 +14,8 @@ import { abrirPergamino, CARTELES, mostrarCartel } from './cartel.js';
 import { coma, fmtNum, fmtCorto } from './formato.js';
 import { N } from '../engine.js';
 import { repartir, ESPECIES_SALA, LUGARES } from './asientos.js';
+// Hitos (2026-12-12): la línea «ahora» de las especies que teclean.
+const hitoAhora = t => p => G.CONF.hitos.efecto === 1 ? '' : `Hitos (10, 25, 50, 100, 250…: cada uno ×${G.CONF.hitos.efecto}): ya ×${fmtNum(G.multHito(p, t))}; el próximo a los ${fmtNum(G.umbralHito(G.hitosDe(p, t)))}.`;
 
 const c2 = x => coma(x.toFixed(2));
 const n = (x, d = 0) => coma(x.toFixed(d));
@@ -117,6 +119,53 @@ export const AYUDAS = {
     ],
     ahora: p => (G.frenesiFalta(p) > 0 ? `Quedan ${Math.ceil(G.frenesiFalta(p))} s de frenesí.` : `Bananas doradas tocadas: ${fmtNum(p.doradas || 0)}.`),
   },
+  // Álbum (2026-12-12)
+  album: {
+    mono: { esp: 'macaco', anim: 'pantalla#0', variar: true },
+    titulo: 'El álbum de palabras',
+    corto: 'Cada palabra que escriben los monos de la sala por primera vez se pega acá.',
+    puntos: () => [
+      `La primera vez que sale una palabra, la cobran ${G.CONF.album.x} veces.`,
+      `Cada ${G.CONF.album.pagina} palabras nuevas completás una página: maravedís ×${coma(String(G.CONF.album.efecto))} para siempre.`,
+      'Las largas son rarísimas: completar las de 8 o 9 letras lleva mucho.',
+    ],
+    ahora: p => `Tenés ${fmtNum(p.albumN || 0)} palabras y ${G.paginasAlbum(p)} páginas.`,
+  },
+  // Ánimo y decoración (2026-12-12)
+  deco: {
+    mono: { esp: 'capuchino', anim: 'aplaudir#2', variar: true },
+    titulo: 'La oficina',
+    corto: 'Adornos para la sala: los monos trabajan más contentos.',
+    puntos: () => [
+      `Cada adorno sube el ánimo mínimo. Con ánimo lleno teclean ${1 + G.CONF.animo.efecto} veces más rápido.`,
+      'El ánimo sube con las bananas que les das, la banana dorada, las fiestas y los hitos, y baja de a poco.',
+      'Nunca baja del mínimo que dan los adornos. Los adornos quedan aunque tires el borrador.',
+    ],
+    ahora: p => `Ánimo ${Math.round(G.animo(p) * 100)} % (mínimo ${Math.round(G.pisoAnimo(p) * 100)} %): ritmo ×${coma(G.multAnimo(p).toFixed(2))}.`,
+  },
+  animo: {
+    mono: { esp: 'chimpance', anim: 'aplaudir#1', variar: true },
+    titulo: 'El ánimo',
+    corto: 'Qué tan contentos están los monos: contentos, teclean más rápido.',
+    puntos: () => [
+      `Con ánimo lleno teclean ${1 + G.CONF.animo.efecto} veces más rápido. Más rápido no es más fácil: la frase es igual de difícil.`,
+      'Lo suben las bananas que les das, la banana dorada, las fiestas y los hitos.',
+      'Baja de a poco, hasta el mínimo que dan los adornos de la oficina.',
+    ],
+    ahora: p => `Ánimo ${Math.round(G.animo(p) * 100)} % (mínimo ${Math.round(G.pisoAnimo(p) * 100)} %): ritmo ×${coma(G.multAnimo(p).toFixed(2))}.`,
+  },
+  // Logros (2026-12-12)
+  logros: {
+    mono: { esp: 'capuchino', anim: 'aplaudir#1', variar: true },
+    titulo: 'Logros',
+    corto: 'Medallas por llegar a cosas: monos, letras, plata, fiestas y más.',
+    puntos: () => [
+      `Cada logro multiplica los maravedís por ${coma(String(G.CONF.logro))}, y se van multiplicando entre sí.`,
+      'Pasá el mouse por una medalla para ver qué pide. Los que no tenés se ven grises.',
+      'Los logros quedan aunque tires el borrador.',
+    ],
+    ahora: p => `Tenés ${Object.keys(p.logros || {}).length}: maravedís ×${coma(Math.pow(G.CONF.logro, Object.keys(p.logros || {}).length).toFixed(2))}.`,
+  },
   // Fiesta (2026-12-12): el botón de la barra de abajo y el cartel de arriba.
   fiesta: {
     mono: { esp: 'mandril', anim: 'aplaudir#3', variar: true },
@@ -172,6 +221,7 @@ export const AYUDAS = {
       'Gana plata cuando por azar le sale una palabra.',
       'Solo tardaría una eternidad: necesita ayuda.',
     ],
+    ahora: hitoAhora('chimpance'),
   },
   mandril: {
     mono: { esp: 'mandril', anim: 'teclear', variar: true },
@@ -181,6 +231,7 @@ export const AYUDAS = {
       `Con 10 mandriles, todos los de su hoja van ×${pot(11, G.CONF.jefeFila)}; con 1000, ×${pot(1001, G.CONF.jefeFila)}.`,
       'No mejora la puntería: solo la velocidad.',
     ] : ['No mejora la puntería: solo la velocidad.'],
+    ahora: hitoAhora('mandril'),
   },
   capuchino: {
     mono: { esp: 'capuchino', anim: 'parado', variar: true },
@@ -220,6 +271,7 @@ export const AYUDAS = {
       'Si grita «EN», «UN», «LUGAR»… en orden, arma la frase. Son 6 palabras en vez de 24 letras.',
       'No gana plata.',
     ],
+    ahora: hitoAhora('aullador'),
   },
   banana: {
     mono: { esp: 'chimpance', anim: 'comer', variar: true },

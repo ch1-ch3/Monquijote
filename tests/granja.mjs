@@ -154,8 +154,8 @@ const lgPLetras = p => M.lgPrefijoLetras(G.hojas(p)[0], L);
   const fuente = fs.readFileSync(new URL('../js/incremental/juego.js', import.meta.url), 'utf8') + fs.readFileSync(new URL('../juego.html', import.meta.url), 'utf8');
   const ids = new Set([...fuente.matchAll(/data-ayuda="(\w+)"|botonAyuda\('(\w+)'/g)].map(m => m[1] || m[2]));
   for (const t of G.REPARTIBLES.concat('macaco')) ids.add(t);   // los «?» de cada mono en «Monos»
-  { const q = G.nuevaPartida(); q.capataz = 5; q.gerente = 5; for (const o of G.opciones(q)) ids.add(o.tipo || o.id); }   // los «?» de la tienda
-  G.configurar({ reparto: false }); for (const o of G.opciones(G.nuevaPartida())) ids.add(o.tipo || o.id); G.configurar({ reparto: true });
+  { const q = G.nuevaPartida(); q.capataz = 5; q.gerente = 5; for (const o of G.opciones(q)) ids.add(o.deco ? 'deco' : o.tipo || o.id); }   // los «?» de la tienda
+  G.configurar({ reparto: false }); for (const o of G.opciones(G.nuevaPartida())) ids.add(o.deco ? 'deco' : o.tipo || o.id); G.configurar({ reparto: true });
   const faltan = [...ids].filter(id => !AYUDAS[id] && !CARTELES[id]);
   ok(ids.size >= 12 && !faltan.length, `los ${ids.size} «?» de la interfaz tienen panfleto${faltan.length ? ' (faltan: ' + faltan.join(', ') + ')' : ''}`);
   const p = G.nuevaPartida(); p.sec.palabras.monos.aullador = 2;
@@ -276,6 +276,7 @@ const lgPLetras = p => M.lgPrefijoLetras(G.hojas(p)[0], L);
   ok(Object.keys(PASEOS).length === 3, 'los tres rangos: capataz, mayordomo y virrey');
 }
 
+G.CONF.animo.dorada = 0; G.CONF.animo.fiesta = 0; // el ánimo se prueba aparte (abajo)
 // Banana dorada (2026-12-12): el frenesí multiplica el ritmo (λ ×3 exacto), no toca P, se alarga si tocás otra y se
 // termina justo a tiempo aunque el paso de avanzar sea largo (se parte en dos).
 {
@@ -308,6 +309,45 @@ const lgPLetras = p => M.lgPrefijoLetras(G.hojas(p)[0], L);
   ok(cerca(G.mult(p), G.CONF.dorada.efecto * F.inspira * G.ritmoPerm(p)), 'frenesí e inspiración se multiplican');
   const nada = () => 0.999999; G.avanzar(p, 1000, nada);
   ok(G.inspira(p) === 1 && G.frenesi(p) === 1, 'un paso largo cruza los dos finales y quedan apagados');
+}
+
+// Hitos y logros (2026-12-12): solo ritmo y solo plata.
+{
+  const p = G.nuevaPartida(); p.sec.plata.monos.chimpance = 9;
+  ok([0, 1, 2, 3, 4, 5, 6].map(G.umbralHito).join() === '10,25,50,100,250,500,1000', 'umbrales de hito: 10, 25, 50, 100, 250, 500, 1000');
+  const lg0 = G.lgTasa(p, L), P0 = lgPLetras(p);
+  p.sec.plata.monos.chimpance = 10;
+  const ef = G.CONF.hitos.efecto, esperado = lg0 + Math.log10(10 / 9) + Math.log10(ef);
+  ok(G.hitosDe(p, 'chimpance') === 1 && cerca(G.lgTasa(p, L), esperado, 1e-12) && lgPLetras(p) === P0, `el décimo chimpancé cruza el hito: λ ×10/9 ×${ef}, P igual`);
+  const { revisarLogros, LOGROS } = await import('../js/incremental/logros.js');
+  const q = G.nuevaPartida(); const b0 = G.bruto(q), lgq = G.lgTasa(q, L);
+  const n = revisarLogros(q).length;
+  ok(n >= 1 && cerca(G.bruto(q), b0 * G.CONF.logro ** n) && G.lgTasa(q, L) === lgq, `logros: ${n} al arrancar, maravedís ×${G.CONF.logro}^${n}, λ igual`);
+  ok(revisarLogros(q).length === 0 && new Set(LOGROS.map(l => l.id)).size === LOGROS.length, 'no se repiten y los id son únicos');
+}
+
+// Ánimo y decoración (2026-12-12): solo ritmo; el piso lo da la decoración; vuelve al piso de a poco.
+{
+  G.CONF.animo.dorada = 0.15; G.CONF.animo.fiesta = 0.4;
+  const p = G.nuevaPartida(); p.sec.plata.monos.chimpance = 40; p.t = 0;
+  const lg0 = G.lgTasa(p, L), P0 = lgPLetras(p), A = G.CONF.animo;
+  ok(G.animo(p) === 0 && G.multAnimo(p) === 1, 'sin decoración ni nada: ánimo 0, ritmo ×1');
+  const op = G.opciones(p).find(o => o.deco === 'planta'); p.plata = op.precio; G.comprar(p, op);
+  const piso = G.CONF.deco[0].piso;
+  ok(G.tieneDeco(p, 'planta') && cerca(G.animo(p), piso) && cerca(G.lgTasa(p, L), lg0 + Math.log10(1 + A.efecto * piso), 1e-12) && lgPLetras(p) === P0, `la palmera: piso ${piso}, λ ×${1 + A.efecto * piso}, P igual`);
+  G.tomarDorada(p); ok(cerca(G.animo(p), piso + A.dorada), 'la banana dorada sube el ánimo');
+  p.frenesiHasta = 0; G.avanzar(p, A.tau * 20, () => 0.999999);
+  ok(Math.abs(G.animo(p) - piso) < 1e-6, 'con el tiempo vuelve al piso (no baja de ahí)');
+  G.tirarBorrador({ ...p, ganado: 1e30 }); const q = { ...p, ganado: 1e30 }; G.tirarBorrador(q);
+  ok(G.tieneDeco(q, 'planta'), 'la decoración queda al tirar el borrador');
+}
+
+// Álbum (2026-12-12): la palabra nueva se anota una sola vez; cada página da maravedís ×efecto (λ y P no cambian).
+{
+  const p = G.nuevaPartida(); p.sec.plata.monos.chimpance = 40; const lg0 = G.lgTasa(p, L), P0 = lgPLetras(p), m0 = G.multPlata(p), A = G.CONF.album;
+  ok(G.anotarAlbum(p, 'CASA') && !G.anotarAlbum(p, 'CASA') && p.albumN === 1, 'el álbum anota cada palabra una vez');
+  for (let i = 0; i < A.pagina - 1; i++) G.anotarAlbum(p, 'W' + i);
+  ok(G.paginasAlbum(p) === 1 && cerca(G.multPlata(p), m0 * A.efecto, 1e-12) && G.lgTasa(p, L) === lg0 && lgPLetras(p) === P0, `página completa: maravedís ×${A.efecto}; λ y P iguales`);
 }
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTodo bien');

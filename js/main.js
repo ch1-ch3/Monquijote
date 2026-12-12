@@ -21,7 +21,7 @@ import { PanelPrueba, modoPrueba } from './prueba.js';
 import { botonPantalla } from './pantalla.js';
 import { Medidor } from './medidor.js';
 import { VistaGrande } from './vista.js';
-import { montarTienda, leerGuardado } from './incremental/tienda.js';
+import { montarTienda, leerGuardado, avisoLogro } from './incremental/tienda.js';
 import { GranjaSala } from './granja_sala.js';
 import { iniciarMedicion } from './medir.js';
 iniciarMedicion();
@@ -71,7 +71,7 @@ const bitacora = new BitacoraPanel(bitEl, eventos);
 creditos(credEl);
 
 const tools = new Herramientas(document.getElementById('tools'), canvas, engine, scene, {
-  onApply: (tool, id) => { if (tool === 'molestar') eventos.onMolestar(id, performance.now()); law.update();
+  onApply: (tool, id) => { if (tool === 'molestar') eventos.onMolestar(id, performance.now()); if (tool === 'banana' && granja?.activo) granja.subirAnimo(0.03 /* G.CONF.animo.banana */); law.update();
     cues.push({ t: Math.round(performance.now()), nombre: 'interaccion:' + tool, id }); audio?.onInteraccion(tool, id); } });
 tools.onBossNear = id => eventos.onBossNear(id, performance.now()); // gancho del jefe: despierta a los dormidos
 tools.jefe.eventos = eventos; eventos.hayJefe = true; // F7 (D30): el jefe va solo a despertar a los que llevan 10 s dormidos · F11: el Quijote solo sale con jefe
@@ -188,11 +188,15 @@ function abrirGranja(animar) {
     alTirar: () => granja.sincronizar(tienda.p),
     alBorrar: () => granja.sincronizar(tienda.p),
     alTic: () => granja.sincronizar(tienda.p),
+    alLogro: l => { avisoLogro(stage, l); eventos.cue('logro', null); },
     cobroSala: () => granja.cobro(),
   });
   granja.alDorada = () => { tienda.guardar(); tienda.dibujar(); };
   granja.alTomarDorada = () => tienda.anotar?.(`Banana dorada: frenesí, ritmo ×${tienda.G.CONF.dorada.efecto} por ${tienda.G.CONF.dorada.dura} s.`);
   granja.alFiesta = plata => { tienda.guardar(); tienda.dibujar(); tienda.anotar?.(`¡Fiesta! Premio: ${fmtNumFiesta(plata)} maravedís y ritmo ×${tienda.G.CONF.fiesta.inspira} por ${tienda.G.CONF.fiesta.inspiraS} s.`); };
+  granja.alAlbum = pag => tienda.anotar?.(`Álbum: página ${pag} completa. Maravedís ×${String(tienda.G.CONF.album.efecto).replace('.', ',')} más.`, 'gag');
+  granja.jefe = tools.jefe;
+  granja.alHito = (t, n) => { tienda.anotar?.(`¡Hito! ${fmtNumFiesta(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}: teclean ×${tienda.G.CONF.hitos.efecto}.`); tienda.dibujar(); };
   granja.activar(tienda.p, { animar: animar ?? !habia });
   if (window.RM) window.RM.granja = { tienda, sala: granja };
   return tienda;

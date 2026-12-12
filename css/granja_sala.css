@@ -202,3 +202,87 @@
   25% { transform: translate(calc(var(--x) * var(--k) * .45px), calc(var(--y) * var(--k) * -1px)) scaleX(.3); }
   50% { transform: translate(calc(var(--x) * var(--k) * .75px), calc(var(--y) * var(--k) * -.6px)) scaleX(1); }
   100% { opacity: 1; transform: translate(calc(var(--x) * var(--k) * 1px), calc(var(--k) * 260px)) scaleX(.3); } }
+
+/* Hitos (2026-12-12): barrita hasta el próximo umbral de la especie */
+#granja .compra .hito { grid-column: 1 / -1; position: relative; display: block; margin-top: .2em; height: 1.15em; line-height: 1.15em; font-size: .85em;
+  background: rgba(0, 0, 0, .35); border: 1px solid #6a5a2a; overflow: hidden; }
+#granja .compra .hito:empty { display: none; }
+#granja .compra .hito i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#ffe46a, #d18a14); opacity: .55; transition: width .3s; }
+#granja .compra .hito span { position: relative; padding-left: .3em; color: #ffe9a8; }
+
+/* ¡HITO! (2026-12-12): cartel que entra de costado y se va */
+.granja-hito { position: absolute; left: 50%; top: 34%; z-index: 6; transform: translate(-50%, -50%); text-align: center; pointer-events: none;
+  font-family: 'Jersey', 'VGA', monospace; color: #fff; padding: calc(var(--u) * 6) calc(var(--u) * 20);
+  background: linear-gradient(#7b4dff, #3b1fa8); border: calc(var(--u) * 3) solid #1c0e5a; text-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 #1c0e5a;
+  box-shadow: 0 0 calc(var(--k) * 12px) #a07bff; animation: hitoEntra .45s cubic-bezier(.3, 1.7, .5, 1), premioSale .4s ease-in 2.7s forwards; }
+.granja-hito .t { font-size: calc(var(--u) * 34); line-height: calc(var(--u) * 36); color: #ffe46a; letter-spacing: calc(var(--u) * 3); }
+.granja-hito .n { font-size: calc(var(--u) * 26); line-height: calc(var(--u) * 28); }
+.granja-hito .i { font-size: calc(var(--u) * 20); color: #c9f7c0; }
+@keyframes hitoEntra { from { transform: translate(-50%, -50%) scale(.2) rotate(-8deg); opacity: 0; } to { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; } }
+
+/* Logros (2026-12-12): medallas en grilla; la nueva late; el aviso entra por la derecha */
+#logrosGrid { display: flex; flex-wrap: wrap; gap: .3em; }
+.medalla { position: relative; display: inline-block; width: 1.6em; height: 2em; cursor: help; background: var(--med) center / contain no-repeat; image-rendering: pixelated; }
+.medalla.ok { filter: drop-shadow(0 0 .25em rgba(255, 210, 58, .7)); }
+.medalla.nueva { animation: salta .6s cubic-bezier(.3, 1.6, .5, 1) 3; }
+.aviso-logro { position: fixed; right: 1em; top: 1em; z-index: 50; display: flex; gap: .6em; align-items: center; padding: .5em .9em;
+  font-family: 'Jersey', 'VGA', monospace; color: #3b2a17; background: linear-gradient(#fff3a6, #ffc93a); border: 3px solid #8a5a12;
+  box-shadow: 0 0 12px #ffd23a, 4px 4px 0 rgba(30, 24, 40, .45); animation: logroEntra .5s cubic-bezier(.3, 1.5, .5, 1), logroSale .5s ease-in 3.7s forwards; }
+.aviso-logro .medalla { font-size: 1.6em; }
+.aviso-logro small { display: block; color: #9a2414; text-transform: uppercase; letter-spacing: 2px; }
+.aviso-logro b { display: block; font-size: 1.3em; font-weight: normal; }
+.aviso-logro em { display: block; font-style: normal; font-size: .85em; color: #6b4b26; }
+@keyframes logroEntra { from { transform: translateX(120%); } to { transform: none; } }
+@keyframes logroSale { to { transform: translateX(120%); opacity: 0; } }
+#stage .aviso-logro { position: absolute; right: calc(var(--k) * 140px); top: calc(var(--k) * 6px); font-size: calc(var(--u) * 18); border-width: calc(var(--u) * 3); }
+
+/* Casi-récord y récord (2026-12-12): foco en el medio con el vidrio del monitor de la sala (fósforo verde, letras VGA);
+   las acertadas en amarillo como los hallazgos, la que falló en rojo y temblando. La sala se oscurece alrededor. */
+.granja-foco { position: absolute; inset: 0; z-index: 6; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 46%, transparent 18%, rgba(8, 10, 16, .72) 60%); animation: focoEntra .35s ease-out; }
+.granja-foco .vidrio { padding: calc(var(--u) * 8) calc(var(--u) * 14); background: #0b1a12; border: calc(var(--k) * 3px) solid #2a2433;
+  box-shadow: 0 0 0 calc(var(--k) * 1px) #5c5970, inset 0 0 calc(var(--k) * 10px) rgba(95, 224, 143, .18), calc(var(--k) * 3px) calc(var(--k) * 3px) 0 rgba(10, 8, 16, .6); }
+.granja-foco .frase { font-family: 'VGA', monospace; font-size: calc(var(--u) * 32); line-height: calc(var(--u) * 34); letter-spacing: calc(var(--u) * 2); color: #5fe08f; white-space: pre; }
+.granja-foco .frase b { font-weight: normal; display: inline-block; opacity: 0; color: #4a4215; background: #f3d34a; margin-right: calc(var(--u) * 1); }
+.granja-foco .frase b.ve { opacity: 1; animation: salta .25s cubic-bezier(.3, 1.6, .5, 1); }
+.granja-foco .frase b.mala { background: #d0342b; color: #fff; }
+.granja-foco .frase b.mala.ve { animation: malaTiembla .35s steps(2) 3; }
+.granja-foco .cursor { color: #5fe08f; animation: parpadeo .5s steps(1) infinite; }
+.granja-foco .tit, .granja-foco .premio { font-family: 'Jersey', 'VGA', monospace; opacity: 0; transform: scale(.4); transition: transform .35s cubic-bezier(.3, 1.7, .5, 1), opacity .2s; }
+.granja-foco .tit { margin-top: calc(var(--u) * 10); font-size: calc(var(--u) * 44); line-height: calc(var(--u) * 46); color: #ff8f7a; letter-spacing: calc(var(--u) * 3);
+  text-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 #2a2433; }
+.granja-foco .premio { margin-top: calc(var(--u) * 4); padding: calc(var(--u) * 2) calc(var(--u) * 10); font-size: calc(var(--u) * 22); color: #fff;
+  background: linear-gradient(#ff8fe0, #a06bff); border: calc(var(--u) * 2) solid #4a1f6e; text-shadow: var(--u) var(--u) 0 #4a1f6e; }
+.granja-foco.cierra .tit, .granja-foco.cierra .premio { opacity: 1; transform: none; }
+.granja-foco.iguala .tit { color: #f3d34a; }
+.granja-foco.record { background: radial-gradient(ellipse at 50% 46%, rgba(255, 210, 60, .25) 10%, rgba(8, 10, 16, .75) 62%); }
+.granja-foco.record .tit { color: #ffe46a; font-size: calc(var(--u) * 54); line-height: calc(var(--u) * 56); }
+.granja-foco.record .vidrio { box-shadow: 0 0 calc(var(--k) * 16px) #ffd23a, calc(var(--k) * 3px) calc(var(--k) * 3px) 0 rgba(10, 8, 16, .6); }
+@keyframes focoEntra { from { opacity: 0; } }
+@keyframes malaTiembla { 50% { transform: translateX(calc(var(--u) * 3)); } }
+@keyframes parpadeo { 50% { opacity: 0; } }
+
+/* Álbum: la palabra nueva sube en rosa (las raras de la pantalla) con un brillo; la página completa, en pergamino */
+.granja-cobro.nueva { color: #f39ad6; text-shadow: var(--u) var(--u) 0 #55204a, calc(var(--u) * -1) 0 0 #55204a, 0 calc(var(--u) * -1) 0 #55204a, 0 0 calc(var(--k) * 4px) #f39ad6;
+  animation-duration: 2.6s; animation-timing-function: steps(26); }
+.granja-hito.album { background: linear-gradient(#f4e4bc, #e6cc93); border-color: #8a6534; color: #3b2a17; text-shadow: none; box-shadow: 0 0 calc(var(--k) * 10px) #f39ad6, calc(var(--u) * 3) calc(var(--u) * 3) 0 rgba(30, 24, 40, .45); }
+.granja-hito.album .t { color: #9a2414; } .granja-hito.album .i { color: #1f6b33; }
+
+/* Álbum (2026-12-12): una barra por largo de palabra */
+#albumLargos { display: grid; gap: 2px; }
+.alb { display: grid; grid-template-columns: 5.2em 1fr 5em; gap: .4em; align-items: center; font-size: .9em; }
+.alb .bar { position: relative; height: .7em; background: rgba(0, 0, 0, .35); border: 1px solid #55204a; }
+.alb .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #f39ad6; }
+.alb span:last-child { text-align: right; }
+#albumUlt { margin-top: .3em; font-size: .85em; }
+
+/* Ánimo (2026-12-12): la carita en pixel art y la barra, en la barra de abajo */
+#tools .granja-animo { display: inline-flex; align-items: center; gap: calc(var(--u) * 4); padding: 0 calc(var(--u) * 4);
+  font-family: 'VGA', monospace; color: #f1e9d2; }
+#tools .granja-animo canvas { width: calc(var(--u) * 18); height: calc(var(--u) * 18); image-rendering: pixelated; }
+#tools .granja-animo .bar { position: relative; width: calc(var(--u) * 46); height: calc(var(--u) * 7); background: #2a2433;
+  border: calc(var(--u) * 1) solid #f1e9d2; box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 rgba(30, 24, 40, .45); }
+#tools .granja-animo .val { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#ffe65a, #f39a2a); transition: width .5s steps(8); }
+#tools .granja-animo .piso { position: absolute; top: calc(var(--u) * -2); bottom: calc(var(--u) * -2); width: calc(var(--u) * 1); background: #8cff78; z-index: 1; }
+#tools .granja-animo.salta canvas { animation: caraSalta .5s steps(5); }
+@keyframes caraSalta { 40% { transform: translateY(calc(var(--u) * -5)) scale(1.25); } }

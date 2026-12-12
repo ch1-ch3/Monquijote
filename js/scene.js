@@ -6,6 +6,7 @@ import { PAL } from './paleta.js';
 import { MOLESTAR, BANANA } from './interacciones.js';
 import { CFG as EV, walkerPos, bolloPos, vueloSuper } from './eventos.js';
 import { ARTE } from './arte.js';
+import { dibujarDecoFondo, dibujarDecoVivo } from './decoracion.js';
 import { SCR, STRIP } from './screen.js';
 import { TIT, cuadro, hayCuadro, especie, dibujar, contorno, cabeza, inclinacion, altura, nuevoCuadro, precalentar } from './titere_arte.js';
 import { lugares, proy, piso, zFila, zDeY, kDeY, MESAS, MESA, PASO, FILAS, FC, C as CZ, HOR, INSUMOS, OBJETOS, PUNTA, PARED, Z_FONDO, CASILLERO, CASILLEROS, MATAFUEGOS } from './sala.js';
@@ -130,6 +131,8 @@ export class Scene {
   }
   // F10: el arte cargó después de armar el fondo: se rearma
   arteListo() { this.bg = this._buildBackground(this.SD); }
+  // Los adornos de la oficina cambiaron: se rehace el fondo (una vez por compra).
+  ponerDeco(ids) { const k = [...ids].sort().join(); if (k === this._decoK) return; this._decoK = k; this.deco = new Set(ids); this.bg = this._buildBackground(this.SD); }
   _flip(s) { return s.wx > 0; } // F10: los de la derecha del pasillo son el espejo de los de la izquierda
   // Centro aproximado del mono (para distancias y efectos).
   center(id) { const s = this.slots[id], sz = CELL * s.k; return { x: s.x + sz / 2, y: s.y + 10 * s.k, k: s.k }; }
@@ -268,6 +271,7 @@ export class Scene {
     }
     for (const sl of this.slots) { const p = piso(sl.wx - sl.mira * 1.5, sl.wz), r = 6.5 * sl.k * U; this._sombra(c, p.x, p.y, r, r * (CZ / FC) / sl.wz, 0.32); }
     for (const o of OBJETOS) if (!o.h) { const p = piso(o.X, o.Z), r = 9 * FC / o.Z; this._sombra(c, p.x, p.y, r, r * (CZ / FC) / o.Z, 0.3); }
+    if (this.deco?.size) dibujarDecoFondo(c, D, this.deco); // 2026-12-12: los adornos de la oficina (js/decoracion.js)
     return cv;
   }
   // Pared del fondo pintada acá (antes era el dibujo de Gemini): paneles de oficina iluminados desde arriba a la
@@ -674,6 +678,7 @@ export class Scene {
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.bg, 0, 0); nuevoCuadro();
     c.setTransform(D, 0, 0, D, 0, 0); c.imageSmoothingEnabled = false;
     this._decorado(c, now);
+    if (this.deco?.size) dibujarDecoVivo(c, now, this.deco, this.SD);
     for (const L of ev?.casillerosAbiertos?.(now) || []) this._casilleroAbierto(c, L.L, L.u);
     if (this.vuelan.length) { // las que ya cayeron quedan en el piso
       const quedan = [];
@@ -807,12 +812,14 @@ export class Scene {
       if (Math.abs(j.x) > 0.04) j.flip = j.x < 0;
     }
     if (b.comiendo) { if (j.come == null) j.come = now; } else j.come = null;
-    let a, t = now, flip = j.flip;
+    let a, t = now, flip = j.flip, hop = 0;
     if (b.parado && b.comiendo) { a = 'jcomer'; t = (now - j.come) * COMER_JEFE / (EV.robo?.comerMs ?? 4000); }
     else if (b.accion === 'cae') { a = 'jcaido'; t = b.accionT; }                                   // F12: se resbaló con una cáscara
     else if (b.accion === 'levanta') { a = 'jlevanta'; t = Math.min(JLEVANTA_MS - 1, b.accionT); } // se levanta
     else if (b.accion === 'ruge') { a = 'jruge'; t = Math.min(1799, b.accionT); }                 // y ruge
     else if (b.accion === 'reverencia') { a = 'jreverencia'; t = b.accionT; }                       // F18b: al virrey que pasa
+    else if (b.accion === 'baila') { const T = b.accionT, k = Math.floor(T / 500); // fiesta: paso a un lado y al otro a 120 bpm, con un saltito
+      a = k % 8 === 7 ? 'jreverencia' : 'jcaminar/frente'; t = k % 8 === 7 ? (T % 500) * 2 : T * 1.5; flip = k % 2 === 1; hop = Math.abs(Math.sin(Math.PI * T / 500)) * 3 * ks; }
     else if (b.accion === 'agarra') { a = 'jagarra'; flip = b.mira < b.x; }                        // F10 (D50): agarra el repuesto de la pila
     else if (b.accion === 'da' && b.visita != null) { a = 'jdar'; flip = this.center(b.visita).x < b.x; } // y se lo da al mono
     else if (b.parado && b.visita != null) { a = 'reta'; flip = this.center(b.visita).x < b.x; } // lo señala
@@ -824,7 +831,7 @@ export class Scene {
     this._sombra(c, b.x, b.y, 4 * ks, 1.0 * ks, 0.35);
     const D = this.SD, sc = U * ks * D / TIT.meta.q.jefe;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    dibujar(c, f, b.x * D, b.y * D, sc, flip, false);
+    dibujar(c, f, b.x * D, (b.y - hop) * D, sc, flip, false);
     c.setTransform(D, 0, 0, D, 0, 0); c.imageSmoothingEnabled = false;
     return true;
   }
