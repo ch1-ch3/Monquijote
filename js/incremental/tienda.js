@@ -155,7 +155,8 @@ export function montarTienda(root, ganchos = {}) {
   }
 
   // ---------------- Tienda ----------------
-  const DESC_DECO = id => { const d = G.CONF.deco.find(x => x.id === id); return `Adorno para la sala, para siempre: ánimo mínimo +${Math.round(d.piso * 100)} % (con ánimo lleno teclean ×${1 + G.CONF.animo.efecto}).`; };
+  const DESC_DECO = id => { if (id === 'gabinete') return `Cuatro casilleros más contra la pared: los monos guardan sus cosas (y a veces sacan algo). Ánimo mínimo +${Math.round(G.CONF.gabinetes.piso * 100)} %.`;
+    const d = G.CONF.deco.find(x => x.id === id); return `Adorno para la sala, para siempre: ánimo mínimo +${Math.round(d.piso * 100)} % (con ánimo lleno teclean ×${1 + G.CONF.animo.efecto}).`; };
   const DESC = {
     capataz: () => G.CONF.reparto ? `trae contratos por ${coma(String(G.CONF.valor))} maravedís de precio base por segundo (van según el Reparto)`
       : `contrata ${coma(String(G.CONF.capataz.tasa))} chimpancés por segundo`,

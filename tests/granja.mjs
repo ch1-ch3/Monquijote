@@ -350,5 +350,14 @@ G.CONF.animo.dorada = 0; G.CONF.animo.fiesta = 0; // el ánimo se prueba aparte 
   ok(G.paginasAlbum(p) === 1 && cerca(G.multPlata(p), m0 * A.efecto, 1e-12) && G.lgTasa(p, L) === lg0 && lgPLetras(p) === P0, `página completa: maravedís ×${A.efecto}; λ y P iguales`);
 }
 
+// Casilleros (2026-12-12): de a gabinete, precio creciente, suben el ánimo mínimo; λ y P solo por el ánimo.
+{
+  const p = G.nuevaPartida(), g = G.CONF.gabinetes;
+  const op = G.opciones(p).find(o => o.id === 'gabinete'); ok(op && op.precio === g.precio, 'el primer gabinete está a la venta');
+  p.plata = 1e12; G.comprar(p, op); const op2 = G.opciones(p).find(o => o.id === 'gabinete');
+  ok(p.gabinetes === 1 && op2.precio === g.precio * g.crece && cerca(G.pisoAnimo(p), g.piso), 'el segundo cuesta más y el ánimo mínimo sube');
+  p.gabinetes = g.total; ok(!G.opciones(p).some(o => o.id === 'gabinete'), 'con todos comprados ya no aparecen');
+}
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTodo bien');
 process.exit(fallas ? 1 : 0);

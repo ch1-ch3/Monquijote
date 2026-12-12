@@ -60,6 +60,12 @@ export const CASILLEROS = [-1, 1].flatMap(lado => {
   }
   return out;
 });
+// Casilleros que se compran (2026-12-12): de a gabinete (4), del fondo hacia adelante y alternando los lados. GABINETES.n:
+// cuántos hay (null = todos, la sala sin granja). rangoGabinete: el orden de compra de cada casillero.
+export const GABINETES = { n: null, total: 0 };
+export const rangoGabinete = L => Math.floor(L.i / CASILLERO.porGabinete) * 2 + (L.lado > 0 ? 1 : 0);
+export const casilleroVisible = L => GABINETES.n == null || rangoGabinete(L) < GABINETES.n;
+GABINETES.total = Math.max(...CASILLEROS.map(rangoGabinete)) + 1;
 function enInsumos(X, Z) { return INSUMOS.some(m => X >= m.xa && X <= m.xb && Z >= zFila(m.f0) - PUNTA.insumos && Z <= zFila(m.f1) + PUNTA.insumos); }
 // Los 100 lugares, del fondo hacia adelante y de izquierda a derecha (id en ese orden). Cada uno: pie del mono (ax, ay),
 // k, mira (+1 / −1), cara (mira hacia el medio de la sala: se le ve la cara), carril, parada del jefe, y la caja de

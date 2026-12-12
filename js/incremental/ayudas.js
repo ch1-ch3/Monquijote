@@ -140,6 +140,7 @@ export const AYUDAS = {
       `Cada adorno sube el ánimo mínimo. Con ánimo lleno teclean ${1 + G.CONF.animo.efecto} veces más rápido.`,
       'El ánimo sube con las bananas que les das, la banana dorada, las fiestas y los hitos, y baja de a poco.',
       'Nunca baja del mínimo que dan los adornos. Los adornos quedan aunque tires el borrador.',
+      'Los casilleros vienen de a gabinete. Sin casilleros, ningún mono va a buscar cosas al suyo.',
     ],
     ahora: p => `Ánimo ${Math.round(G.animo(p) * 100)} % (mínimo ${Math.round(G.pisoAnimo(p) * 100)} %): ritmo ×${coma(G.multAnimo(p).toFixed(2))}.`,
   },

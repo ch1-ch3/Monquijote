@@ -2,7 +2,7 @@
 // Todo efecto sobre ritmo o pesos va al motor como modificador con vencimiento (D2): La ley lo ve sola.
 // La escena solo lee lo que queda acá (globos, caminantes, objetos, oscuridad) para dibujarlo.
 import { VARIANTS } from './sprites.js';
-import { kDeY, camino, tiempos, enLugar, enPiso, enParada, piso, zDeY, distLugares, OBJETOS, CARRILES, MESA, proy, CASILLEROS, ZX, zFila, mundo, U } from './sala.js';
+import { kDeY, camino, tiempos, enLugar, enPiso, enParada, piso, zDeY, distLugares, OBJETOS, CARRILES, MESA, proy, CASILLEROS, casilleroVisible, ZX, zFila, mundo, U } from './sala.js';
 import { KEYS } from './engine.js';
 import { BANANA } from './interacciones.js';
 
@@ -1756,7 +1756,7 @@ export class Eventos {
   }
 
   _casillero(now, { id = null, cosa = null, cual = null } = {}) {
-    const c = this.cfg.casillero, libres = CASILLEROS.filter(L => L.zc > 440 && L.zc < 610 && !this.activos.some(i => i.o === L));
+    const c = this.cfg.casillero, libres = CASILLEROS.filter(L => casilleroVisible(L) && L.zc > 440 && L.zc < 610 && !this.activos.some(i => i.o === L));
     const o = cual != null ? CASILLEROS[cual] : this._pick(libres); if (!o) return null;
     id ??= this._pick(this._cerca(o.X, o.zc, 4, now)); if (id == null || this.ocupado(id, now)) return null;
     const lado = -o.lado, dest = { X: o.X + lado * 10, Z: o.zc };

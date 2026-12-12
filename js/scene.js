@@ -6,10 +6,10 @@ import { PAL } from './paleta.js';
 import { MOLESTAR, BANANA } from './interacciones.js';
 import { CFG as EV, walkerPos, bolloPos, vueloSuper } from './eventos.js';
 import { ARTE } from './arte.js';
-import { dibujarDecoFondo, dibujarDecoVivo } from './decoracion.js';
+import { dibujarDecoFondo, PIEZAS, dibujarPieza } from './decoracion.js';
 import { SCR, STRIP } from './screen.js';
 import { TIT, cuadro, hayCuadro, especie, dibujar, contorno, cabeza, inclinacion, altura, nuevoCuadro, precalentar } from './titere_arte.js';
-import { lugares, proy, piso, zFila, zDeY, kDeY, MESAS, MESA, PASO, FILAS, FC, C as CZ, HOR, INSUMOS, OBJETOS, PUNTA, PARED, Z_FONDO, CASILLERO, CASILLEROS, MATAFUEGOS } from './sala.js';
+import { lugares, proy, piso, zFila, zDeY, kDeY, MESAS, MESA, PASO, FILAS, FC, C as CZ, HOR, INSUMOS, OBJETOS, PUNTA, PARED, Z_FONDO, CASILLERO, CASILLEROS, MATAFUEGOS, casilleroVisible, GABINETES } from './sala.js';
 
 export const W = 640, H = 360;
 // F10 (D46): especie de cada lugar, al azar pero fija (misma semilla siempre): las 6 repartidas parejo por la sala,
@@ -132,7 +132,7 @@ export class Scene {
   // F10: el arte cargó después de armar el fondo: se rearma
   arteListo() { this.bg = this._buildBackground(this.SD); }
   // Los adornos de la oficina cambiaron: se rehace el fondo (una vez por compra).
-  ponerDeco(ids) { const k = [...ids].sort().join(); if (k === this._decoK) return; this._decoK = k; this.deco = new Set(ids); this.bg = this._buildBackground(this.SD); }
+  ponerDeco(ids, gabinetes = null) { GABINETES.n = gabinetes; const k = [...ids].sort().join() + '|' + gabinetes; if (k === this._decoK) return; this._decoK = k; this.deco = new Set(ids); this.bg = this._buildBackground(this.SD); }
   _flip(s) { return s.wx > 0; } // F10: los de la derecha del pasillo son el espejo de los de la izquierda
   // Centro aproximado del mono (para distancias y efectos).
   center(id) { const s = this.slots[id], sz = CELL * s.k; return { x: s.x + sz / 2, y: s.y + 10 * s.k, k: s.k }; }
@@ -165,7 +165,8 @@ export class Scene {
       const mesas = MESAS.map(M => this._tramo({ xa: M.A + MESA.desde, xb: M.A + MESA.hasta, f0: 0, f1: FILAS - 1, punta: PUNTA.adelante, cola: PUNTA.atras, A: M.A }, i));
       for (const M of INSUMOS) if (i >= M.f0 && i <= M.f1) mesas.push(this._tramo({ ...M, punta: PUNTA.insumos, cola: PUNTA.insumos, insumos: true }, i));
       // de afuera hacia el pasillo del medio: monos y cosas (las de las mesas de insumos van después de su tramo)
-      const cosas = [...this.slots.filter(s => s.fila === i).map(s => ({ s, X: s.wx })), ...OBJETOS.filter(o => fila(o.Z) === i).map(o => ({ o, X: o.X }))];
+      const cosas = [...this.slots.filter(s => s.fila === i).map(s => ({ s, X: s.wx })), ...OBJETOS.filter(o => fila(o.Z) === i).map(o => ({ o, X: o.X })),
+        ...PIEZAS.filter(d => fila(d.Z) === i).map(d => ({ o: d, d, X: d.X }))]; // 2026-12-12: los adornos (se dibujan si los compraron)
       cosas.sort((a, b) => Math.abs(b.X) - Math.abs(a.X) || (a.o ? -1 : 1));
       filas.push({ ay: proy(0, 0, zFila(i)).y, mesas, cosas, monos: cosas.filter(x => x.s).map(x => x.s) });
     }
@@ -312,6 +313,7 @@ export class Scene {
     const COL = luz ? { frente: '#78a2c6', puerta: '#86afd2', top: '#b3cde3', lado: '#5577a0', oscuro: '#2c3448' } : { frente: '#5a7fa3', puerta: '#6489ad', top: '#a3bfd8', lado: '#7fa6c9', oscuro: '#232a3a' };
     for (const L of CASILLEROS) if (L.lado === lado) {
       if (L.i === 12) this._matafuego(c, D, MATAFUEGOS.find(m => m.lado === lado), quad); // en el hueco, antes de los de adelante
+      if (!casilleroVisible(L)) continue;                                                                    // 2026-12-12: todavía no lo compraron
       quad([P(XF, H, L.z0), P(XF, H, L.z1), P(XW, H, L.z1), P(XW, H, L.z0)], COL.top);                       // tapa
       quad(plano(XF, L.z0, L.z1, 0, H), COL.frente);                                                          // frente
       quad(plano(XF, L.z0 + 0.5, L.z1 - 0.5, 2.2, H - 1.2), COL.puerta);                                    // puerta
@@ -678,7 +680,6 @@ export class Scene {
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.bg, 0, 0); nuevoCuadro();
     c.setTransform(D, 0, 0, D, 0, 0); c.imageSmoothingEnabled = false;
     this._decorado(c, now);
-    if (this.deco?.size) dibujarDecoVivo(c, now, this.deco, this.SD);
     for (const L of ev?.casillerosAbiertos?.(now) || []) this._casilleroAbierto(c, L.L, L.u);
     if (this.vuelan.length) { // las que ya cayeron quedan en el piso
       const quedan = [];
@@ -698,7 +699,8 @@ export class Scene {
       while (ai < actors.length && actors[ai].y < F.ay) actors[ai++].draw();
       if (tit && TIT.meta.bajo) { c.setTransform(1, 0, 0, 1, 0, 0); for (const s of F.monos) this._dibujarMono(c, s, now, true); c.setTransform(D, 0, 0, D, 0, 0); }
       for (const m of F.mesas) this._mesa(c, m);
-      for (const { s, o } of F.cosas) {
+      for (const { s, o, d } of F.cosas) {
+      if (d) { if (this.deco?.has(d.deco)) dibujarPieza(c, d, now, D); continue; }
       if (o) { if (tit) { c.setTransform(1, 0, 0, 1, 0, 0); this._dibujarObjeto(c, o, now); c.setTransform(D, 0, 0, D, 0, 0); } continue; }
       const [st, fr] = this._state(s.id, now);
       this.drawn[s.id] = st;

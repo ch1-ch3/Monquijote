@@ -29,8 +29,12 @@ export const CONF = {
     { id: 'banderines', nombre: 'Banderines', precio: 5e5, piso: 0.08 },
     { id: 'alfombra', nombre: 'Alfombra roja', precio: 6e6, piso: 0.1 },
     { id: 'radio', nombre: 'Radio a válvulas', precio: 8e7, piso: 0.12 },
+    { id: 'estanteria', nombre: 'Estantería de libros de caballerías', precio: 3e8, piso: 0.1 },
     { id: 'busto', nombre: 'Busto de Cervantes', precio: 1e9, piso: 0.15 },
   ],
+  // Casilleros: de a gabinete (4 casilleros), del fondo hacia adelante; cada uno sube el ánimo mínimo y habilita que los
+  // monos vayan a abrirlos (el evento del casillero). precio·crece^n.
+  gabinetes: { total: 12, precio: 500, crece: 3, piso: 0.02 },
   logro: 1.02,
   // Álbum de palabras (2026-12-12): la primera vez que la sala cobra una palabra paga ×x; cada `pagina` palabras
   // nuevas, maravedís ×efecto para siempre.
@@ -134,7 +138,7 @@ export function premioFiesta(p) {
   return plata;
 }
 export const tieneDeco = (p, id) => (p.deco || []).includes(id);
-export const pisoAnimo = p => CONF.deco.reduce((a, d) => a + (tieneDeco(p, d.id) ? d.piso : 0), 0);
+export const pisoAnimo = p => Math.min(1, CONF.deco.reduce((a, d) => a + (tieneDeco(p, d.id) ? d.piso : 0), 0) + (p.gabinetes || 0) * CONF.gabinetes.piso);
 export const animo = p => Math.min(1, Math.max(pisoAnimo(p), p.animo ?? 0));
 export const multAnimo = p => 1 + CONF.animo.efecto * animo(p);
 export function subirAnimo(p, x) { p.animo = Math.min(1, animo(p) + x); return p.animo; }
@@ -221,6 +225,9 @@ export function opciones(p) {
   if (!CONF.reparto) o.push({ id: 'capatazP', nombre: 'Capataz de aulladores', precio: CONF.capatazP.precio * Math.pow(CONF.capatazP.crece, p.capP), aplicar: q => { q.capP++; } });
   if (p.capataz >= 5 || p.gerente > 0) o.push({ id: 'gerente', nombre: 'Mayordomo', precio: CONF.gerente.precio * Math.pow(CONF.gerente.crece, p.gerCompras), aplicar: q => { q.gerente++; q.gerCompras++; } });
   if (CONF.conVirrey && (p.gerente >= 5 || p.virrey > 0)) o.push({ id: 'virrey', nombre: 'Virrey', precio: CONF.virrey.precio * Math.pow(CONF.virrey.crece, p.virrey), aplicar: q => { q.virrey++; } });
+  const gb = p.gabinetes || 0;
+  if (gb < CONF.gabinetes.total) o.push({ id: 'gabinete', deco: 'gabinete', nombre: `Casilleros (gabinete ${gb + 1} de ${CONF.gabinetes.total})`,
+    precio: CONF.gabinetes.precio * Math.pow(CONF.gabinetes.crece, gb), aplicar: q => { q.gabinetes = (q.gabinetes || 0) + 1; } });
   // Oficina: los adornos que faltan, de a dos (el más barato y el siguiente)
   for (const d of CONF.deco.filter(d => !tieneDeco(p, d.id)).slice(0, 2))
     o.push({ id: 'deco:' + d.id, deco: d.id, nombre: d.nombre, precio: d.precio, aplicar: q => { q.deco = [...(q.deco || []), d.id]; } });

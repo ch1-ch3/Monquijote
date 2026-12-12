@@ -175,7 +175,7 @@ export class GranjaSala {
   sincronizar(p, now = performance.now(), animar = true) {
     if (!this.activo) return;
     this.p = p;
-    this.scene.ponerDeco?.(p.deco || []); this._animo(p);
+    this.scene.ponerDeco?.(p.deco || [], p.gabinetes || 0); this._animo(p);
     this.n = Object.fromEntries(Object.keys(PASEOS).map(k => [k, cuantos(p, k)]));
     const r = this.ultimo = repartir(p), quiere = r.adentro, hay = Object.fromEntries(ESPECIES_SALA.map(t => [t, 0]));
     for (const L of this.lug) if (L.esp) hay[L.esp]++;
