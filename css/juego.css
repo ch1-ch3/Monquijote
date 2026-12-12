@@ -22,6 +22,12 @@ b { font-weight: normal; color: #fff; }
 #caja b { font-size: 24px; line-height: 26px; }
 #caja .ancho { flex-basis: 100%; }
 #sueldos { font-size: 17px; line-height: 19px; }
+/* plegado: cerrado va en el mismo renglón del jornal; abierto, debajo */
+#sueldosBox { display: inline-block; margin-left: 8px; }
+#sueldosBox[open] { display: block; margin-left: 0; }
+#sueldosBox summary { cursor: pointer; color: var(--tenue); list-style: none; font-size: 17px; line-height: 19px; }
+#sueldosBox summary::-webkit-details-marker { display: none; }
+#sueldosBox summary::before { content: '► '; } #sueldosBox[open] summary::before { content: '▼ '; }
 
 section { background: var(--panel); border: 2px solid var(--borde); padding: 8px 10px; }
 #hoja { margin-bottom: 10px; text-align: center; }

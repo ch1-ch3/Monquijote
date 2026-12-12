@@ -23,6 +23,11 @@
 #granja #caja b { font-size: calc(var(--u) * 23); }
 #granja #caja .ancho { flex-basis: 100%; }
 #granja #sueldos { font-size: calc(var(--u) * 16); line-height: calc(var(--u) * 17); }
+#granja #sueldosBox { display: inline-block; margin-left: calc(var(--u) * 6); }
+#granja #sueldosBox[open] { display: block; margin-left: 0; }
+#granja #sueldosBox summary { cursor: pointer; color: var(--tenue); list-style: none; font-size: calc(var(--u) * 16); line-height: calc(var(--u) * 17); }
+#granja #sueldosBox summary::-webkit-details-marker { display: none; }
+#granja #sueldosBox summary::before { content: '► '; } #granja #sueldosBox[open] summary::before { content: '▼ '; }
 #granja #hoja { text-align: center; }
 #granja #comienzo { font-family: 'VGA', monospace; font-size: calc(var(--u) * 16); line-height: calc(var(--u) * 22); white-space: pre; overflow-x: auto; }
 #granja #comienzo .ya { color: #fff; } #granja #comienzo .falta { color: #3a4556; }
