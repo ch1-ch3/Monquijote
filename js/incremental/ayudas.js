@@ -11,7 +11,7 @@
 import * as M from './modelo.js';
 import * as G from './granja.js';
 import { abrirPergamino, CARTELES, mostrarCartel } from './cartel.js';
-import { coma, fmtNum } from './formato.js';
+import { coma, fmtNum, fmtCorto } from './formato.js';
 import { N } from '../engine.js';
 import { repartir, ESPECIES_SALA, LUGARES } from './asientos.js';
 
@@ -20,7 +20,7 @@ const n = (x, d = 0) => coma(x.toFixed(d));
 const SIM = new Set(M.LINEA).size;
 const plural = (t, k) => M.TIPOS[t].nombre.toLowerCase() + (k >= 2 ? (t === 'mandril' || t === 'aullador' ? 'es' : 's') : '');
 const porSector = (p, sec) => Object.entries(p.sec[sec].monos).filter(([, k]) => k >= 1)
-  .map(([t, k]) => `${fmtNum(Math.floor(k))} ${plural(t, k)}`).join(', ') || 'nadie todavía';
+  .map(([t, k]) => `${fmtCorto(Math.floor(k))} ${plural(t, k)}`).join(', ') || 'nadie todavía';
 const NOMBRE_RECL = { capataz: k => k >= 2 ? 'capataces' : 'capataz', capatazP: k => k >= 2 ? 'capataces de aulladores' : 'capataz de aulladores', gerente: k => k >= 2 ? 'mayordomos' : 'mayordomo', virrey: k => k >= 2 ? 'virreyes' : 'virrey' };
 const nomDe = (q, k) => q in M.TIPOS ? plural(q, k) : NOMBRE_RECL[q](k);
 const pot = (base, e) => c2(Math.pow(base, e));
@@ -41,8 +41,8 @@ export const AYUDAS = {
     corto: 'La plata de la granja: la ganan las palabras que salen por azar.',
     puntos: () => [
       'Cada palabra paga según su largo: 2 letras, <b>1</b>; 3 letras, <b>10</b>; 4, <b>100</b>; 5, <b>1.000</b>.',
-      'Las largas salen muy de vez en cuando: por eso la plata llega a saltos.',
-      'Los de la sala cobran cada palabra que escriben; los de afuera, lo que dan en promedio.',
+      'Cifras grandes: <b>M</b>, millones; <b>B</b>, billones (un millón de millones); <b>T</b>, trillones.',
+      'Los de la sala cobran cada palabra; los de afuera, el promedio. Las largas son raras: llega a saltos.',
       'Los sueldos se pagan juntos en el jornal. El «≈+…/s» es lo que queda por segundo, en promedio.',
     ],
   },
@@ -51,13 +51,13 @@ export const AYUDAS = {
     titulo: 'Jornal',
     corto: `Cada ${G.CONF.jornal / 60} minutos se paga, todo junto, el sueldo de cada mono y de cada reclutador.`,
     puntos: () => [
-      `Cada uno tiene su sueldo: lo dice su compra («Sueldo: ${fmtNum(M.TIPOS.chimpance.sueldo * G.CONF.jornal)} cada ${G.CONF.jornal / 60} min» el chimpancé).`,
+      `Cada uno tiene su sueldo: lo dice su compra («Sueldo: ${fmtCorto(M.TIPOS.chimpance.sueldo * G.CONF.jornal)} cada ${G.CONF.jornal / 60} min» el chimpancé).`,
       'Lo que debés se va juntando («van 8 de 14») y el reloj de la pared se pinta de rojo.',
       'Cuando se llena, suena y se paga. Si no alcanza, renuncia el que más cobra.',
     ],
     ahora: p => { const d = G.sueldosDetalle(p), tot = d.reduce((a, x) => a + x.jornal, 0);
-      return d.map(x => `${fmtNum(Math.floor(x.n))} ${nomDe(x.quien, x.n)}: ${fmtNum(x.jornal)}`).join(' · ') +
-        `. Total del jornal: ${fmtNum(tot)}. Ya van ${fmtNum(p.deuda || 0)}, faltan ${Math.ceil(G.jornalFalta(p))} s.`; },
+      return d.map(x => `${fmtCorto(Math.floor(x.n))} ${nomDe(x.quien, x.n)}: ${fmtCorto(x.jornal)}`).join(' · ') +
+        `. Total del jornal: ${fmtCorto(tot)}. Ya van ${fmtCorto(p.deuda || 0)}, faltan ${Math.ceil(G.jornalFalta(p))} s.`; },
   },
   lambda: {
     mono: { esp: 'chimpance', anim: 'atento', variar: true },
@@ -125,7 +125,7 @@ export const AYUDAS = {
     corto: 'La hoja donde se escribe letra por letra.',
     puntos: () => [
       'Teclean: <b>chimpancé</b> y <b>mandril</b>.',
-      'Ayudan: <b>capuchino</b> (más plata) y <b>macaco</b> (el cartel).',
+      'Ayudan: <b>capuchino</b> (más plata) y <b>macaco de letras</b> (el cartel).',
       'Cuando un mono dice «su sector», es esta hoja.',
     ],
     ahora: p => `Acá hay ${porSector(p, 'plata')}.`,
@@ -338,7 +338,7 @@ export const AYUDAS = {
 for (const k of ['chimpance', 'mandril', 'capuchino', 'macaco', 'aullador', 'capataz', 'capatazP', 'gerente', 'virrey']) {
   const a = AYUDAS[k]; if (!a) continue;
   const porSeg = () => M.TIPOS[k]?.sueldo ?? G.CONF[k].sueldo, antes = a.puntos;
-  a.puntos = p => [...antes(p), `Sueldo: <b>${fmtNum(porSeg() * G.CONF.jornal)}</b> maravedís cada ${G.CONF.jornal / 60} minutos (se paga en el jornal).`];
+  a.puntos = p => [...antes(p), `Sueldo: <b>${fmtCorto(porSeg() * G.CONF.jornal)}</b> maravedís cada ${G.CONF.jornal / 60} minutos (se paga en el jornal).`];
 }
 
 // El cuerpo del panfleto en HTML (la frase, los puntos y el recuadro «Ahora»). Sin p, sin recuadro.

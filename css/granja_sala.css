@@ -45,6 +45,9 @@
   margin-left: calc(var(--u) * 5); border-radius: 50%; border: var(--u) solid var(--borde, #4b586b); background: #151b24;
   font-size: calc(var(--u) * 15); line-height: calc(var(--u) * 15); color: #f3d34a; vertical-align: var(--u); cursor: help; text-transform: none; }
 #granja .compraFila .ayuda { flex: none; margin: calc(var(--u) * 4) 0 0 calc(var(--u) * 5); }
+#granja #compras h3 { margin: calc(var(--u) * 9) 0 calc(var(--u) * 4); font-size: inherit; font-weight: normal; color: var(--tinta); text-transform: uppercase;
+  border-bottom: calc(var(--u) * 2) solid var(--borde); padding-bottom: calc(var(--u) * 2); }
+#granja #compras .grupo:first-child h3 { margin-top: 0; }
 #granja .fila { display: flex; justify-content: space-between; gap: calc(var(--u) * 6); }
 #granja #leyTexto .fila b { white-space: nowrap; }
 #granja .barra { height: calc(var(--u) * 8); background: var(--fondoG); border: var(--u) solid var(--borde); margin: calc(var(--u) * 4) 0; }

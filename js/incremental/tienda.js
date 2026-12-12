@@ -6,7 +6,7 @@ import * as M from './modelo.js';
 import * as G from './granja.js';
 import { randFloat } from '../rng.js';
 import { CLAVE_BASE, mostrarCartel, yaVisto } from './cartel.js';
-import { coma, fmtNum, fmtLg, fmtT, fmtEsperaLg, fmtDur } from './formato.js';
+import { coma, fmtNum, fmtCorto, fmtLg, fmtT, fmtEsperaLg, fmtDur } from './formato.js';
 import { botonAyuda, mostrarAyuda } from './ayudas.js';
 import { efectoCompra, efectoTinta } from './compra.js';
 import { medir } from '../medir.js';
@@ -35,8 +35,6 @@ export const HTML = `
       <div class="resumen" id="repResumen"></div>
       <div id="repFilas"></div>
     </section>
-    <h2>Monos</h2>
-    <div id="monos"></div>
   </section>
   <section id="derecha">
     <section id="ley" aria-label="La ley"><h2>La ley</h2><div id="leyTexto"></div></section>
@@ -105,7 +103,7 @@ export function montarTienda(root, ganchos = {}) {
   function contarRenuncias() {
     if (!p.renuncias?.length) return;
     const n = {}; for (const q of p.renuncias) n[q] = (n[q] || 0) + 1; p.renuncias = [];
-    const lista = Object.entries(n).map(([q, k]) => `${fmtNum(k)} ${(QUIEN[q] ?? [q, q])[k > 1 ? 1 : 0]}`).join(', ');
+    const lista = Object.entries(n).map(([q, k]) => `${fmtCorto(k)} ${(QUIEN[q] ?? [q, q])[k > 1 ? 1 : 0]}`).join(', ');
     const tot = Object.values(n).reduce((a, b) => a + b, 0);
     anotar(`Huelga: no alcanzaba para los sueldos y ${tot > 1 ? 'renunciaron' : 'renunció'} ${lista}. ¡Uh-uh-uh!`, 'gag');
   }
@@ -116,7 +114,7 @@ export function montarTienda(root, ganchos = {}) {
     const antes = { plata: p.plata, mejor: p.mejor };
     const pasos = Math.min(20000, Math.ceil(fuera));
     correrTiempo(fuera, fuera / pasos);
-    let txt = `Mientras no estabas (${fmtDur(fuera)}): ${p.plata >= antes.plata ? '+' : ''}${fmtNum(p.plata - antes.plata)} maravedís`;
+    let txt = `Mientras no estabas (${fmtDur(fuera)}): ${p.plata >= antes.plata ? '+' : ''}${fmtCorto(p.plata - antes.plata)} maravedís`;
     if (p.mejor > antes.mejor) txt += ` y el comienzo llegó a «${M.LINEA.slice(0, p.mejor)}»`;
     anotar(txt + '.');
   }
@@ -158,6 +156,11 @@ export function montarTienda(root, ganchos = {}) {
   const PODER = {
     mandril: () => G.CONF.jefeFila ? `Jefe de fila: 4 veces más rápido, y acelera a todo su sector (cuantos más, más).` : null,
     capuchino: () => G.CONF.capuExp != null ? `Economista: sube los maravedís de su sector (cuantos más, más). No toca la probabilidad.` : null,
+    // el mismo mono en dos sectores: cada tarjeta dice a quién le muestra el cartel (el precio es uno solo)
+    macaco: op => (op.sec === 'palabras'
+      ? 'Cultura: muestra el cartel a los aulladores. A veces lo miran, y ahí gritan solo palabras hechas con letras de la frase.'
+      : 'Cultura: muestra el cartel a los que teclean letra por letra. A veces lo miran, y ahí aprietan solo teclas de la frase.') +
+      ' Los dos macacos comparten precio: comprar uno encarece al otro.',
   };
   function cuantos(op) {
     if (op.tipo) return p.sec[op.sec].monos[op.tipo] || 0;
@@ -189,9 +192,23 @@ export function montarTienda(root, ganchos = {}) {
     }
     return h;
   }
+  // Las tarjetas van por sector (la hoja donde trabaja lo que se compra); lo que sirve a los dos, aparte. Con el Reparto
+  // el capataz trae monos de letras y aulladores: es de toda la granja.
+  const GRUPOS = { letras: ['Sector de letras', 'secPlata'], palabras: ['Sector de palabras', 'secPalabras'], granja: ['Para toda la granja'] };
+  const grupoDe = op => op.sec ? (op.sec === 'palabras' ? 'palabras' : 'letras')
+    : op.id === 'capatazP' ? 'palabras' : op.id === 'capataz' && !G.CONF.reparto ? 'letras' : 'granja';
+  const cajas = new Map();
+  function armarGrupos() {
+    for (const [k, [titulo, ayuda]] of Object.entries(GRUPOS)) {
+      const g = document.createElement('div'); g.className = 'grupo'; g.dataset.grupo = k;
+      g.innerHTML = `<h3>${titulo}${ayuda ? botonAyuda(ayuda, titulo) : ''}</h3>`;
+      $('compras').appendChild(g); cajas.set(k, g);
+    }
+  }
   const botones = new Map();
   function dibujarTienda() {
-    const ops = G.opciones(p), caja = $('compras');
+    const ops = G.opciones(p);
+    if (!cajas.size) armarGrupos();
     for (const op of ops) {
       let b = botones.get(op.id);
       if (!b) {
@@ -209,13 +226,13 @@ export function montarTienda(root, ganchos = {}) {
             ganchos.alComprar?.(o, efecto, b);
           }
         });
-        caja.appendChild(fila); botones.set(op.id, b);
+        cajas.get(grupoDe(op)).appendChild(fila); botones.set(op.id, b);
       }
       b.fila.hidden = false;
-      b.querySelector('.nom').textContent = `${op.nombre} · ${fmtNum(cuantos(op))}`;
-      b.querySelector('.precio').textContent = fmtNum(op.precio);
+      b.querySelector('.nom').textContent = `${op.nombre} · ${fmtCorto(cuantos(op))}`;
+      b.querySelector('.precio').textContent = fmtCorto(op.precio);
       const su = op.tipo ? M.TIPOS[op.tipo].sueldo : G.CONF[op.id]?.sueldo;
-      const d = (op.tipo ? (PODER[op.tipo]?.() ?? M.TIPOS[op.tipo].poder) : DESC[op.id]?.() ?? '') + (su ? ` Sueldo: ${fmtNum(su * G.CONF.jornal)} cada ${G.CONF.jornal / 60} min.` : '');
+      const d = (op.tipo ? (PODER[op.tipo]?.(op) ?? M.TIPOS[op.tipo].poder) : DESC[op.id]?.() ?? '') + (su ? ` Sueldo: ${fmtCorto(su * G.CONF.jornal)} cada ${G.CONF.jornal / 60} min.` : '');
       const desc = b.querySelector('.desc'); if (desc.textContent !== d) desc.textContent = d;
       const ef = b.querySelector('.efecto'), h = vistaPrevia(op);
       if (ef._h !== h) { ef.innerHTML = h ? `Si lo comprás: ${h}` : ''; ef._h = h; }
@@ -242,7 +259,7 @@ export function montarTienda(root, ganchos = {}) {
     caja.hidden = !ver; if (!ver) return;
     if (!$('repFilas').firstChild) armarReparto();
     const v = G.contratosPorSeg(p), trae = G.traePorSeg(p), tot = G.REPARTIBLES.reduce((a, t) => a + (p.rep[t] || 0), 0);
-    $('repResumen').innerHTML = `Tus ${fmtNum(p.capataz)} capataces traen contratos por <b>${fmtNum(v)}</b> maravedís de precio base por segundo.` +
+    $('repResumen').innerHTML = `Tus ${fmtCorto(p.capataz)} capataces traen contratos por <b>${fmtCorto(v)}</b> maravedís de precio base por segundo.` +
       (tot ? '' : ' <span class="aviso">Con todo en cero, los contratos se pierden.</span>');
     for (const fila of $('repFilas').children) {
       const t = fila.dataset.t, w = p.rep[t] || 0, r = trae[t] || 0, inp = fila.querySelector('input');
@@ -250,22 +267,10 @@ export function montarTienda(root, ganchos = {}) {
       fila.querySelector('.peso').textContent = w;
       const falta = r > 0 ? (1 - ((p.repFrac || {})[t] || 0)) / r : Infinity;
       fila.querySelector('.trae').textContent = r <= 0 ? 'no trae ninguno' :
-        `${tot ? Math.round(100 * w / tot) : 0} % · ${r * 3600 >= 1 ? fmtNum(r * 3600) + ' por hora' : 'uno cada ' + fmtT(1 / r)} · el próximo en ${fmtT(falta)}`;
+        `${tot ? Math.round(100 * w / tot) : 0} % · ${r * 3600 >= 1 ? fmtCorto(r * 3600) + ' por hora' : 'uno cada ' + fmtT(1 / r)} · el próximo en ${fmtT(falta)}`;
     }
     if (!gags.cartelReparto) { gags.cartelReparto = true; mostrarCartel('reparto'); }
   }
-  function dibujarMonos() {
-    const filas = [];
-    const nombre = { plata: 'Sector de letras', palabras: 'Sector de palabras' }, ayudaSec = { plata: 'secPlata', palabras: 'secPalabras' };
-    for (const [k, s] of Object.entries(p.sec)) {
-      const m = Object.entries(s.monos).filter(([, n]) => n >= 1);
-      if (!m.length) continue;
-      filas.push(`<div class="etq">${nombre[k] || k}${ayudaSec[k] ? botonAyuda(ayudaSec[k], nombre[k]) : ''}</div>` + m.map(([t, n]) => `<div class="fila"><span>${M.TIPOS[t].nombre}${botonAyuda(t, M.TIPOS[t].nombre)}</span><b>${fmtNum(Math.floor(n))}</b></div>`).join(''));
-    }
-    const html = filas.join('');
-    if ($('monos').innerHTML !== html) $('monos').innerHTML = html;
-  }
-
   // ---------------- La ley ----------------
   let leyAbierta = false;
   $('leyTexto').addEventListener('toggle', e => { if (e.target.matches('details.law-mate')) leyAbierta = e.target.open; }, true);
@@ -295,7 +300,7 @@ export function montarTienda(root, ganchos = {}) {
   function dibujarBorrador() {
     const req = G.requisito(p), lg = p.ganado > 0 ? Math.log10(p.ganado) : 0, n = p.borradores.length;
     const ord = NOMBRE_ORD[n] ?? `${n + 1}.º`;
-    const txt = `<div>Para tirar el ${ord} borrador hay que ganar <b>${fmtLg(req)}</b> maravedís en él. Llevás <b>${fmtNum(p.ganado)}</b>.</div>` +
+    const txt = `<div>Para tirar el ${ord} borrador hay que ganar <b>${fmtCorto(Math.pow(10, req))}</b> maravedís en él. Llevás <b>${fmtCorto(p.ganado)}</b>.</div>` +
       `<div class="tenue">Tirarlo reinicia maravedís, monos, bananas y capataces. Quedan el mejor comienzo y la tinta (1 por borrador). ` +
       `Al releerlo, cada letra del mejor comienzo da ritmo ×${coma(String(G.CONF.releer))}` +
       (p.releidas ? ` (ahora ${p.releidas} letras: ×${coma(Math.pow(G.CONF.releer, p.releidas).toFixed(2))})` : '') + '.</div>';
@@ -359,20 +364,20 @@ export function montarTienda(root, ganchos = {}) {
     $('eventos').innerHTML = html;
   }
   function dibujar() {
-    $('plata').textContent = fmtNum(p.plata);
+    $('plata').textContent = fmtCorto(p.plata);
     const ing = G.ingreso(p);
-    $('ingreso').textContent = `≈${ing >= 0 ? '+' : ''}${fmtNum(ing)}/s`; $('ingreso').title = 'En promedio: las palabras pagan a saltos y los sueldos se pagan juntos en el jornal';
+    $('ingreso').textContent = `≈${ing >= 0 ? '+' : ''}${fmtCorto(ing)}/s`; $('ingreso').title = 'En promedio: las palabras pagan a saltos y los sueldos se pagan juntos en el jornal';
     $('ingreso').className = ing >= 0 ? 'tenue' : 'mal';
-    $('tinta').textContent = fmtNum(p.tinta);
+    $('tinta').textContent = fmtCorto(p.tinta);
     const j = $('jornal');
     if (j) { // «en 3:42: van 8,3 de 14» (lo juntado crece hasta el total; en rojo si hoy no alcanzaría) y quién cobra cuánto
       const f = Math.ceil(G.jornalFalta(p)), monto = G.jornalProx(p);
-      j.textContent = `en ${Math.floor(f / 60)}:${String(f % 60).padStart(2, '0')}: van ${fmtNum(p.deuda || 0)} de ${fmtNum(monto)}`;
+      j.textContent = `en ${Math.floor(f / 60)}:${String(f % 60).padStart(2, '0')}: van ${fmtCorto(p.deuda || 0)} de ${fmtCorto(monto)}`;
       j.className = p.plata < monto ? 'mal' : 'tenue';
-      const txt = 'Sueldos por jornal: ' + G.sueldosDetalle(p).map(x => `${fmtNum(Math.floor(x.n))} ${nombreDe(x.quien, x.n)} ${fmtNum(x.jornal)}`).join(' · ');
+      const txt = 'Sueldos por jornal: ' + G.sueldosDetalle(p).map(x => `${fmtCorto(Math.floor(x.n))} ${nombreDe(x.quien, x.n)} ${fmtCorto(x.jornal)}`).join(' · ');
       if ($('sueldos').textContent !== txt) $('sueldos').textContent = txt;
     }
-    dibujarComienzo(); dibujarTienda(); dibujarReparto(); dibujarMonos(); dibujarLey(); dibujarBorrador();
+    dibujarComienzo(); dibujarTienda(); dibujarReparto(); dibujarLey(); dibujarBorrador();
   }
 
   // ---------------- Arranque ----------------
@@ -380,7 +385,7 @@ export function montarTienda(root, ganchos = {}) {
     const guardado = !deCero && cargar();
     if (!guardado) {
       p = G.primeraPartida(); diario = []; gags = {}; medir('partida_iniciada');
-      anotar(`Una sala vacía, una máquina de escribir y ${fmtNum(p.plata)} maravedís. Comprá el primer chimpancé: la meta es el Quijote entero. Empezamos por la primera línea.`);
+      anotar(`Una sala vacía, una máquina de escribir y ${fmtCorto(p.plata)} maravedís. Comprá el primer chimpancé: la meta es el Quijote entero. Empezamos por la primera línea.`);
     } else ponerseAlDia(guardado);
     dibujarDiario(); dibujar();
   }

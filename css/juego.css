@@ -46,6 +46,9 @@ button:disabled { opacity: .45; cursor: default; }
 .compra .precio { text-align: right; color: var(--banana); }
 .compra .desc { grid-column: 1 / -1; color: var(--tenue); }
 
+#compras h3 { margin: 10px 0 4px; font-size: 20px; font-weight: normal; color: var(--texto); text-transform: uppercase; border-bottom: 2px solid var(--borde); padding-bottom: 2px; }
+#compras .grupo:first-child h3 { margin-top: 0; }
+
 .fila { display: flex; justify-content: space-between; gap: 8px; }
 #leyTexto .fila b { white-space: nowrap; }
 #leyTexto .law-mate { margin-top: 8px; }

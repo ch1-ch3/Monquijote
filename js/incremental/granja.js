@@ -145,7 +145,7 @@ export function opciones(p) {
     q.sec[sec].monos[t] = (q.sec[sec].monos[t] || 0) + 1;
     if (q.regalo === t) delete q.regalo; else q.compras[t] = nCompras(q, t) + 1; } }); // el primero (partida nueva) no encarece el siguiente
   o.push(mono('chimpance', 'plata', 'Chimpancé'), mono('mandril', 'plata', 'Mandril'),
-    mono('capuchino', 'plata', 'Capuchino'), mono('macaco', 'plata', 'Macaco (cartel)'));
+    mono('capuchino', 'plata', 'Capuchino'), mono('macaco', 'plata', 'Macaco (cartel de letras)'));
   o.push(mono('aullador', 'palabras', 'Aullador'), mono('macaco', 'palabras', 'Macaco (cartel de palabras)'));
   o.push({ id: 'banana', nombre: 'Banana', precio: CONF.banana.precio * Math.pow(CONF.banana.crece, p.bananas), aplicar: q => { q.bananas++; } });
   o.push({ id: 'capataz', nombre: 'Capataz', precio: CONF.capataz.precio * Math.pow(CONF.capataz.crece, p.capCompras), aplicar: q => { q.capataz++; q.capCompras++; } });
