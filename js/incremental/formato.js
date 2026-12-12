@@ -11,13 +11,13 @@ export function fmtNum(x) {
   return `${coma(m.toFixed(2))}e${e}`;
 }
 // Precios, saldos y cantidades de la tienda: hasta 10^6 igual que fmtNum; de ahí para arriba en palabras de acá (escala
-// larga): M = millón (10^6), B = billón (10^12), T = trillón (10^18). La ley sigue con sus potencias de 10.
+// larga): M = millón (10^6); billón (10^12) y trillón (10^18) enteros. La ley sigue con sus potencias de 10.
 export function fmtCorto(x) {
   if (!isFinite(x) || Math.abs(x) < 1e6) return fmtNum(x);
   if (Math.abs(x) >= 1e24) return fmtNum(x).replace(/e(\d+)$/, '×10^$1');
-  const [u, s] = Math.abs(x) >= 1e18 ? [1e18, 'T'] : Math.abs(x) >= 1e12 ? [1e12, 'B'] : [1e6, 'M'];
+  const [u, uno, varios] = Math.abs(x) >= 1e18 ? [1e18, 'trillón', 'trillones'] : Math.abs(x) >= 1e12 ? [1e12, 'billón', 'billones'] : [1e6, 'M', 'M'];
   const m = x / u;
-  return `${m.toLocaleString('es-AR', Math.abs(m) < 1000 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: 0, useGrouping: 'always' })} ${s}`;
+  return `${m.toLocaleString('es-AR', Math.abs(m) < 1000 ? { maximumSignificantDigits: 3 } : { maximumFractionDigits: 0, useGrouping: 'always' })} ${Math.abs(m) === 1 ? uno : varios}`;
 }
 // Cantidades enteras exactas (la granja de afuera): con separador de miles hasta 10^15; más arriba, científica.
 export const fmtEntero = n => n < 1e15 ? Math.floor(n).toLocaleString('es-AR', { maximumFractionDigits: 0 }) : fmtNum(n);

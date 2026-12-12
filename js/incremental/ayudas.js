@@ -41,7 +41,7 @@ export const AYUDAS = {
     corto: 'La plata de la granja: la ganan las palabras que salen por azar.',
     puntos: () => [
       'Cada palabra paga según su largo: 2 letras, <b>1</b>; 3 letras, <b>10</b>; 4, <b>100</b>; 5, <b>1.000</b>.',
-      'Cifras grandes: <b>M</b>, millones; <b>B</b>, billones (un millón de millones); <b>T</b>, trillones.',
+      'Cifras grandes: <b>M</b>, millones. Un <b>billón</b> es un millón de millones.',
       'Los de la sala cobran cada palabra; los de afuera, el promedio. Las largas son raras: llega a saltos.',
       'Los sueldos se pagan juntos en el jornal. El «≈+…/s» es lo que queda por segundo, en promedio.',
     ],
@@ -173,6 +173,16 @@ export const AYUDAS = {
       `El que mira el cartel tira solo a las ${SIM} teclas de la frase (sin saber el orden).`,
       `1 macaco: lo mira el 35 % · 5 macacos: el ${n(100 * M.qMacacos(5))} %. Pasados los 10, casi no suma.`,
       `De yapa sube la plata, hasta ×${c2(M.plataPorLetra(M.qMacacos(40), null) / M.plataPorLetra(0, null))}.`,
+    ],
+  },
+  macacoPalabras: {
+    mono: { esp: 'macaco', anim: 'parado', variar: true },
+    titulo: 'Macaco (palabras)',
+    corto: 'Cuelga un cartel para los aulladores: gritan mejor.',
+    puntos: () => [
+      'El aullador que mira el cartel grita solo palabras hechas con letras de la frase.',
+      `Son ${fmtNum(M.FILTRADO.length)} palabras de las ${fmtNum(M.DICC.length)} del diccionario.`,
+      `1 macaco: lo mira el 35 % · 5 macacos: el ${n(100 * M.qMacacos(5))} %. Pasados los 10, casi no suma.`,
     ],
   },
   aullador: {
@@ -335,9 +345,9 @@ export const AYUDAS = {
   },
 };
 // El sueldo de cada mono y reclutador, en su «?», igual para todos (pedido del usuario, 2026-12-11): el último renglón.
-for (const k of ['chimpance', 'mandril', 'capuchino', 'macaco', 'aullador', 'capataz', 'capatazP', 'gerente', 'virrey']) {
+for (const k of ['chimpance', 'mandril', 'capuchino', 'macaco', 'macacoPalabras', 'aullador', 'capataz', 'capatazP', 'gerente', 'virrey']) {
   const a = AYUDAS[k]; if (!a) continue;
-  const porSeg = () => M.TIPOS[k]?.sueldo ?? G.CONF[k].sueldo, antes = a.puntos;
+  const porSeg = () => M.TIPOS[k === 'macacoPalabras' ? 'macaco' : k]?.sueldo ?? G.CONF[k].sueldo, antes = a.puntos;
   a.puntos = p => [...antes(p), `Sueldo: <b>${fmtCorto(porSeg() * G.CONF.jornal)}</b> maravedís cada ${G.CONF.jornal / 60} minutos (se paga en el jornal).`];
 }
 

@@ -184,6 +184,8 @@ export function montarTienda(root, ganchos = {}) {
         // (exacto: el tiempo esperado cambia en 10^(−Δ) con Δ el cambio del log de la tasa).
         if (c.clave === 'linea' && c.antes !== c.despues && Math.abs(c.despues - c.antes) < 0.01) {
           const pct = (Math.pow(10, c.antes - c.despues) - 1) * 100;
+          // menos de 0,1 % no dice nada («−0,000033 %»): se lee «casi igual»
+          if (Math.abs(pct) < 0.1) return '<span class="igual">línea: casi igual</span>';
           txt = `línea: ${pct < 0 ? '−' : '+'}${coma(Math.abs(pct).toPrecision(2))} %`;
         } else if (c.clave === 'linea' && c.antes === c.despues) txt = 'línea: igual';
         return `<span class="${c.clave === 'linea' && c.antes === c.despues ? 'igual' : c.mejora ? 'mejora' : 'peor'}">${txt}</span>`;
@@ -216,7 +218,7 @@ export function montarTienda(root, ganchos = {}) {
         b.innerHTML = '<span class="nom"></span><span class="precio"></span><span class="desc"></span><span class="efecto"></span>';
         // el «?» va al costado (un botón no puede ir dentro de otro): la fila lleva los dos
         const fila = document.createElement('div'); fila.className = 'compraFila';
-        fila.innerHTML = botonAyuda(op.tipo || op.id, op.nombre); fila.prepend(b); b.fila = fila;
+        fila.innerHTML = botonAyuda(op.tipo === 'macaco' && op.sec === 'palabras' ? 'macacoPalabras' : op.tipo || op.id, op.nombre); fila.prepend(b); b.fila = fila;
         b.addEventListener('click', () => {
           const o = G.opciones(p).find(x => x.id === op.id);
           if (!o || o.precio > p.plata) return;
