@@ -164,6 +164,7 @@ b, strong { font-weight: normal; }
 #tools button[aria-pressed="true"], #arriba button[aria-pressed="true"], .vg-cerrar[aria-pressed="true"] { background: linear-gradient(#ffe46a, #f3c93a); color: #3a2a08; border-color: #6e5410; transform: translateY(calc(var(--u) * 2)); border-bottom-width: calc(var(--u) * 2); }
 #tools button:disabled { cursor: not-allowed; color: #8a8494; background: #c9ccd3; }
 #tools button canvas, #arriba button canvas, .vg-cerrar canvas { width: calc(var(--u) * 14); height: calc(var(--u) * 14); image-rendering: pixelated; }
+#tools button canvas.ico-banana { width: calc(var(--u) * 18); height: calc(var(--u) * 18); margin: calc(var(--u) * -2) 0; }
 #tools .cd { position: absolute; left: 0; bottom: 0; height: calc(var(--u) * 2); background: #2f8a4a; }
 #tools .kbd { color: #8a8494; }
 #tools button[aria-pressed="true"] .kbd { color: #6e5410; }

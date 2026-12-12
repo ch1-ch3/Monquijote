@@ -1,4 +1,5 @@
 import { Engine, KEYS } from './engine.js';
+import { fmtNum as fmtNumFiesta } from './incremental/formato.js';
 import { Screen, Hallazgos } from './screen.js';
 import { Scene, W, H, escalaTexto } from './scene.js';
 import { LawPanel, TARGET, velTxt } from './law.js';
@@ -189,6 +190,9 @@ function abrirGranja(animar) {
     alTic: () => granja.sincronizar(tienda.p),
     cobroSala: () => granja.cobro(),
   });
+  granja.alDorada = () => { tienda.guardar(); tienda.dibujar(); };
+  granja.alTomarDorada = () => tienda.anotar?.(`Banana dorada: frenesí, ritmo ×${tienda.G.CONF.dorada.efecto} por ${tienda.G.CONF.dorada.dura} s.`);
+  granja.alFiesta = plata => { tienda.guardar(); tienda.dibujar(); tienda.anotar?.(`¡Fiesta! Premio: ${fmtNumFiesta(plata)} maravedís y ritmo ×${tienda.G.CONF.fiesta.inspira} por ${tienda.G.CONF.fiesta.inspiraS} s.`); };
   granja.activar(tienda.p, { animar: animar ?? !habia });
   if (window.RM) window.RM.granja = { tienda, sala: granja };
   return tienda;

@@ -227,6 +227,28 @@ export class Audio {
       // F18a (D70): comprar en la granja: dos notas cortas que suben, como una moneda en la alcancía
       case 'compra': this._tono({ x: W / 2, tipo: 'square', f: [988, 988], dur: 0.07, gain: 0.035, filtro: 3000 }); this._tono({ x: W / 2, tipo: 'square', f: [1319, 1319], dur: 0.16, cuando: 0.07, gain: 0.035, filtro: 3000 }); break;
       case 'compraGrande': for (const [i, n] of [784, 988, 1175, 1568].entries()) this._tono({ x: W / 2, tipo: 'square', f: [n, n], dur: i === 3 ? 0.22 : 0.08, cuando: i * 0.07, gain: 0.035, filtro: 3200 }); break;
+      // Banana dorada (2026-12-12): al aparecer, un destello (arpegio agudo que baja y sube); al tocarla, una fanfarria
+      // de 8 notas que sube y termina en un acorde (más larga que la de la compra grande: es el premio más gordo)
+      case 'dorada': for (const [i, n] of [2093, 2637, 3136, 2637, 3136, 4186].entries()) this._tono({ id, tipo: 'triangle', f: [n, n], dur: 0.06, cuando: i * 0.045, gain: 0.025, filtro: 6000 }); break;
+      case 'frenesi': for (const [i, n] of [523, 659, 784, 1047, 784, 1047, 1319, 1568].entries()) this._tono({ x: W / 2, tipo: 'square', f: [n, n], dur: i === 7 ? 0.5 : 0.07, cuando: i * 0.065, gain: 0.035, filtro: 3400 });
+        for (const n of [1047, 1319, 1568]) this._tono({ x: W / 2, tipo: 'triangle', f: [n, n], dur: 0.55, cuando: 0.52, gain: 0.025, filtro: 4000 }); break;
+      // Fiesta (2026-12-12): la barra llena (dos campanitas que suben), la música (disco a 120 por minuto: bombo en cada
+      // tiempo, platillo a contratiempo, bajo en octavas y acordes cortos; dura lo que la fiesta) y el premio (cascada de
+      // monedas y la fanfarria del frenesí)
+      case 'fiestaLista': for (const [i, n] of [1319, 1760, 2637].entries()) this._tono({ x: 60, tipo: 'triangle', f: [n, n], dur: i === 2 ? 0.3 : 0.09, cuando: i * 0.09, gain: 0.03, filtro: 6000 }); break;
+      case 'fiestaMusica': {
+        const beat = 0.5, n = Math.round((id || 20) / beat), BAJO = [110, 110, 131, 147, 98, 98, 123, 147], ACORDE = [[440, 523, 659], [392, 494, 587], [349, 440, 523], [392, 494, 587]];
+        for (let b = 0; b < n; b++) {
+          const t = b * beat, comp = Math.floor(b / 4) % 4;
+          this._tono({ x: W / 2, tipo: 'sine', f: [160, 42], dur: 0.16, cuando: t, gain: 0.11 });                              // bombo
+          this._tono({ x: W / 2 + 80, tipo: 'square', f: [7000, 7000], dur: 0.025, cuando: t + beat / 2, gain: 0.008, filtro: 9000 }); // platillo
+          for (const h of [0, 1]) this._tono({ x: W / 2 - 60, tipo: 'square', f: [BAJO[(b * 2 + h) % 8] * (h + 1), BAJO[(b * 2 + h) % 8] * (h + 1)], dur: 0.2, cuando: t + h * beat / 2, gain: 0.03, filtro: 700 });
+          if (b % 2 === 1) for (const f of ACORDE[comp]) this._tono({ x: W / 2, tipo: 'triangle', f: [f, f], dur: 0.12, cuando: t + beat / 2, gain: 0.014, filtro: 3000 });
+        }
+        break;
+      }
+      case 'fiestaPremio': for (let i = 0; i < 16; i++) this._tono({ x: 40 + (i * 37) % (W - 80), tipo: 'square', f: [i % 3 ? 2093 : 2637, i % 3 ? 2093 : 2637], dur: 0.05, cuando: i * 0.055, gain: 0.018, filtro: 6000 });
+        this._cue('frenesi', null); break;
       // Cobro por palabra (2026-12-11): un tic de moneda chiquito, desde el mono que la escribió (3 letras); con 4 o más,
       // tres notas que suben (un premio, más corto y más bajo que el de comprar)
       // Jornal: el reloj de la pared suena (campanilla que alterna dos notas) y, si se pagó, la moneda de siempre

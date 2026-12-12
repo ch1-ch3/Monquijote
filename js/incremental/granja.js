@@ -10,6 +10,13 @@ export const L = M.LINEA.length;
 // Parámetros (los que dejó F16). `configurar` los cambia para el simulador.
 export const CONF = {
   banana: { precio: 2000, crece: 12, efecto: 1.5 },        // ritmo ×1,5 a todos
+  // Banana dorada (2026-12-12): aparece en una mesa de la sala cada cadaMin–cadaMax s y dura vida s; si la tocás, frenesí:
+  // ritmo ×efecto a toda la granja durante dura s (de juego). Solo ritmo: P no cambia (regla 1) y La ley lo muestra.
+  dorada: { efecto: 3, dura: 30, vida: 12, primera: 45, cadaMin: 150, cadaMax: 330 },
+  // Fiesta (2026-12-12): la barra se llena con las palabras que cobran los monos de la sala (en promedio, en llenaS s de
+  // sala a la vista). Llena, el jugador arma la fiesta: dura s de bola de disco (siguen tecleando, bailando) y al final el
+  // premio: premioS s de maravedís brutos de golpe e «inspirados», ritmo ×inspira durante inspiraS s (solo ritmo, regla 1).
+  fiesta: { llenaS: 420, dura: 20, premioS: 240, inspira: 2, inspiraS: 90 },
   memoria: [5e4, 5e6, 5e8, 5e10],
   capataz: { precio: 2e4, crece: 1.4, sueldo: 2, tasa: 0.05 },          // contrata chimpancés
   capatazP: { precio: 5e6, crece: 1.5, sueldo: 50, tasa: 0.00012 },     // contrata aulladores
@@ -82,7 +89,30 @@ export function traePorSeg(p) {
   for (const t of REPARTIBLES) o[t] = tot > 0 ? v * (rep[t] || 0) / tot / M.TIPOS[t].precio : 0;
   return o;
 }
-export const mult = p => Math.pow(CONF.banana.efecto, p.bananas) * ritmoPerm(p);
+// Frenesí (banana dorada): ×efecto mientras p.t < p.frenesiHasta. Tocar otra durante el frenesí lo alarga.
+export const frenesi = p => (p.t < (p.frenesiHasta || 0) ? CONF.dorada.efecto : 1);
+export const frenesiFalta = p => Math.max(0, (p.frenesiHasta || 0) - p.t);
+export function tomarDorada(p) { p.frenesiHasta = Math.max(p.frenesiHasta || 0, p.t) + CONF.dorada.dura; p.doradas = (p.doradas || 0) + 1; }
+// Inspirados (después de la fiesta): ×inspira mientras p.t < p.inspiraHasta.
+export const inspira = p => (p.t < (p.inspiraHasta || 0) ? CONF.fiesta.inspira : 1);
+export const inspiraFalta = p => Math.max(0, (p.inspiraHasta || 0) - p.t);
+// La carga de la fiesta (0 a 1) sube con lo que cobra la sala por palabra: monto ÷ (lo que cobra la sala por segundo, en
+// promedio · llenaS). Devuelve true si con esto se llenó.
+export function cargarFiesta(p, monto, salaPorSeg) {
+  if (!(salaPorSeg > 0) || !(monto > 0) || (p.fiesta || 0) >= 1) return false;
+  p.fiesta = Math.min(1, (p.fiesta || 0) + monto / (salaPorSeg * CONF.fiesta.llenaS));
+  return p.fiesta >= 1;
+}
+export const fiestaLista = p => (p.fiesta || 0) >= 1;
+export function empezarFiesta(p) { if (!fiestaLista(p)) return false; p.fiesta = 0; return true; }
+// El premio, al terminar: maravedís (premioS segundos de lo bruto de ahora, con todo lo que esté activo) y la inspiración.
+export function premioFiesta(p) {
+  const plata = bruto(p) * CONF.fiesta.premioS;
+  p.plata += plata; p.ganado += plata;
+  p.inspiraHasta = Math.max(p.inspiraHasta || 0, p.t) + CONF.fiesta.inspiraS; p.fiestas = (p.fiestas || 0) + 1;
+  return plata;
+}
+export const mult = p => Math.pow(CONF.banana.efecto, p.bananas) * ritmoPerm(p) * frenesi(p) * inspira(p);
 export const multPlata = p => Math.pow(CONF.imprenta.efecto, p.imprenta);
 export const hojas = p => Object.values(p.sec).map(s => {
   const h = M.hoja(s, { bananas: mult(p) }), c = s.monos;
@@ -191,6 +221,10 @@ export function gastarTinta(p, cual) {
 // Avanza dt segundos: reclutadores, maravedís y el sorteo exacto del mejor comienzo (un solo U para todos los largos:
 // ver un comienzo de largo k implica ver todos los más cortos). Devuelve las letras nuevas (0 si ninguna).
 export function avanzar(p, dt, rnd) {
+  // si el frenesí termina dentro del paso, se parte en dos (cada mitad con su ritmo de verdad)
+  // (lo mismo con la inspiración: el corte que llegue primero)
+  const t0 = p.t, fh = Math.min(...[p.frenesiHasta || 0, p.inspiraHasta || 0].filter(x => x > t0), Infinity);
+  if (fh < t0 + dt) { const a = avanzar(p, fh - t0, rnd); p.t = fh; return a + avanzar(p, t0 + dt - fh, rnd); }
   const r = reclut(p);
   p.gerFrac += p.virrey * CONF.virrey.tasa * r * dt; const ng = Math.floor(p.gerFrac); p.gerFrac -= ng; p.gerente += ng;
   p.capFrac += p.gerente * CONF.gerente.tasa * r * dt; const nc = Math.floor(p.capFrac); p.capFrac -= nc; p.capataz += nc;

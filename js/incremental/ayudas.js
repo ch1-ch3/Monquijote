@@ -104,6 +104,32 @@ export const AYUDAS = {
     corto: 'Cuántas palabras enteras gritan por segundo tus aulladores.',
     puntos: () => ['Cada palabra es un intento de armar la frase de a palabras.', 'Se suma a lo que hacen los monos de letras.'],
   },
+  // Banana dorada (2026-12-12): el cartel del frenesí.
+  frenesi: {
+    mono: { esp: 'chimpance', anim: 'teclear', variar: true },
+    titulo: 'El frenesí',
+    corto: 'Tocaste una banana dorada: toda la granja teclea más rápido un rato.',
+    puntos: () => [
+      `Cada tanto aparece una banana dorada en una mesa. Dura ${G.CONF.dorada.vida} segundos: si la tocás, frenesí.`,
+      `Durante ${G.CONF.dorada.dura} segundos, todos los monos teclean ${G.CONF.dorada.efecto} veces más rápido. Si tocás otra, se alarga.`,
+      'Teclean más rápido, pero igual de al azar: la frase sale antes porque hay más intentos, no porque sea más fácil.',
+      'La ley y la tienda ya cuentan el frenesí mientras dura.',
+    ],
+    ahora: p => (G.frenesiFalta(p) > 0 ? `Quedan ${Math.ceil(G.frenesiFalta(p))} s de frenesí.` : `Bananas doradas tocadas: ${fmtNum(p.doradas || 0)}.`),
+  },
+  // Fiesta (2026-12-12): el botón de la barra de abajo y el cartel de arriba.
+  fiesta: {
+    mono: { esp: 'mandril', anim: 'aplaudir#3', variar: true },
+    titulo: 'La fiesta',
+    corto: 'Con la barra llena armás una fiesta, y al final llega el premio.',
+    puntos: () => [
+      'La barra del botón «Fiesta» se llena con las palabras que cobran los monos de esta sala.',
+      `Se llena en unos ${Math.round(G.CONF.fiesta.llenaS / 60)} minutos con la sala a la vista. Las palabras largas la hacen saltar.`,
+      `Dura ${G.CONF.fiesta.dura} segundos: bola de disco, música y baile. Siguen tecleando, así que la ley no cambia.`,
+      `Premio: ${G.CONF.fiesta.premioS / 60} minutos de maravedís de golpe y ritmo ×${G.CONF.fiesta.inspira} por ${G.CONF.fiesta.inspiraS} segundos.`,
+    ],
+    ahora: p => `Barra: ${Math.floor(Math.min(1, p.fiesta || 0) * 100)} %. Fiestas hechas: ${fmtNum(p.fiestas || 0)}.`,
+  },
   // F18a (D65, regla 4): el cartel de la sala cuando la granja pasa de 100 monos.
   afuera: {
     mono: { esp: 'chimpance', anim: 'pantalla#0', variar: true },

@@ -1,6 +1,7 @@
 // F3: barra de herramientas (molestar / banana / jefe), cursores pixel y el jefe que recorre el pasillo.
 import { banana, molestar, jefeCerca, JEFE, BANANA } from './interacciones.js';
 import { drawSprite, BOSS } from './sprites.js';
+import { lienzoBanana, PAL_BANANA } from './banana_px.js';
 import { kDeY, camino, tiempos, enPiso, enParada, mundo, piso, PILA, RECOGER } from './sala.js';
 
 // Íconos pixel 12×12 dibujados en código (mismo estilo que el atlas).
@@ -12,6 +13,11 @@ const ICONS = {
 const ICON_COL = { molestar: ['#e2b48a', '#5b3a24'], banana: ['#f5d63d', '#8a6d12'], jefe: ['#ffd966', '#8a6d12'] };
 
 function iconCanvas(name, scale = 1) {
+  // la banana (2026-12-12): el dibujo de js/banana_px.js, 16×12 dentro de 16×16; como cursor, agrandada sin suavizar
+  if (name === 'banana') {
+    const b = lienzoBanana(16, 12, PAL_BANANA.amarilla), cv = document.createElement('canvas'); cv.width = cv.height = 16 * scale;
+    const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(b, 0, 2 * scale, 16 * scale, 12 * scale); cv.className = 'ico-banana'; return cv;
+  }
   const rows = ICONS[name], [fill, edge] = ICON_COL[name];
   const cv = document.createElement('canvas'); cv.width = 12 * scale + 2 * scale; cv.height = cv.width;
   const c = cv.getContext('2d');

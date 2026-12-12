@@ -276,5 +276,39 @@ const lgPLetras = p => M.lgPrefijoLetras(G.hojas(p)[0], L);
   ok(Object.keys(PASEOS).length === 3, 'los tres rangos: capataz, mayordomo y virrey');
 }
 
+// Banana dorada (2026-12-12): el frenesí multiplica el ritmo (λ ×3 exacto), no toca P, se alarga si tocás otra y se
+// termina justo a tiempo aunque el paso de avanzar sea largo (se parte en dos).
+{
+  const p = G.nuevaPartida(); p.sec.plata.monos.chimpance = 50; p.plata = 0;
+  const lg0 = G.lgTasa(p, L), P0 = lgPLetras(p), b0 = G.bruto(p), D = G.CONF.dorada;
+  G.tomarDorada(p);
+  ok(cerca(G.lgTasa(p, L), lg0 + Math.log10(D.efecto), 1e-12) && lgPLetras(p) === P0, `frenesí: λ de la línea ×${D.efecto} y P igual (regla 1)`);
+  ok(cerca(G.bruto(p), b0 * D.efecto), 'frenesí: los maravedís por segundo también ×' + D.efecto + ' (más letras, mismas palabras por letra)');
+  G.tomarDorada(p); ok(cerca(G.frenesiFalta(p), 2 * D.dura), 'otra banana durante el frenesí lo alarga');
+  const q = G.nuevaPartida(); q.sec.plata.monos.chimpance = 50; q.plata = 0; q.t = 0; G.tomarDorada(q);
+  const r = G.nuevaPartida(); r.sec.plata.monos.chimpance = 50; r.plata = 0; r.t = 0; G.tomarDorada(r);
+  const nada = () => 0.999999;
+  G.avanzar(q, 100, nada);                                   // un solo paso que cruza el final del frenesí
+  for (let i = 0; i < 1000; i++) G.avanzar(r, 0.1, nada);     // de a 0,1 s
+  ok(cerca(q.plata, r.plata, 1e-6) && G.frenesi(q) === 1, `un paso largo da lo mismo que muchos cortos (${q.plata.toFixed(2)} = ${r.plata.toFixed(2)}) y el frenesí termina`);
+}
+
+// Fiesta (2026-12-12): la barra, el premio exacto y la inspiración (solo ritmo).
+{
+  const p = G.nuevaPartida(); p.sec.plata.monos.chimpance = 50; p.plata = 0; p.t = 0;
+  const F = G.CONF.fiesta, porSeg = 2;
+  ok(!G.cargarFiesta(p, porSeg * F.llenaS * 0.4, porSeg) && Math.abs(p.fiesta - 0.4) < 1e-12, 'la barra sube monto ÷ (cobro por segundo · llenaS)');
+  ok(G.cargarFiesta(p, porSeg * F.llenaS, porSeg) && p.fiesta === 1 && !G.cargarFiesta(p, 5, porSeg), 'se llena en 1 y no pasa de ahí');
+  const b = G.bruto(p), lg0 = G.lgTasa(p, L), P0 = lgPLetras(p);
+  ok(G.empezarFiesta(p) && p.fiesta === 0 && !G.empezarFiesta(p), 'armar la fiesta vacía la barra (y sin barra no se arma)');
+  const plata = G.premioFiesta(p);
+  ok(cerca(plata, b * F.premioS) && cerca(p.plata, plata), `premio: ${F.premioS} s de maravedís brutos (${plata.toFixed(1)})`);
+  ok(cerca(G.lgTasa(p, L), lg0 + Math.log10(F.inspira), 1e-12) && lgPLetras(p) === P0, `inspirados: λ ×${F.inspira}, P igual (regla 1)`);
+  G.tomarDorada(p);
+  ok(cerca(G.mult(p), G.CONF.dorada.efecto * F.inspira * G.ritmoPerm(p)), 'frenesí e inspiración se multiplican');
+  const nada = () => 0.999999; G.avanzar(p, 1000, nada);
+  ok(G.inspira(p) === 1 && G.frenesi(p) === 1, 'un paso largo cruza los dos finales y quedan apagados');
+}
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : '\nTodo bien');
 process.exit(fallas ? 1 : 0);

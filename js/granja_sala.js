@@ -12,12 +12,13 @@
 //   (en el juego tampoco): se sientan quietos con un modificador 'apoyo' ×0 que no los saca de los eventos.
 import { KEYS, KEY_INDEX } from './engine.js';
 import { kindCobrada } from './screen.js';
-import { camino, tiempos, enLugar, enPiso } from './sala.js';
+import { camino, tiempos, enLugar, enPiso, proy, PARED, MESA } from './sala.js';
 import * as M from './incremental/modelo.js';
 import * as G from './incremental/granja.js';
 import { repartir, ESPECIES_SALA, LUGARES } from './incremental/asientos.js';
 import { fmtEntero, fmtNum } from './incremental/formato.js';
 import { botonAyuda } from './incremental/ayudas.js';
+import { lienzoBanana, PAL_BANANA } from './banana_px.js';
 
 const ENTRADA = { x: 320, y: 372 };          // la puerta (la misma de los eventos y del jefe)
 const VEL = 30, ESCALON = 450;               // px/s a escala 1 (el mono nuevo del Quijote va a 28); ms entre uno y otro
@@ -76,6 +77,50 @@ const RANGO = { capataz: 'capataz', capatazP: 'capataz', gerente: 'mayordomo', v
 export const cuantos = (p, rango) => PASEOS[rango].campos.reduce((s, k) => s + (p?.[k] || 0), 0);
 export const esperaPaseo = (rango, n, u = Math.random()) => { const [a, b] = PASEOS[rango].ms; return (a + (b - a) * u) / (1 + Math.log10(n)); };
 
+// Banana dorada: el mismo dibujo de banana de todo el juego (js/banana_px.js), en oro, de 30×20.
+const lienzoDorada = () => lienzoBanana(30, 20, PAL_BANANA.dorada);
+
+// Bola de disco (2026-12-12): pixel art por código, 28×28: esfera de espejitos (meridianos y paralelos) con luz de
+// arriba a la izquierda; fase hace girar los espejitos y algunos se prenden de colores (reflejos de la pista).
+const BOLA_PAL = ['#2a2f3e', '#4a5368', '#6f7b95', '#a2aec6', '#d5deee', '#ffffff'], BOLA_REFLEJO = ['#ff6bd6', '#5fe0ff', '#ffe46a', '#8dff7a'];
+export function dibujarBola(cv, fase) {
+  const c = cv.getContext('2d'), N = 28, r = 13, cx = 14, cy = 14; c.clearRect(0, 0, N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const nx = (x + 0.5 - cx) / r, ny = (y + 0.5 - cy) / r, q = nx * nx + ny * ny; if (q > 1) continue;
+    if (q > 0.86) { c.fillStyle = '#1b1e28'; c.fillRect(x, y, 1, 1); continue; }               // contorno
+    const nz = Math.sqrt(1 - q), lon = Math.atan2(nx, nz) + fase, lat = Math.asin(ny);
+    const fu = lon / (Math.PI / 7), fv = lat / (Math.PI / 9), iu = Math.floor(fu), iv = Math.floor(fv);
+    if (fu - iu < 0.16 || fv - iv < 0.16) { c.fillStyle = '#353b4c'; c.fillRect(x, y, 1, 1); continue; } // juntas
+    const h = ((iu * 73856093) ^ (iv * 19349663)) >>> 0, luz = -0.45 * nx - 0.55 * ny + 0.7 * nz;
+    let col = BOLA_PAL[Math.max(0, Math.min(5, Math.round(1 + luz * 3.2 + ((h % 7) - 3) * 0.25)))];
+    if ((h + Math.floor(fase * 3)) % 23 === 0) col = BOLA_REFLEJO[h % 4];
+    c.fillStyle = col; c.fillRect(x, y, 1, 1);
+  }
+  c.fillStyle = '#5e5a70'; c.fillRect(12, 0, 4, 2); c.fillStyle = '#8a8496'; c.fillRect(12, 0, 4, 1);  // la tapita del gancho
+}
+const FIESTA_GLOBOS = ['¡UH UH AH AH!', '¡IIIH!', '¡AH AH AH!', '¡UUUH!', '♪ ¡UH! ♪', '¡AU AU!'];
+
+// El cartel de la granja de afuera en la pared izquierda (plano X = −PARED): de z0 a z1 a lo largo de la pared y de h0 a h1
+// de alto (el reloj está en z 500, h 80, radio 16). TABLA: el tamaño de diseño en px (mismo ancho:alto que la tabla en la
+// pared, así las letras no se estiran). Sobresale 1,6 unidades: se le ve el canto de adelante (el que mira a la sala).
+export const CARTEL_PARED = { z0: 468, z1: 612, h0: 106, h1: 166, sale: 1.6 };
+const TABLA = { w: 288, h: 120 };
+// Homografía del rectángulo w×h (en px) a los 4 puntos q (arriba-izq, arriba-der, abajo-der, abajo-izq), como matrix3d.
+export function homografia(w, h, q) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, det = dx1 * dy2 - dx2 * dy1;
+  const g = (sx * dy2 - dx2 * sy) / det, hh = (dx1 * sy - sx * dy1) / det;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3, d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3;
+  const m = [a / w, d / w, 0, g / w, b / h, e / h, 0, hh / h, 0, 0, 1, 0, x0, y0, 0, 1];
+  return `matrix3d(${m.map(v => +v.toFixed(7)).join(',')})`;
+}
+function tablaEnPared(parte) {
+  const { z0, z1, h0, h1, sale } = CARTEL_PARED, P = (X, h, Z) => { const p = proy(X, h, Z); return [p.x, p.y]; };
+  const X = -PARED + sale;
+  if (parte === 'canto') return `scale(var(--k)) ${homografia(TABLA.h * 0.1, TABLA.h, [P(-PARED, h1, z0), P(X, h1, z0), P(X, h0, z0), P(-PARED, h0, z0)])}`;
+  return `scale(var(--k)) ${homografia(TABLA.w, TABLA.h, [P(X, h1, z0), P(X, h1, z1), P(X, h0, z1), P(X, h0, z0)])}`;
+}
+
 export class GranjaSala {
   constructor({ engine, scene, eventos, stage, screen = null, cue = () => {} }) {
     Object.assign(this, { engine, scene, eventos, stage, screen, cue });
@@ -87,9 +132,12 @@ export class GranjaSala {
     this.clave = '';           // ritmo y pesos aplicados (si cambian, se recalculan)
     this.ultimo = null;        // el último reparto (para el cartel)
     // cartel de la granja de afuera
+    // (2026-12-12) Clavado en la pared izquierda, arriba del reloj, con la misma perspectiva que la pared: la tabla y su
+    // canto se proyectan con proy() (js/sala.js) y el navegador los deforma con una homografía (matrix3d).
     const c = this.cartel = document.createElement('div');
     c.className = 'granja-afuera'; c.hidden = true;
-    c.innerHTML = `La granja de afuera${botonAyuda('afuera', 'la granja de afuera')}<span class="n"></span><span class="m">monos</span>`;
+    c.innerHTML = `<div class="canto" style="transform:${tablaEnPared('canto')}"></div><div class="tabla" style="transform:${tablaEnPared('tabla')}">`
+      + `<span class="t">La granja de afuera${botonAyuda('afuera', 'la granja de afuera')}</span><span class="n"></span> <span class="m">monos</span></div>`;
     stage.append(c);
   }
 
@@ -109,6 +157,7 @@ export class GranjaSala {
   // Lleva los lugares al reparto de la partida. Lo llama la tienda en cada tic (100 ms) y después de cada compra.
   sincronizar(p, now = performance.now(), animar = true) {
     if (!this.activo) return;
+    this.p = p;
     this.n = Object.fromEntries(Object.keys(PASEOS).map(k => [k, cuantos(p, k)]));
     const r = this.ultimo = repartir(p), quiere = r.adentro, hay = Object.fromEntries(ESPECIES_SALA.map(t => [t, 0]));
     for (const L of this.lug) if (L.esp) hay[L.esp]++;
@@ -164,6 +213,8 @@ export class GranjaSala {
     this._aullar(now);
     this._cobrar(now);
     this._paseos(now);
+    this._dorada(now);
+    this._fiesta(now);
     // el pelaje lo pone la especie: si un evento (el Quijote) cambió el mono del lugar, al sentarse vuelve el de la granja
     if ((this._n = (this._n || 0) + 1) % 30 === 0) for (const [id, L] of this.lug.entries()) {
       if (L.estado !== 'sentado') continue;
@@ -186,15 +237,179 @@ export class GranjaSala {
     this.papelito(op.nombre, efecto);
     if (op.tipo) return;
     if (RANGO[op.id]) this.paseo(RANGO[op.id], now);
-    else if (op.id === 'banana') {
-      const sentados = this.lug.map((L, id) => (L.estado === 'sentado' ? id : -1)).filter(id => id >= 0 && !this.eventos.ocupado(id, now));
-      for (let i = 0; i < Math.min(8, sentados.length); i++) {
-        const j = i + Math.floor(Math.random() * (sentados.length - i)); [sentados[i], sentados[j]] = [sentados[j], sentados[i]];
-        const t = now + i * 110;
-        this.eventos._bubble(null, sentados[i], BANANA_GLOBOS[i % BANANA_GLOBOS.length], t, t + 1200, 'normal', true);
-      }
-      if (sentados.length) this.cue('aplauso', sentados[0]);
+    else if (op.id === 'banana') this._festejo(8, now);
+  }
+  // n monos sentados al azar festejan con un globo (sonidos de mono) y aplauden.
+  _festejo(n, now = performance.now()) {
+    const sentados = this.lug.map((L, id) => (L.estado === 'sentado' ? id : -1)).filter(id => id >= 0 && !this.eventos.ocupado(id, now));
+    for (let i = 0; i < Math.min(n, sentados.length); i++) {
+      const j = i + Math.floor(Math.random() * (sentados.length - i)); [sentados[i], sentados[j]] = [sentados[j], sentados[i]];
+      const t = now + i * 110;
+      this.eventos._bubble(null, sentados[i], BANANA_GLOBOS[i % BANANA_GLOBOS.length], t, t + 1200, 'normal', true);
     }
+    if (sentados.length) this.cue('aplauso', sentados[0]);
+  }
+
+  // ---------------- Banana dorada (2026-12-12) ----------------
+  // Cada tanto aparece una banana de oro en una mesa de la sala (la primera a los 45 s, después cada 2,5–5,5 min; solo
+  // con la pestaña a la vista). Si la tocás antes de que se vaya (12 s): frenesí, ritmo ×3 a toda la granja por 30 s
+  // (G.tomarDorada; La ley y la tienda lo cuentan solas porque G.mult lo incluye). Arriba, el cartel con la cuenta atrás.
+  _dorada(now) {
+    const p = this.p; if (!p) return;
+    const D = G.CONF.dorada, b = this.dor;
+    if (b) { if (now >= b.fin) this._sacarDorada(false); else b.el.classList.toggle('apurada', now > b.fin - 3000); }
+    else {
+      this.proxDor ??= now + D.primera * 1000;
+      if (now >= this.proxDor && document.visibilityState === 'visible') this.ponerDorada(now);
+    }
+    this._frenesi();
+  }
+  // Pone la banana ya (también desde la consola: RM.granja.sala.ponerDorada()). Devuelve el lugar o null.
+  ponerDorada(now = performance.now()) {
+    const D = G.CONF.dorada;
+    this.proxDor = now + (D.cadaMin + Math.random() * (D.cadaMax - D.cadaMin)) * 1000;
+    if (this.dor) return null;
+    const libres = this.lug.map((L, id) => (L.estado === 'sentado' ? id : -1)).filter(id => id >= 0);
+    if (!libres.length) return null;
+    const id = libres[Math.floor(Math.random() * libres.length)], s = this.scene.slots[id];
+    const q = proy(s.wx + s.mira * 15, MESA.h, s.wz), esc = Math.max(0.65, Math.min(1.3, q.k * 0.55));
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'banana-dorada';
+    el.setAttribute('aria-label', 'Banana dorada: tocala para el frenesí');
+    el.style.left = `calc(var(--k) * ${q.x.toFixed(1)}px)`; el.style.top = `calc(var(--k) * ${q.y.toFixed(1)}px)`;
+    el.style.setProperty('--e', esc.toFixed(2));
+    el.append(lienzoDorada());
+    el.addEventListener('click', e => { e.stopPropagation(); this.tocarDorada(); });
+    this.stage.append(el);
+    this.dor = { el, id, fin: now + D.vida * 1000 };
+    this.cue('dorada', id);
+    return id;
+  }
+  tocarDorada(now = performance.now()) {
+    if (!this.dor || !this.p) return false;
+    G.tomarDorada(this.p);
+    this._ritmos(this.p);              // los de la sala aceleran ya, sin esperar el próximo tic
+    this.cue('frenesi', this.dor.id);
+    this._festejo(12, now);
+    this._sacarDorada(true);
+    this.alDorada?.(); this.alTomarDorada?.();
+    return true;
+  }
+  _sacarDorada(tomada) {
+    const el = this.dor?.el; this.dor = null; if (!el) return;
+    el.classList.add(tomada ? 'tomada' : 'se-va'); el.disabled = true;
+    setTimeout(() => el.remove(), tomada ? 600 : 500);
+  }
+  // El cartel de arriba: lo que está activo ahora (la fiesta, el frenesí, la inspiración), cada uno con su cuenta atrás.
+  _frenesi(now = performance.now()) {
+    const p = this.p, F = this.fiestaEn, items = [];
+    if (F) items.push({ k: 'fiesta', html: `<span class="t">¡FIESTA!</span>${botonAyuda('fiesta', 'la fiesta')}`, s: Math.max(0, (F.fin - now) / 1000) });
+    if (p && G.frenesiFalta(p) > 0) items.push({ k: 'frenesi', html: `<span class="t">¡FRENESÍ!</span> ritmo ×${G.CONF.dorada.efecto}${botonAyuda('frenesi', 'el frenesí')}`, s: G.frenesiFalta(p) });
+    if (p && G.inspiraFalta(p) > 0) items.push({ k: 'inspira', html: `<span class="t i">INSPIRADOS</span> ritmo ×${G.CONF.fiesta.inspira}${botonAyuda('fiesta', 'la fiesta')}`, s: G.inspiraFalta(p) });
+    let c = this.cartelF;
+    if (!items.length) { if (c && !c.hidden) { c.hidden = true; this.stage.classList.remove('frenesi'); c._k = ''; } return; }
+    if (!c) { c = this.cartelF = document.createElement('div'); c.className = 'granja-frenesi'; c.setAttribute('role', 'status'); this.stage.append(c); }
+    const k = items.map(x => x.k).join();
+    if (c._k !== k) { c._k = k; c.innerHTML = items.map(x => `<div data-k="${x.k}">${x.html} <span class="s"></span></div>`).join(''); }
+    if (c.hidden) c.hidden = false;
+    this.stage.classList.toggle('frenesi', items.some(x => x.k === 'frenesi'));
+    for (const x of items) { const e = c.querySelector(`[data-k="${x.k}"] .s`), t = `${Math.ceil(x.s)} s`; if (e.textContent !== t) e.textContent = t; }
+  }
+
+  // ---------------- Fiesta (2026-12-12) ----------------
+  // La barra del botón «Fiesta» se llena con lo que cobran por palabra los monos de la sala (G.cargarFiesta: en promedio
+  // ~7 min; las palabras largas la hacen saltar). Llena, el botón late: al tocarlo baja la bola de disco, se apagan las
+  // luces, suena la música y todos bailan (sin dejar de teclear: la ley no cambia) durante 20 s. Al final, el premio:
+  // 4 min de maravedís de golpe (con monedas que llueven) y «inspirados», ritmo ×2 por 90 s.
+  _cargarFiesta(monto) {
+    const p = this.p; if (!p || this.fiestaEn) return;
+    if (G.cargarFiesta(p, monto, this.salaPorSeg)) { this.cue('fiestaLista', null); this.alDorada?.(); }
+  }
+  _botonFiesta() {
+    if (this.bFiesta !== undefined) return this.bFiesta;
+    const tools = document.getElementById('tools'); if (!tools) return (this.bFiesta = null);
+    const b = this.bFiesta = document.createElement('button'); b.type = 'button'; b.className = 'boton-fiesta';
+    const ico = document.createElement('canvas'); ico.width = ico.height = 28; dibujarBola(ico, 0); this.icoBola = ico;
+    b.innerHTML = '<span class="carga"></span>'; b.append(ico);
+    const t = document.createElement('span'); t.className = 'txt'; t.textContent = 'Fiesta'; b.append(t);
+    b.addEventListener('click', () => this.armarFiesta());
+    const jefe = tools.querySelector('[data-tool="jefe"]'); jefe ? jefe.after(b) : tools.append(b);
+    return b;
+  }
+  _fiesta(now) {
+    const b = this._botonFiesta(), p = this.p;
+    if (b && p) {
+      const f = Math.min(1, p.fiesta || 0), lista = f >= 1 && !this.fiestaEn, w = (f * 100).toFixed(1) + '%';
+      if (b._w !== w) { b._w = w; b.firstChild.style.width = w; b.title = lista ? '¡Armá la fiesta!' : `Fiesta: ${Math.floor(f * 100)} % (se llena con las palabras de la sala)`; }
+      if (b._l !== lista) { b._l = lista; b.classList.toggle('lista', lista); b.querySelector('.txt').textContent = lista ? '¡FIESTA!' : 'Fiesta'; }
+      if (lista && now - (this._tIco || 0) > 120) { this._tIco = now; dibujarBola(this.icoBola, now / 900); }
+    }
+    const F = this.fiestaEn; if (!F) return;
+    if (now - F.tBola > 90) { F.tBola = now; dibujarBola(F.cv, now / 700); }
+    if (now >= F.tGlobo) {
+      F.tGlobo = now + 250 + Math.random() * 300;
+      const ids = this.lug.map((L, id) => (L.estado === 'sentado' ? id : -1)).filter(id => id >= 0 && !this.eventos.ocupado(id, now));
+      if (ids.length) { const id = ids[Math.floor(Math.random() * ids.length)]; this.eventos._bubble(null, id, FIESTA_GLOBOS[Math.floor(Math.random() * FIESTA_GLOBOS.length)], now, now + 1100, 'normal', true); }
+    }
+    if (now >= F.fin) this.terminarFiesta(now);
+  }
+  // Arma la fiesta (también desde la consola: RM.granja.sala.armarFiesta(); con forzar, aunque la barra no esté llena).
+  armarFiesta(now = performance.now(), { forzar = false } = {}) {
+    const p = this.p; if (!p || this.fiestaEn) return false;
+    if (forzar) p.fiesta = 1;
+    if (!G.empezarFiesta(p)) return false;
+    const D = G.CONF.fiesta.dura * 1000;
+    // las luces: reflejos de la bola, puestos al azar (sin grilla) en una rueda que gira alrededor de la bola
+    const luces = document.createElement('div'); luces.className = 'fiesta-luces';
+    const giro = document.createElement('div'); giro.className = 'giro'; luces.append(giro);
+    const COL = ['#ff5ad2', '#5ad8ff', '#ffe65a', '#8cff78', '#ffffff', '#b07bff'];
+    for (let i = 0; i < 240; i++) {
+      const a = Math.random() * Math.PI * 2, r = 2 + Math.sqrt(Math.random()) * 34, e = document.createElement('i');
+      e.style.left = (50 + Math.cos(a) * r).toFixed(2) + '%'; e.style.top = (50 + Math.sin(a) * r).toFixed(2) + '%';
+      e.style.setProperty('--c', COL[i % COL.length]); e.style.setProperty('--t', (1.4 + Math.random() * 2.6).toFixed(2));
+      e.style.animationDelay = (-Math.random() * 3).toFixed(2) + 's'; giro.append(e);
+    }
+    const bola = document.createElement('div'); bola.className = 'fiesta-bola';
+    const cv = document.createElement('canvas'); cv.width = cv.height = 28; dibujarBola(cv, 0); bola.append(cv);
+    this.stage.append(luces, bola);
+    requestAnimationFrame(() => requestAnimationFrame(() => { luces.classList.add('on'); bola.classList.add('baja'); }));
+    this.fiestaEn = { t0: now, fin: now + D, luces, bola, cv, tBola: 0, tGlobo: now + 900 };
+    this.stage.classList.add('fiesta');
+    for (const [id, L] of this.lug.entries()) if (L.estado === 'sentado')
+      this.engine.addModifier(id, { type: 'fiesta', tag: 'granja:fiesta', rateMul: 1, from: now + 400 + Math.random() * 900, until: now + D, now });
+    this.cue('fiestaMusica', G.CONF.fiesta.dura);
+    this.alDorada?.();
+    return true;
+  }
+  terminarFiesta(now = performance.now()) {
+    const F = this.fiestaEn, p = this.p; if (!F) return null;
+    this.fiestaEn = null; this.stage.classList.remove('fiesta');
+    for (const id of this.lug.keys()) this.engine.removeModifiers(id, { tag: 'granja:fiesta' });
+    F.luces.classList.remove('on'); F.bola.classList.remove('baja'); F.bola.classList.add('sube');
+    setTimeout(() => { F.luces.remove(); F.bola.remove(); }, 1600);
+    const plata = G.premioFiesta(p);
+    this._ritmos(p);
+    this.cue('fiestaPremio', null);
+    this._festejo(14, now);
+    this._premio(plata);
+    this.alFiesta?.(plata);
+    return plata;
+  }
+  // El premio: cartel grande con el número que sube y monedas que llueven.
+  _premio(plata) {
+    const d = document.createElement('div'); d.className = 'granja-premio'; d.setAttribute('role', 'status');
+    d.innerHTML = `<div class="t">¡QUÉ FIESTA!</div><div class="n">+0</div><div class="m">maravedís</div>`
+      + `<div class="i">Inspirados: ritmo ×${G.CONF.fiesta.inspira} por ${G.CONF.fiesta.inspiraS} s</div>`;
+    this.stage.append(d);
+    const n = d.querySelector('.n'), t0 = performance.now(), dur = 1400;
+    const paso = () => { const u = Math.min(1, (performance.now() - t0) / dur), e = 1 - (1 - u) ** 3; n.textContent = '+' + fmtNum(plata * e); if (u < 1 && d.isConnected) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+    for (let i = 0; i < 28; i++) {
+      const m = document.createElement('div'); m.className = 'moneda-cae';
+      m.style.animationDelay = (0.15 + Math.random() * 0.7).toFixed(2) + 's';
+      m.style.setProperty('--x', ((Math.random() - 0.5) * 320).toFixed(0)); m.style.setProperty('--y', (40 + Math.random() * 60).toFixed(0));
+      this.stage.append(m); setTimeout(() => m.remove(), 3200);
+    }
+    setTimeout(() => d.remove(), 4800);
   }
   // Hace pasar ya al reclutador de ese rango (si no hay uno paseando); el próximo paseo se cuenta desde este.
   paseo(rango, now = performance.now()) {
@@ -342,6 +557,7 @@ export class GranjaSala {
     }
     const k = this.hp * this.mp;
     if (Rm > 0) c.esperado += Rm * dt / 1000 * this.ppl * k;
+    this.salaPorSeg = Rm * this.ppl * k; // lo que cobra la sala por segundo, en promedio (para la barra de la fiesta)
     const F = Re > 0 ? Rm / Re : 0;
     for (; c.next < e.count; c.next++) {
       const i = c.next;
@@ -353,7 +569,7 @@ export class GranjaSala {
         const w = c.run.slice(-len);
         if (!PAL.sets[len]?.has(w)) continue;
         const monto = M.valor(len) * F * k;
-        c.pagado += monto; this._verCobro(e.monkeyAt(i), monto, w, now);
+        c.pagado += monto; this._verCobro(e.monkeyAt(i), monto, w, now); this._cargarFiesta(monto);
         this.screen?.mark(c.idx[c.idx.length - len], i, kindCobrada(len), now); // en la pantalla grande, del color de su largo
       }
     }

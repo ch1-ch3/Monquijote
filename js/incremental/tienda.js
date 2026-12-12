@@ -3,6 +3,7 @@
 // (DISENO §1, regla 5). montarTienda(root, ganchos) arma el HTML dentro de root y busca todo dentro de root.
 // ?vel=N acelera el tiempo N veces (para probar). ?nueva empieza sin cargar lo guardado.
 import * as M from './modelo.js';
+import { lienzoBanana } from '../banana_px.js';
 import * as G from './granja.js';
 import { randFloat } from '../rng.js';
 import { CLAVE_BASE, mostrarCartel, yaVisto } from './cartel.js';
@@ -216,6 +217,7 @@ export function montarTienda(root, ganchos = {}) {
       if (!b) {
         b = document.createElement('button'); b.type = 'button'; b.className = 'compra';
         b.innerHTML = '<span class="nom"></span><span class="precio"></span><span class="desc"></span><span class="efecto"></span>';
+        if (op.id === 'banana') { b.classList.add('con-ico'); b.style.setProperty('--ico', `url(${lienzoBanana(16, 12).toDataURL()})`); }
         // el «?» va al costado (un botón no puede ir dentro de otro): la fila lleva los dos
         const fila = document.createElement('div'); fila.className = 'compraFila';
         fila.innerHTML = botonAyuda(op.tipo === 'macaco' && op.sec === 'palabras' ? 'macacoPalabras' : op.tipo || op.id, op.nombre); fila.prepend(b); b.fila = fila;

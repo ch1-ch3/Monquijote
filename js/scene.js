@@ -36,8 +36,8 @@ const CABLE = { teclado: 16.8, une: 7, grosor: 0.6, precinto: 1.3, color: '#2b30
 const SEP = 42;
 const MUEBLE = { tapa: '#e1e2e3', tapaInsumos: '#d3d9e1', canto: '#d9dde3', faldon: '#aab3bf', pata: '#8c96a3', pataLuz: '#b4bcc7', tapon: '#1c1d22', borde: '#484357' };
 // F4: prioridad de dibujo cuando un mono tiene varios efectos; tipos sin cartel de ritmo (son visuales); parpadeo de la luz
-export const PRI = { desmayo: 9, desmayado: 9, juego: 5, avion: 5, papel: 5, rubik: 5, merienda: 9, robado: 6, comer: 9, caminar: 8, roto: 7, paignton: 6, susto: 6, dormido: 5, quijote: 5, bostezo: 4, mirar: 4, grito: 4, tos: 3, shh: 3, critico: 2, pantalla: 2, pantallaPie: 2, virrey: 2, erguido: 2, bollo: 2, molestar: 1, apuro: 1 };
-const NO_LABEL = new Set(['atento', 'desmayo', 'desmayado', 'juego', 'avion', 'papel', 'rubik', 'grito', 'shh', 'susto', 'bostezo', 'tos', 'caminar', 'critico', 'bollo', 'apagon', 'jefe', 'quijote', 'mirar', 'pantalla', 'pantallaPie', 'merienda', 'apoyo', 'virrey', 'erguido', 'apuro']);
+export const PRI = { fiesta: 3, desmayo: 9, desmayado: 9, juego: 5, avion: 5, papel: 5, rubik: 5, merienda: 9, robado: 6, comer: 9, caminar: 8, roto: 7, paignton: 6, susto: 6, dormido: 5, quijote: 5, bostezo: 4, mirar: 4, grito: 4, tos: 3, shh: 3, critico: 2, pantalla: 2, pantallaPie: 2, virrey: 2, erguido: 2, bollo: 2, molestar: 1, apuro: 1 };
+const NO_LABEL = new Set(['fiesta', 'atento', 'desmayo', 'desmayado', 'juego', 'avion', 'papel', 'rubik', 'grito', 'shh', 'susto', 'bostezo', 'tos', 'caminar', 'critico', 'bollo', 'apagon', 'jefe', 'quijote', 'mirar', 'pantalla', 'pantallaPie', 'merienda', 'apoyo', 'virrey', 'erguido', 'apuro']);
 const FLICKER = [1, 0, 1, 1, 0, 0, 1, 0];
 export const MAX_PEELS = 40;
 // F5: escala de la capa de texto. D = píxeles de dispositivo por píxel lógico; f = escala entera de los glifos 8×16.
@@ -552,6 +552,7 @@ export class Scene {
     const m = this.mon[id], typing = now - m.last < ANIM_MS;
     switch (st) {
       case 'comer': return ['comer', Math.floor(now / 260) & 1];
+      case 'fiesta': return ['aplaudir', Math.floor(now / 250) & 1];
       case 'avion': case 'papel': case 'rubik': case 'juego': return ['parado', 0]; // con el títere: poseDe (arte de prueba: quieto)
       case 'caminar': return ['vacio', 0];
       case 'roto': return now - from < EV.paignton.golpeMs ? ['enojado', now - from < EV.paignton.golpeMs / 2 ? 0 : 1] : ['roto', Math.floor(now / 700) & 1];
@@ -591,6 +592,7 @@ export class Scene {
     if (st === 'avion' || st === 'papel' || st === 'rubik' || st === 'juego') { const q = this.eventos?.poseDe(id, now); if (q) return q; }
     switch (st) {
       case 'comer': return { a: 'comer', t: Math.min(4799, (now - from) * 4800 / BANANA.eatMs) }; // mira, pela y come
+      case 'fiesta': return { a: 'aplaudir#' + (1 + estiloDe(id, 3)), t };  // fiesta de la granja: bailan (brazos arriba, de risa, saltando)
       case 'merienda': return { a: 'comer', i: 0 };                                                // con la banana entera
       case 'caminar': return { a: 'vacio', i: 0 };
       case 'roto': { const d = now - from + ROMPER_PRE; return d < 2900 ? { a: 'romper', t: d } : { a: 'roto', t }; }

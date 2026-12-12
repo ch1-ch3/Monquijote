@@ -88,3 +88,7 @@ footer { margin-top: 10px; display: flex; gap: 12px; align-items: center; flex-w
 .compra .efecto { grid-column: 1 / -1; color: var(--tenue); }
 .compra .efecto:empty { display: none; }
 .compra .efecto .mejora { color: var(--led); } .compra .efecto .peor { color: var(--peor); }
+
+/* El ícono de la banana en su tarjeta (js/banana_px.js) */
+.compra.con-ico .nom::before { content: ''; display: inline-block; width: 1.3em; height: 1em; margin-right: .35em; vertical-align: -.1em;
+  background: var(--ico) center / contain no-repeat; image-rendering: pixelated; }
