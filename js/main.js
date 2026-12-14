@@ -196,7 +196,7 @@ function abrirGranja(animar) {
   granja.alFiesta = plata => { tienda.guardar(); tienda.dibujar(); tienda.anotar?.(`¡Fiesta! Premio: ${fmtNumFiesta(plata)} maravedís y ritmo ×${tienda.G.CONF.fiesta.inspira} por ${tienda.G.CONF.fiesta.inspiraS} s.`); };
   granja.alAlbum = pag => tienda.anotar?.(`Álbum: página ${pag} completa. Maravedís ×${String(tienda.G.CONF.album.efecto).replace('.', ',')} más.`, 'gag');
   granja.jefe = tools.jefe;
-  granja.alHito = (t, n) => { tienda.anotar?.(`¡Hito! ${fmtNumFiesta(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}: teclean ×${tienda.G.CONF.hitos.efecto}.`); tienda.dibujar(); };
+  granja.alHito = (t, n) => { tienda.anotar?.(`¡Hito! ${fmtNumFiesta(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}: teclean ×${String(tienda.G.CONF.hitos.efecto).replace('.', ',')}.`); tienda.dibujar(); };
   granja.activar(tienda.p, { animar: animar ?? !habia });
   if (window.RM) window.RM.granja = { tienda, sala: granja };
   return tienda;

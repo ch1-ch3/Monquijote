@@ -38,8 +38,8 @@ export const CONF = {
   logro: 1.02,
   // Álbum de palabras (2026-12-12): la primera vez que la sala cobra una palabra paga ×x; cada `pagina` palabras
   // nuevas, maravedís ×efecto para siempre.
-  album: { x: 10, pagina: 50, efecto: 1.01 },      // (2026-12-12) maravedís ×1,02 por cada logro (js/incremental/logros.js), se multiplican
-  fiesta: { llenaS: 420, dura: 20, premioS: 240, inspira: 2, inspiraS: 90, casi: 0.1, iguala: 0.35 },
+  album: { x: 2, pagina: 50, efecto: 1.01 },      // (2026-12-12) maravedís ×1,02 por cada logro (js/incremental/logros.js), se multiplican
+  fiesta: { minChimp: 3, porLetra: 0.1, casiDesde: 4, llenaS: 420, dura: 20, premioS: 240, inspira: 2, inspiraS: 90, casi: 0.05, iguala: 0.15 },
   memoria: [5e4, 5e6, 5e8, 5e10],
   capataz: { precio: 2e4, crece: 1.4, sueldo: 2, tasa: 0.05 },          // contrata chimpancés
   capatazP: { precio: 5e6, crece: 1.5, sueldo: 50, tasa: 0.00012 },     // contrata aulladores
@@ -131,8 +131,10 @@ export const fiestaLista = p => (p.fiesta || 0) >= 1;
 export function empujarFiesta(p, cuanto) { if ((p.fiesta || 0) >= 1) return false; p.fiesta = Math.min(1, (p.fiesta || 0) + cuanto); return p.fiesta >= 1; }
 export function empezarFiesta(p) { if (!fiestaLista(p)) return false; p.fiesta = 0; return true; }
 // El premio, al terminar: maravedís (premioS segundos de lo bruto de ahora, con todo lo que esté activo) y la inspiración.
+export const recordFiesta = k => Math.min(1, CONF.fiesta.porLetra * k);
 export function premioFiesta(p) {
-  const plata = bruto(p) * CONF.fiesta.premioS;
+  // al principio la granja casi no gana: el premio nunca baja de lo que cuestan 3 chimpancés ahora
+  const plata = Math.max(bruto(p) * CONF.fiesta.premioS, CONF.fiesta.minChimp * precioMono(p, 'chimpance'));
   p.plata += plata; p.ganado += plata;
   p.inspiraHasta = Math.max(p.inspiraHasta || 0, p.t) + CONF.fiesta.inspiraS; p.fiestas = (p.fiestas || 0) + 1; subirAnimo(p, CONF.animo.fiesta);
   return plata;

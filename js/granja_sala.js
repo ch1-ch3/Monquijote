@@ -364,7 +364,7 @@ export class GranjaSala {
   celebrarHito(t, i, now = performance.now()) {
     const n = G.umbralHito(i - 1), d = document.createElement('div'); d.className = 'granja-hito'; d.setAttribute('role', 'status');
     d.innerHTML = `<div class="t">¡HITO!</div><div class="n">${fmtNum(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}</div>`
-      + `<div class="i">teclean ×${G.CONF.hitos.efecto} · ya van ×${fmtNum(G.multHito(this.p, t))}</div>`;
+      + `<div class="i">teclean ×${String(G.CONF.hitos.efecto).replace('.', ',')} · ya van ×${fmtNum(G.multHito(this.p, t))}</div>`;
     this.stage.append(d); setTimeout(() => d.remove(), 3200);
     this.cue('hito', null);
     const suyos = this.lug.map((L, id) => (L.estado === 'sentado' && L.esp === t ? id : -1)).filter(id => id >= 0 && !this.eventos.ocupado(id, now));
@@ -379,15 +379,17 @@ export class GranjaSala {
   // G.avanzar anota en p.casi el mejor intento cuando igualó el récord o quedó a una letra (sorteo exacto). La sala lo
   // muestra en un foco con el estilo del monitor: las letras acertadas en amarillo, una por una, y la que falló en rojo
   // (sorteada entre las teclas que no son, con los pesos reales). Premio: la barra de la fiesta sube (10 % o 35 %). Un
-  // récord nuevo llena la barra entera y sale en el mismo foco, en dorado.
+  // récord nuevo la sube 10 % por letra (G.recordFiesta) y sale en el mismo foco, en dorado.
   _casi(p, now) {
     const n = p.casi?.n || 0, mejor = p.mejor;
     if (this.casiN == null) { this.casiN = n; this.mejorV = mejor; return; }
-    if (mejor > this.mejorV) { this.mejorV = mejor; this.casiN = n; G.empujarFiesta(p, 1); this.foco('record', mejor, now); return; }
+    // récord nuevo: la barra sube un 10 % por letra (los de 1 o 2 letras salen enseguida; desde 10 letras, la llena)
+    if (mejor > this.mejorV) { this.mejorV = mejor; this.casiN = n; this.empujeRecord = this.fiestaEn ? 0 : G.recordFiesta(mejor); G.empujarFiesta(p, this.empujeRecord); this.foco('record', mejor, now); return; }
     if (n === this.casiN) return;
     this.casiN = n;
+    if (mejor < G.CONF.fiesta.casiDesde || this.fiestaEn) return;   // durante la fiesta no carga: si no, termina una y ya está la otra               // con récords cortos, igualar o quedar a una letra pasa a cada rato
     const k = p.casi.k, iguala = k >= mejor;
-    if (!iguala && now - (this.tCasi || 0) < 45000) return;   // a una letra pasa seguido: a lo sumo uno cada 45 s a la vista
+    if (now - (this.tCasi || 0) < 90000) return;   // igualar o quedar a una letra pasa seguido: a lo sumo uno cada 90 s a la vista
     this.tCasi = now;
     const lleno = G.empujarFiesta(p, iguala ? G.CONF.fiesta.iguala : G.CONF.fiesta.casi);
     this.foco(iguala ? 'iguala' : 'casi', k, now);
@@ -405,7 +407,7 @@ export class GranjaSala {
     }
     const d = this._foco = document.createElement('div'); d.className = 'granja-foco ' + tipo; d.setAttribute('role', 'status');
     const TIT = { casi: '¡CASI!', iguala: '¡IGUALÓ EL RÉCORD!', record: '¡NUEVO RÉCORD!' };
-    const PREMIO = { casi: `fiesta +${Math.round(G.CONF.fiesta.casi * 100)} %`, iguala: `fiesta +${Math.round(G.CONF.fiesta.iguala * 100)} %`, record: '¡fiesta llena!' };
+    const PREMIO = { casi: `fiesta +${Math.round(G.CONF.fiesta.casi * 100)} %`, iguala: `fiesta +${Math.round(G.CONF.fiesta.iguala * 100)} %`, record: (this.empujeRecord ?? 1) >= 1 ? '¡fiesta llena!' : this.empujeRecord ? `fiesta +${Math.round(this.empujeRecord * 100)} %` : '¡récord!' };
     const letras = [...ok].map(ch => `<b>${ch === ' ' ? '·' : ch}</b>`).join('') + (mala ? `<b class="mala">${mala === ' ' ? '·' : mala}</b>` : '');
     d.innerHTML = `<div class="vidrio"><div class="frase">${letras}<span class="cursor">█</span></div></div>`
       + `<div class="tit">${TIT[tipo]}</div><div class="premio">${PREMIO[tipo]}</div>`;
@@ -685,7 +687,7 @@ export class GranjaSala {
         const monto = M.valor(len) * F * k;
         // Álbum (2026-12-12): la primera vez que sale una palabra cobra ×albumX y queda pegada en el álbum
         const nueva = this.p && G.anotarAlbum(this.p, w), pago = nueva ? monto * G.CONF.album.x : monto;
-        c.pagado += pago; this._verCobro(e.monkeyAt(i), pago, w, now, nueva); this._cargarFiesta(pago);
+        c.pagado += pago; this._verCobro(e.monkeyAt(i), pago, w, now, nueva); this._cargarFiesta(monto); // la barra, con el cobro de siempre (sin el extra del álbum)
         if (nueva && this.p.albumN % G.CONF.album.pagina === 0) this.paginaAlbum(now);
         this.screen?.mark(c.idx[c.idx.length - len], i, kindCobrada(len), now); // en la pantalla grande, del color de su largo
       }

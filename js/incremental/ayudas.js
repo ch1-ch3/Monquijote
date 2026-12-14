@@ -15,7 +15,7 @@ import { coma, fmtNum, fmtCorto } from './formato.js';
 import { N } from '../engine.js';
 import { repartir, ESPECIES_SALA, LUGARES } from './asientos.js';
 // Hitos (2026-12-12): la línea «ahora» de las especies que teclean.
-const hitoAhora = t => p => G.CONF.hitos.efecto === 1 ? '' : `Hitos (10, 25, 50, 100, 250…: cada uno ×${G.CONF.hitos.efecto}): ya ×${fmtNum(G.multHito(p, t))}; el próximo a los ${fmtNum(G.umbralHito(G.hitosDe(p, t)))}.`;
+const hitoAhora = t => p => G.CONF.hitos.efecto === 1 ? '' : `Hitos (10, 25, 50, 100, 250…: cada uno ×${coma(String(G.CONF.hitos.efecto))}): ya ×${fmtNum(G.multHito(p, t))}; el próximo a los ${fmtNum(G.umbralHito(G.hitosDe(p, t)))}.`;
 
 const c2 = x => coma(x.toFixed(2));
 const n = (x, d = 0) => coma(x.toFixed(d));
@@ -125,7 +125,7 @@ export const AYUDAS = {
     titulo: 'El álbum de palabras',
     corto: 'Cada palabra que escriben los monos de la sala por primera vez se pega acá.',
     puntos: () => [
-      `La primera vez que sale una palabra, la cobran ${G.CONF.album.x} veces.`,
+      `La primera vez que sale una palabra, se cobra ×${G.CONF.album.x}.`,
       `Cada ${G.CONF.album.pagina} palabras nuevas completás una página: maravedís ×${coma(String(G.CONF.album.efecto))} para siempre.`,
       'Las largas son rarísimas: completar las de 8 o 9 letras lleva mucho.',
     ],

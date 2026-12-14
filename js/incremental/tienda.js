@@ -255,7 +255,7 @@ export function montarTienda(root, ganchos = {}) {
       if (op.tipo && G.CONF.hitos.efecto !== 1 && G.CONF.hitos.especies.includes(op.tipo)) {
         const n = G.cuantosEsp(p, op.tipo), i = G.hitosDe(p, op.tipo), sig = G.umbralHito(i), ant = i ? G.umbralHito(i - 1) : 0;
         const pct = Math.max(0, Math.min(100, (n - ant) / (sig - ant) * 100)).toFixed(1), ya = G.multHito(p, op.tipo);
-        const hh = `<i style="width:${pct}%"></i><span>Hito ${fmtCorto(Math.floor(n))}/${fmtCorto(sig)} → ritmo ×${G.CONF.hitos.efecto}${ya > 1 ? ` · ya ×${fmtCorto(ya)}` : ''}</span>`;
+        const hh = `<i style="width:${pct}%"></i><span>Hito ${fmtCorto(Math.floor(n))}/${fmtCorto(sig)} → ritmo ×${coma(String(G.CONF.hitos.efecto))}${ya > 1 ? ` · ya ×${fmtCorto(ya)}` : ''}</span>`;
         if (hi._h !== hh) { hi.innerHTML = hh; hi._h = hh; }
       } else if (hi._h) { hi.innerHTML = ''; hi._h = ''; }
       const ef = b.querySelector('.efecto'), h = vistaPrevia(op);
