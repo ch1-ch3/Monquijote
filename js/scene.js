@@ -37,8 +37,8 @@ const CABLE = { teclado: 16.8, une: 7, grosor: 0.6, precinto: 1.3, color: '#2b30
 const SEP = 42;
 const MUEBLE = { tapa: '#e1e2e3', tapaInsumos: '#d3d9e1', canto: '#d9dde3', faldon: '#aab3bf', pata: '#8c96a3', pataLuz: '#b4bcc7', tapon: '#1c1d22', borde: '#484357' };
 // F4: prioridad de dibujo cuando un mono tiene varios efectos; tipos sin cartel de ritmo (son visuales); parpadeo de la luz
-export const PRI = { fiesta: 3, desmayo: 9, desmayado: 9, juego: 5, avion: 5, papel: 5, rubik: 5, merienda: 9, robado: 6, comer: 9, caminar: 8, roto: 7, paignton: 6, susto: 6, dormido: 5, quijote: 5, bostezo: 4, mirar: 4, grito: 4, tos: 3, shh: 3, critico: 2, pantalla: 2, pantallaPie: 2, virrey: 2, erguido: 2, bollo: 2, molestar: 1, apuro: 1 };
-const NO_LABEL = new Set(['fiesta', 'atento', 'desmayo', 'desmayado', 'juego', 'avion', 'papel', 'rubik', 'grito', 'shh', 'susto', 'bostezo', 'tos', 'caminar', 'critico', 'bollo', 'apagon', 'jefe', 'quijote', 'mirar', 'pantalla', 'pantallaPie', 'merienda', 'apoyo', 'virrey', 'erguido', 'apuro']);
+export const PRI = { fiesta: 3, desmayo: 9, desmayado: 9, juego: 5, avion: 5, papel: 5, rubik: 5, merienda: 9, robado: 6, comer: 9, caminar: 8, roto: 7, paignton: 6, susto: 6, dormido: 5, quijote: 5, bostezo: 4, mirar: 4, grito: 4, tos: 3, shh: 3, critico: 2, pantalla: 2, pantallaPie: 2, virrey: 2, erguido: 2, bollo: 2, molestar: 1, apuro: 1, espera: 7 }; // espera: se va de la granja (granja_sala.js), quieto hasta levantarse
+const NO_LABEL = new Set(['fiesta', 'atento', 'desmayo', 'desmayado', 'juego', 'avion', 'papel', 'rubik', 'grito', 'shh', 'susto', 'bostezo', 'tos', 'caminar', 'critico', 'bollo', 'apagon', 'jefe', 'quijote', 'mirar', 'pantalla', 'pantallaPie', 'merienda', 'apoyo', 'virrey', 'erguido', 'apuro', 'espera']);
 const FLICKER = [1, 0, 1, 1, 0, 0, 1, 0];
 export const MAX_PEELS = 40;
 // F5: escala de la capa de texto. D = píxeles de dispositivo por píxel lógico; f = escala entera de los glifos 8×16.
@@ -619,6 +619,7 @@ export class Scene {
       case 'pantalla': return { a: 'pantalla#0', t };
       case 'pantallaPie': return { a: 'pantalla#' + (1 + (id & 1)), t };
       case 'virrey': return { a: estiloDe(id, 2) ? 'aplaudir#3' : 'aplaudir#0', t }; // F18b: de pie, aplauden al virrey que pasa
+      case 'espera': return { a: 'parado', t };                        // se va de la granja: no teclea y espera su turno para levantarse
       case 'erguido': return { a: 'atento', t };                       // F18b: se enderezan (y no teclean) ante el mayordomo
       case 'apuro': return { a: 'teclear', i: Math.floor(now / 55) & 1 }; // F18b: se hacen los apurados ante el capataz
       case 'robado': return { a: 'enojado', t };

@@ -194,7 +194,8 @@ export class GranjaSala {
   }
 
   // Lleva los lugares al reparto de la partida. Lo llama la tienda en cada tic (100 ms) y después de cada compra.
-  sincronizar(p, now = performance.now(), animar = true) {
+  // todos (empezar de cero): se van todos los que estaban (también los que la partida nueva conservaría) y entran los suyos.
+  sincronizar(p, now = performance.now(), animar = true, { todos = false } = {}) {
     if (!this.activo) return;
     this.p = p;
     this.scene.ponerDeco?.(p.deco || [], p.gabinetes || 0); this._animo(p);
@@ -205,7 +206,7 @@ export class GranjaSala {
     // la cola o del pasillo); los sentados se levantan y salen caminando por la puerta, de a uno.
     const salen = [];
     for (const t of ESPECIES_SALA) {
-      let n = hay[t] - quiere[t]; if (n <= 0) continue;
+      let n = todos ? hay[t] : hay[t] - quiere[t]; if (n <= 0) continue;
       const suyos = this.orden.filter(id => this.lug[id].esp === t).sort((a, b) => (this.lug[a].estado === 'sentado') - (this.lug[b].estado === 'sentado'));
       for (let i = 0; i < suyos.length && n > 0; i++, n--) {
         if (this.lug[suyos[i]].estado === 'sentado' && animar) salen.push(suyos[i]); else this._vaciar(suyos[i], now);
@@ -215,7 +216,13 @@ export class GranjaSala {
     if (salen.length) {
       const paso = Math.min(SALE_MAX, SALIDA_MS / salen.length);
       let t0 = Math.max(now, this._proxSale || 0);
-      for (const id of salen) { const L = this.lug[id]; L.sale = L.esp; L.esp = null; L.estado = 'sale'; L.tSale = t0; t0 += paso; }
+      for (const id of salen) {
+        const L = this.lug[id]; L.sale = L.esp; L.esp = null; L.estado = 'sale'; L.tSale = t0; t0 += paso;
+        // deja de teclear ya y espera quieto su turno para levantarse (si no, sigue escribiendo hasta irse)
+        this.eventos._sacarDeEventos(id, now);
+        this.engine.removeModifiers(id, { tag: APOYO });
+        this.engine.addModifier(id, { type: 'espera', tag: FUERA, rateMul: 0, now });
+      }
       this._proxSale = t0;
     }
     // faltan: entran, a los lugares libres en el orden fijo (no los que se están yendo)
@@ -671,14 +678,14 @@ export class GranjaSala {
     const L = this.lug[id];
     if (L.w) this.eventos.walkers = this.eventos.walkers.filter(w => w !== L.w);
     L.esp = null; L.estado = 'vacio'; L.w = null; L.sale = null;
-    this.engine.removeModifiers(id, { tag: APOYO });
+    this.engine.removeModifiers(id, { tag: APOYO }); this.engine.removeModifiers(id, { tag: FUERA }); // la espera (se iba) no queda dibujada sentada
     this.engine.addModifier(id, { type: 'caminar', tag: FUERA, rateMul: 0, now });
   }
   // Se levanta y camina hasta la puerta (el mismo caminante de los eventos, al revés que el que entra).
   _salir(id, now) {
     const L = this.lug[id], s = this.scene.slots[id];
     this.eventos._sacarDeEventos(id, now); // si estaba en un evento (comiendo, durmiendo…), lo deja
-    for (const x of [...this.engine.monkeys[id].mods]) if (x.tag !== FUERA && x.type !== 'jefe') this.engine.removeModifiers(id, { tag: x.tag });
+    for (const x of [...this.engine.monkeys[id].mods]) if (x.type !== 'jefe') this.engine.removeModifiers(id, { tag: x.tag }); // también la espera
     this.engine.addModifier(id, { type: 'caminar', tag: FUERA, rateMul: 0, now });
     const { pts, cum } = tiempos(camino(enLugar(s), enPiso(ENTRADA)), VEL);
     L.w = { id, pts, cum, t0: now, fallAt: Infinity, fallEnd: Infinity, end: now + cum[cum.length - 1], variant: ESPECIES_SALA.indexOf(L.sale), granja: true };

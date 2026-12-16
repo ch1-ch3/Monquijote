@@ -186,7 +186,7 @@ function abrirGranja(animar) {
     },
     alTinta: (k, efecto) => { eventos.cue('compraGrande', null); granja.respuesta({ nombre: { pluma: 'Pluma', imprenta: 'Imprenta', silbato: 'Silbato' }[k] }, efecto); },
     alTirar: () => granja.sincronizar(tienda.p),
-    alBorrar: () => { screen.reiniciar(performance.now()); setTimeout(() => { hallazgos.items.length = 0; hallazgos.ver++; }, 480); granja.sincronizar(tienda.p); }, // empezar de cero: la tele se apaga y se prende vacía; los monos se van
+    alBorrar: () => { screen.reiniciar(performance.now()); setTimeout(() => { hallazgos.items.length = 0; hallazgos.ver++; }, 480); granja.sincronizar(tienda.p, performance.now(), true, { todos: true }); }, // empezar de cero: la tele se apaga y se prende vacía; los monos se van
     alTic: () => granja.sincronizar(tienda.p),
     alLogro: l => { avisoLogro(stage, l); eventos.cue('logro', null); },
     cobroSala: () => granja.cobro(),
