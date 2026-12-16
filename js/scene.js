@@ -70,6 +70,8 @@ const JLEVANTA_MS = 900;    // F12: largo de 'jlevanta' (titere3d.js: JLEVANTA_M
 const desfase = id => (id * 2654435761 >>> 0) % 9973;   // cada mono va a su ritmo
 const estiloDe = (id, n) => (id * 7 + (id >> 2) + 1) % n; // estilos de las poses grupales, repartidos por mono
 const TECLEA_MS = 2600;
+// Lo que hace en su lugar cada especie que no teclea (granja: modificador 'apoyo'); las poses, en titere3d.js (2026-12-13).
+const OCIOSO = { capuchino: 'cuentas', macaco: 'cartel', aullador: 'garganta', orangutan: 'leer' };
 const CEPILLO = 7.2;     // el barrendero: a cuántos px lógicos (k = 1) delante de sus pies cae el cepillo de la escoba
 const TIRO_MS = 700;      // la pose 'tirarAtras' (la cáscara sale a los 180 ms)  // sin teclear hace menos que esto sigue con las manos en el teclado (si no, se echa atrás)
 
@@ -624,6 +626,7 @@ export class Scene {
       case 'molestar': return now - from < MOLESTAR.shoutMs ? { a: 'gritar#' + estiloDe(id, 4), t } : { a: 'enojado', t };
     }
     if (this.engine.monkeys[id].mods.some(x => x.type === 'atento')) return { a: 'atento', t }; // el mouse encima: te mira
+    if (this.engine.monkeys[id].mods.some(x => x.type === 'apoyo')) { const o = OCIOSO[especie(this.slots[id].variant)]; if (o) return { a: o, t }; } // los que no teclean: lo suyo
     return now - m.last < TECLEA_MS ? { a: 'teclear', i: m.phase } : { a: 'parado', t };
   }
   // Cuadro del atlas para el mono del lugar s (si la página de esa pose no llegó todavía, teclea).
@@ -820,8 +823,7 @@ export class Scene {
     else if (b.accion === 'levanta') { a = 'jlevanta'; t = Math.min(JLEVANTA_MS - 1, b.accionT); } // se levanta
     else if (b.accion === 'ruge') { a = 'jruge'; t = Math.min(1799, b.accionT); }                 // y ruge
     else if (b.accion === 'reverencia') { a = 'jreverencia'; t = b.accionT; }                       // F18b: al virrey que pasa
-    else if (b.accion === 'baila') { const T = b.accionT, k = Math.floor(T / 500); // fiesta: paso a un lado y al otro a 120 bpm, con un saltito
-      a = k % 8 === 7 ? 'jreverencia' : 'jcaminar/frente'; t = k % 8 === 7 ? (T % 500) * 2 : T * 1.5; flip = k % 2 === 1; hop = Math.abs(Math.sin(Math.PI * T / 500)) * 3 * ks; }
+    else if (b.accion === 'baila') { a = 'jbaila'; t = b.accionT; flip = Math.floor(b.accionT / 4000) % 2 === 1; } // fiesta: la coreografía disco (titere3d.js); cada vuelta, en espejo
     else if (b.accion === 'agarra') { a = 'jagarra'; flip = b.mira < b.x; }                        // F10 (D50): agarra el repuesto de la pila
     else if (b.accion === 'da' && b.visita != null) { a = 'jdar'; flip = this.center(b.visita).x < b.x; } // y se lo da al mono
     else if (b.parado && b.visita != null) { a = 'reta'; flip = this.center(b.visita).x < b.x; } // lo señala

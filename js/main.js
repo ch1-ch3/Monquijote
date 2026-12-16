@@ -186,17 +186,19 @@ function abrirGranja(animar) {
     },
     alTinta: (k, efecto) => { eventos.cue('compraGrande', null); granja.respuesta({ nombre: { pluma: 'Pluma', imprenta: 'Imprenta', silbato: 'Silbato' }[k] }, efecto); },
     alTirar: () => granja.sincronizar(tienda.p),
-    alBorrar: () => granja.sincronizar(tienda.p),
+    alBorrar: () => { screen.reiniciar(performance.now()); setTimeout(() => { hallazgos.items.length = 0; hallazgos.ver++; }, 480); granja.sincronizar(tienda.p); }, // empezar de cero: la tele se apaga y se prende vacía; los monos se van
     alTic: () => granja.sincronizar(tienda.p),
     alLogro: l => { avisoLogro(stage, l); eventos.cue('logro', null); },
     cobroSala: () => granja.cobro(),
   });
   granja.alDorada = () => { tienda.guardar(); tienda.dibujar(); };
-  granja.alTomarDorada = () => tienda.anotar?.(`Banana dorada: frenesí, ritmo ×${tienda.G.CONF.dorada.efecto} por ${tienda.G.CONF.dorada.dura} s.`);
+  granja.alTomarDorada = () => tienda.anotar?.(`Banana dorada: frenesí, ritmo ×${tienda.G.efectoFrenesi(tienda.p ?? {})} por ${tienda.G.CONF.dorada.dura} s.`);
   granja.alFiesta = plata => { tienda.guardar(); tienda.dibujar(); tienda.anotar?.(`¡Fiesta! Premio: ${fmtNumFiesta(plata)} maravedís y ritmo ×${tienda.G.CONF.fiesta.inspira} por ${tienda.G.CONF.fiesta.inspiraS} s.`); };
   granja.alAlbum = pag => tienda.anotar?.(`Álbum: página ${pag} completa. Maravedís ×${String(tienda.G.CONF.album.efecto).replace('.', ',')} más.`, 'gag');
   granja.jefe = tools.jefe;
-  granja.alHito = (t, n) => { tienda.anotar?.(`¡Hito! ${fmtNumFiesta(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}: teclean ×${String(tienda.G.CONF.hitos.efecto).replace('.', ',')}.`); tienda.dibujar(); };
+  // Los famosos (2026-12-16): el aviso de arriba (como un logro, con su poder), el diario y la galería
+  granja.alFamoso = f => { avisoLogro(stage, { nombre: f.nombre, desc: f.poder(), famoso: true }); tienda.anotar?.(`¡Llegó ${f.nombre}! ${f.poder()}`); tienda.guardar(); tienda.dibujar(); };
+  granja.alHito = (t, n) => { tienda.anotar?.(`¡Hito! ${fmtNumFiesta(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}: teclean ×${String(tienda.G.efectoHito(tienda.p ?? {})).replace('.', ',')}.`); tienda.dibujar(); };
   granja.activar(tienda.p, { animar: animar ?? !habia });
   if (window.RM) window.RM.granja = { tienda, sala: granja };
   return tienda;
@@ -269,6 +271,7 @@ addEventListener('keydown', e => { if (e.key === 'd' || e.key === 'D') debug.tog
 canvas.addEventListener('click', e => {
   const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k;
   if (tools.tool) tools.apply(scene.slotAt(x, y), performance.now());
+  else granja?.tocar?.(x, y); // los famosos: atrapar a King Kong, las cosas curiosas de Jorge
 });
 
 // Estado en verde LED en la etiqueta de la pantalla: velocidad y ritmo real del motor.

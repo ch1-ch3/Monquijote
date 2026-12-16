@@ -238,6 +238,12 @@ export class Audio {
       // Hito (2026-12-12): arpegio mayor que sube dos octavas y un acorde largo
       case 'hito': for (const [i, n] of [523, 659, 784, 1047, 1319, 1568, 2093].entries()) this._tono({ x: W / 2, tipo: 'square', f: [n, n], dur: i === 6 ? 0.45 : 0.06, cuando: i * 0.05, gain: 0.03, filtro: 4200 });
         for (const n of [1047, 1319, 1568]) this._tono({ x: W / 2, tipo: 'triangle', f: [n, n], dur: 0.5, cuando: 0.32, gain: 0.02, filtro: 5000 }); break;
+      // Famoso (2026-12-16): fanfarria más larga que el logro, que sube y cierra con un acorde
+      case 'famoso': for (const [i, n] of [523, 784, 1047, 784, 1047, 1319, 1568].entries()) this._tono({ x: W / 2, tipo: 'square', f: [n, n], dur: i === 6 ? 0.5 : 0.09, cuando: i * 0.1, gain: 0.03, filtro: 4500 });
+        for (const n of [1047, 1319, 1568, 2093]) this._tono({ x: W / 2, tipo: 'triangle', f: [n, n], dur: 0.7, cuando: 0.62, gain: 0.018, filtro: 6000 }); break;
+      // Jorge el Curioso: tocar una cosa de la sala (nueva: «¿pling?» que sube; ya tocada: un toc sordo)
+      case 'curioso': this._tono({ x: W / 2, tipo: 'triangle', f: [660, 1320], dur: 0.16, gain: 0.03, filtro: 6000 }); this._tono({ x: W / 2, tipo: 'triangle', f: [1320, 1760], dur: 0.1, cuando: 0.14, gain: 0.02, filtro: 6000 }); break;
+      case 'curiosoYa': this._tono({ x: W / 2, tipo: 'square', f: [300, 220], dur: 0.06, gain: 0.025, filtro: 1500 }); break;
       // Logro: campanita de tres notas y un brillo agudo (más corta que el hito)
       case 'logro': for (const [i, n] of [1568, 2093, 2637].entries()) this._tono({ x: W - 100, tipo: 'triangle', f: [n, n], dur: i === 2 ? 0.35 : 0.08, cuando: i * 0.08, gain: 0.03, filtro: 7000 });
         this._tono({ x: W - 100, tipo: 'square', f: [4186, 4186], dur: 0.04, cuando: 0.3, gain: 0.012, filtro: 9000 }); break;

@@ -12,13 +12,14 @@
 //   (en el juego tampoco): se sientan quietos con un modificador 'apoyo' ×0 que no los saca de los eventos.
 import { KEYS, KEY_INDEX } from './engine.js';
 import { kindCobrada } from './screen.js';
-import { camino, tiempos, enLugar, enPiso, proy, PARED, MESA } from './sala.js';
+import { camino, tiempos, enLugar, enPiso, proy, PARED, MESA, MATAFUEGOS, OBJETOS } from './sala.js';
+import { walkerPos } from './eventos.js';
+import { FAMOSO, CURIOSAS } from './incremental/famosos.js';
 import * as M from './incremental/modelo.js';
 import * as G from './incremental/granja.js';
 import { repartir, ESPECIES_SALA, LUGARES } from './incremental/asientos.js';
 import { fmtEntero, fmtNum } from './incremental/formato.js';
 import { botonAyuda } from './incremental/ayudas.js';
-import { lienzoBanana, PAL_BANANA } from './banana_px.js';
 
 const ENTRADA = { x: 320, y: 372 };          // la puerta (la misma de los eventos y del jefe)
 const VEL = 30, ESCALON = 450;               // px/s a escala 1 (el mono nuevo del Quijote va a 28); ms entre uno y otro
@@ -77,8 +78,11 @@ const RANGO = { capataz: 'capataz', capatazP: 'capataz', gerente: 'mayordomo', v
 export const cuantos = (p, rango) => PASEOS[rango].campos.reduce((s, k) => s + (p?.[k] || 0), 0);
 export const esperaPaseo = (rango, n, u = Math.random()) => { const [a, b] = PASEOS[rango].ms; return (a + (b - a) * u) / (1 + Math.log10(n)); };
 
-// Banana dorada: el mismo dibujo de banana de todo el juego (js/banana_px.js), en oro, de 30×20.
-const lienzoDorada = () => lienzoBanana(30, 20, PAL_BANANA.dorada);
+// Banana dorada (2026-12-16, pedido del usuario: «usá este»): su dibujo en pixel art (assets/arte/banana_dorada.png, 59×68,
+// pasado a su grilla desde la imagen que trajo, sin el fondo). Se precarga para que aparezca entera la primera vez.
+const DORADA_SRC = 'assets/arte/banana_dorada.png';
+if (globalThis.Image) new Image().src = DORADA_SRC; // precarga (en las pruebas con node no hay Image)
+const lienzoDorada = () => { const i = new Image(59, 68); i.src = DORADA_SRC; i.alt = ''; i.draggable = false; return i; };
 
 // Bola de disco (2026-12-12): pixel art por código, 28×28: esfera de espejitos (meridianos y paralelos) con luz de
 // arriba a la izquierda; fase hace girar los espejitos y algunos se prenden de colores (reflejos de la pista).
@@ -137,6 +141,24 @@ function carita(cv, m) {
   else if (m === 2) { R(5, 10, 1, 1, B); R(10, 10, 1, 1, B); R(6, 11, 4, 1, B); }
   else { R(5, 10, 6, 1, B); R(5, 11, 6, 1, '#9a2414'); R(6, 12, 4, 1, B); R(4, 9, 1, 1, '#f39ad6'); R(11, 9, 1, 1, '#f39ad6'); } // carcajada
 }
+
+// Los famosos, con su sonido de mono al llegar (sin palabras: regla de los globos).
+const GLOBO_FAMOSO = { kong: '¡UUH! ¡UUH!', cesar: '¡UUAH!', mono: '¡IIAH!', jorge: '¿UH? ¿UH?', adivino: '¡HM… HM!' };
+// Las cosas de la sala que Jorge el Curioso quiere que toques: dónde están en el mundo (js/sala.js y js/scene.js) y un
+// radio para el clic (en unidades del mundo).
+let CURIOSAS_MUNDO = null;
+function cosasCuriosas() {
+  if (CURIOSAS_MUNDO) return CURIOSAS_MUNDO;
+  const obj = n => OBJETOS.filter(o => o.nombre === n).sort((a, b) => a.X - b.X).map(o => [o.nombre, o.X, o.Z, o.h]), mf = l => MATAFUEGOS.find(m => m.lado === l);
+  const [fi, fd] = obj('fotocopiadora'), [ti, td] = obj('tacho');
+  return (CURIOSAS_MUNDO = [
+    { id: 'reloj', X: -PARED, h: 80, Z: 500, r: 18 }, { id: 'cuadro', X: PARED, h: 75, Z: 532, r: 26 },
+    { id: 'matafuegoI', X: -(PARED - 3.8), h: 19, Z: mf(-1).z1 - 7, r: 13 }, { id: 'matafuegoD', X: PARED - 3.8, h: 19, Z: mf(1).z1 - 7, r: 13 },
+    { id: 'fotocopiadoraI', X: fi[1], h: fi[3] + 14, Z: fi[2], r: 18 }, { id: 'fotocopiadoraD', X: fd[1], h: fd[3] + 14, Z: fd[2], r: 18 },
+    { id: 'tachoI', X: ti[1], h: ti[3] + 7, Z: ti[2], r: 11 }, { id: 'tachoD', X: td[1], h: td[3] + 7, Z: td[2], r: 11 },
+  ]);
+}
+export const _cosasCuriosas = cosasCuriosas;
 
 export class GranjaSala {
   constructor({ engine, scene, eventos, stage, screen = null, cue = () => {} }) {
@@ -235,6 +257,7 @@ export class GranjaSala {
     this._paseos(now);
     this._dorada(now);
     this._fiesta(now);
+    this._famosos(now);
     // el pelaje lo pone la especie: si un evento (el Quijote) cambió el mono del lugar, al sentarse vuelve el de la granja
     if ((this._n = (this._n || 0) + 1) % 30 === 0) for (const [id, L] of this.lug.entries()) {
       if (L.estado !== 'sentado') continue;
@@ -277,7 +300,7 @@ export class GranjaSala {
   _dorada(now) {
     const p = this.p; if (!p) return;
     const D = G.CONF.dorada, b = this.dor;
-    if (b) { if (now >= b.fin) this._sacarDorada(false); else b.el.classList.toggle('apurada', now > b.fin - 3000); }
+    if (b) { if (now >= b.fin) { this._sacarDorada(false); p.monoRacha = 0; } else b.el.classList.toggle('apurada', now > b.fin - 3000); }
     else {
       this.proxDor ??= now + D.primera * 1000;
       if (now >= this.proxDor && document.visibilityState === 'visible') this.ponerDorada(now);
@@ -300,13 +323,16 @@ export class GranjaSala {
     el.append(lienzoDorada());
     el.addEventListener('click', e => { e.stopPropagation(); this.tocarDorada(); });
     this.stage.append(el);
-    this.dor = { el, id, fin: now + D.vida * 1000 };
+    this.dor = { el, id, t0: now, fin: now + D.vida * 1000 };
     this.cue('dorada', id);
     return id;
   }
-  tocarDorada(now = performance.now()) {
+  tocarDorada(now = this.eventos.last ?? performance.now()) { // el reloj del juego (el mismo de cuadro y la banana)
     if (!this.dor || !this.p) return false;
     G.tomarDorada(this.p);
+    // Mono (el maestro de kung fu) se fija en los reflejos: en menos de 1 s, varias seguidas
+    const Fm = G.CONF.famosos.mono, p = this.p; p.monoRacha = now - this.dor.t0 < Fm.rapidoMs ? (p.monoRacha || 0) + 1 : 0;
+    if (p.monoRacha >= Fm.seguidas && !G.tieneFamoso(p, 'mono')) this._llega('mono', now + 1500);
     this._ritmos(this.p);              // los de la sala aceleran ya, sin esperar el próximo tic
     this.cue('frenesi', this.dor.id);
     this._festejo(12, now);
@@ -319,20 +345,103 @@ export class GranjaSala {
     el.classList.add(tomada ? 'tomada' : 'se-va'); el.disabled = true;
     setTimeout(() => el.remove(), tomada ? 600 : 500);
   }
-  // El cartel de arriba: lo que está activo ahora (la fiesta, el frenesí, la inspiración), cada uno con su cuenta atrás.
+  // ---------------- Los famosos (2026-12-16; js/incremental/famosos.js) ----------------
+  // Cada cuadro: ¿llega alguno? Los que ya están pasean cada tanto (y King Kong, cada vez que se golpea el pecho).
+  _famosos(now) {
+    const p = this.p; if (!p) return;
+    const C = G.CONF.famosos, tiene = id => G.tieneFamoso(p, id);
+    if (this._espera && now >= this._espera.t) { const q = this._espera; this._espera = null; this._llega(q.id, now); }
+    if (now - (this._tFam || 0) > 500) { // las condiciones, dos veces por segundo
+      this._tFam = now;
+      if (!tiene('adivino') && p.mejor >= C.adivino.comienzo) this._llega('adivino', now);
+      if (!tiene('cesar') && ESPECIES_SALA.every(t => G.cuantosEsp(p, t) >= C.cesar.minimo)) this._llega('cesar', now);
+      // King Kong: con la sala llena, en plena fiesta y con frenesí, aparece (una vez por fiesta) y hay que tocarlo
+      const F = this.fiestaEn;
+      if (!tiene('kong') && F && !F.kong && G.frenesiFalta(p) > 0 && this.lug.every(L => L.estado === 'sentado')) {
+        const inst = this.eventos.disparar('famoso', now, { quien: 'kong', ms: 9000, globo: '¡UUH! ¡UUH!' });
+        if (inst) { F.kong = true; this._kong = inst; this.cue('rugido', 'jefe'); }
+      }
+    }
+    if (this._kong?.done) this._kong = null;
+    // King Kong ya conseguido: cuando se golpea el pecho (G.avanzar, cada 5 min), entra a hacerlo
+    const kn = p.kongN || 0;
+    if (tiene('kong') && kn !== this._kongN) { if (this._kongN != null) this._pasea('kong', now, { ms: 5000, globo: '¡UUH! ¡UUH!' }) && this.cue('rugido', 'jefe'); this._kongN = kn; }
+    // los que ya están pasean cada 4 a 8 minutos (uno por vez)
+    const suyos = Object.keys(FAMOSO).filter(tiene);
+    if (!suyos.length) return;
+    this._proxFam ??= now + (240 + Math.random() * 240) * 1000;
+    if (now >= this._proxFam) { this._proxFam = now + (240 + Math.random() * 240) * 1000; this._pasea(suyos[Math.floor(Math.random() * suyos.length)], now); }
+  }
+  _pasea(id, now, o = {}) { return this.eventos.disparar('famoso', now, { quien: id, globo: GLOBO_FAMOSO[id], ...o }); }
+  // Llega por primera vez: entra a la sala, queda para siempre (G.sumarFamoso) y la tienda lo anuncia (alFamoso).
+  // Si ya hay otro famoso paseando, espera un poco.
+  _llega(id, now = this.eventos.last) {
+    const p = this.p; if (!p || G.tieneFamoso(p, id)) return false;
+    if (now > this.eventos.last + 1) { this._espera ||= { id, t: now }; return false; } // que llegue un ratito después (reloj del juego)
+    if (!this._pasea(id, now, { ms: 7000 })) { this._espera ||= { id, t: now + 2000 }; return false; }
+    G.sumarFamoso(p, id); if (id === 'kong') this._kongN = p.kongN || 0;
+    this.cue('famoso', -1); this._festejo(10, now);
+    this._ritmos(p);
+    this.alFamoso?.(FAMOSO[id]);
+    return true;
+  }
+  // Un clic en la sala sin herramienta (main.js): King Kong (si está para atraparlo) o una de las cosas curiosas
+  // (Jorge el Curioso). x, y: coordenadas lógicas (640 × 360). Devuelve true si tocó algo.
+  tocar(x, y, now = this.eventos.last) {
+    const p = this.p; if (!this.activo || !p) return false;
+    const k = this._kong;
+    if (k && !k.done) {
+      const q = walkerPos(k.w, now), alto = 22 * 1.9 * q.k;
+      if (Math.abs(x - q.x) < 9 * 1.9 * q.k && y < q.y + 2 && y > q.y - alto) {
+        this._kong = null; this.eventos._bubble(k, { walker: k.w }, '¡UUAAH!', now, now + 1400);
+        G.sumarFamoso(p, 'kong'); this._kongN = p.kongN || 0; this.cue('famoso', -1); this._festejo(14, now); this.alFamoso?.(FAMOSO.kong);
+        return true;
+      }
+    }
+    for (const c of cosasCuriosas()) {
+      const q = proy(c.X, c.h, c.Z), r = Math.max(5, c.r * q.s);
+      if (Math.hypot(x - q.x, y - q.y) > r) continue;
+      this._curiosa(c, q, now);
+      return true;
+    }
+    return false;
+  }
+  _curiosa(c, q, now) {
+    const p = this.p, ya = !!p.curioso?.[c.id];
+    p.curioso ||= {}; p.curioso[c.id] = 1;
+    const d = document.createElement('div'); d.className = 'granja-curioso' + (ya ? ' ya' : '');
+    d.textContent = '?'; d.style.left = `calc(var(--k) * ${q.x.toFixed(1)}px)`; d.style.top = `calc(var(--k) * ${q.y.toFixed(1)}px)`;
+    this.stage.append(d); setTimeout(() => d.remove(), 900);
+    this.cue(ya ? 'curiosoYa' : 'curioso', -1);
+    if (!G.tieneFamoso(p, 'jorge') && CURIOSAS.every(id => p.curioso[id])) this._llega('jorge', now + 600);
+  }
+
+  // La pizarrita de la pared izquierda (2026-12-13, antes un cartel en el medio de la sala que tapaba): lo que está
+  // activo ahora (la fiesta, el frenesí, la inspiración), escrito con tiza, cada uno con su cuenta atrás y una raya que
+  // se borra. Se cuelga cuando empieza algo y se descuelga cuando no queda nada.
   _frenesi(now = performance.now()) {
-    const p = this.p, F = this.fiestaEn, items = [];
-    if (F) items.push({ k: 'fiesta', html: `<span class="t">¡FIESTA!</span>${botonAyuda('fiesta', 'la fiesta')}`, s: Math.max(0, (F.fin - now) / 1000) });
-    if (p && G.frenesiFalta(p) > 0) items.push({ k: 'frenesi', html: `<span class="t">¡FRENESÍ!</span> ritmo ×${G.CONF.dorada.efecto}${botonAyuda('frenesi', 'el frenesí')}`, s: G.frenesiFalta(p) });
-    if (p && G.inspiraFalta(p) > 0) items.push({ k: 'inspira', html: `<span class="t i">INSPIRADOS</span> ritmo ×${G.CONF.fiesta.inspira}${botonAyuda('fiesta', 'la fiesta')}`, s: G.inspiraFalta(p) });
+    const p = this.p, F = this.fiestaEn, items = [], C = G.CONF;
+    if (F) items.push({ k: 'fiesta', html: `<span class="t">¡FIESTA!</span>${botonAyuda('fiesta', 'la fiesta')}`, s: Math.max(0, (F.fin - now) / 1000), tot: C.fiesta.dura });
+    if (p && G.frenesiFalta(p) > 0) items.push({ k: 'frenesi', html: `<span class="t">FRENESÍ</span> <b>×${G.efectoFrenesi(p)}</b>${botonAyuda('frenesi', 'el frenesí')}`, s: G.frenesiFalta(p), tot: C.dorada.dura });
+    if (p && G.kongFalta(p) > 0) items.push({ k: 'kong', html: `<span class="t">KING KONG</span> <b>×${C.famosos.kong.efecto}</b>${botonAyuda('famosos', 'los famosos')}`, s: G.kongFalta(p), tot: C.famosos.kong.dura });
+    // el mono adivino anota cuándo viene la próxima banana dorada (si no hay una en la sala)
+    if (p && G.tieneFamoso(p, 'adivino') && !this.dor && this.proxDor) items.push({ k: 'adivino', html: `<span class="t">DORADA EN</span>${botonAyuda('famosos', 'los famosos')}`, s: Math.max(0, (this.proxDor - now) / 1000), tot: C.dorada.cadaMax });
+    if (p && G.inspiraFalta(p) > 0) items.push({ k: 'inspira', html: `<span class="t">INSPIRADOS</span> <b>×${C.fiesta.inspira}</b>${botonAyuda('fiesta', 'la fiesta')}`, s: G.inspiraFalta(p), tot: C.fiesta.inspiraS });
     let c = this.cartelF;
-    if (!items.length) { if (c && !c.hidden) { c.hidden = true; this.stage.classList.remove('frenesi'); c._k = ''; } return; }
-    if (!c) { c = this.cartelF = document.createElement('div'); c.className = 'granja-frenesi'; c.setAttribute('role', 'status'); this.stage.append(c); }
-    const k = items.map(x => x.k).join();
-    if (c._k !== k) { c._k = k; c.innerHTML = items.map(x => `<div data-k="${x.k}">${x.html} <span class="s"></span></div>`).join(''); }
-    if (c.hidden) c.hidden = false;
+    if (!items.length) { if (c && !c.classList.contains('fuera')) { c.classList.add('fuera'); this.stage.classList.remove('frenesi'); c._k = ''; } return; }
+    if (!c) { c = this.cartelF = document.createElement('div'); c.className = 'granja-pizarra fuera'; c.setAttribute('role', 'status'); c.innerHTML = '<i class="clavo"></i><div class="lineas"></div>'; this.stage.append(c); }
+    const k = items.map(x => x.k).join(), L = c.querySelector('.lineas');
+    if (c._k !== k) {
+      const viejas = new Set((c._k || '').split(','));
+      c._k = k; L.innerHTML = items.map(x => `<div data-k="${x.k}" class="${viejas.has(x.k) ? '' : 'nueva'}"><div class="r">${x.html} <span class="s"></span></div><i class="raya"></i></div>`).join('');
+    }
+    if (c.classList.contains('fuera')) { c.classList.remove('fuera'); c.classList.remove('cuelga'); void c.offsetWidth; c.classList.add('cuelga'); }
     this.stage.classList.toggle('frenesi', items.some(x => x.k === 'frenesi'));
-    for (const x of items) { const e = c.querySelector(`[data-k="${x.k}"] .s`), t = `${Math.ceil(x.s)} s`; if (e.textContent !== t) e.textContent = t; }
+    for (const x of items) {
+      const d = L.querySelector(`[data-k="${x.k}"]`), t = `${Math.ceil(x.s)} s`, e = d.querySelector('.s'), w = (Math.min(1, x.s / x.tot) * 100).toFixed(1) + '%';
+      if (e.textContent !== t) e.textContent = t;
+      if (d._w !== w) { d._w = w; d.querySelector('.raya').style.width = w; }
+    }
   }
 
   // ---------------- Ánimo (2026-12-12) ----------------
@@ -364,7 +473,7 @@ export class GranjaSala {
   celebrarHito(t, i, now = performance.now()) {
     const n = G.umbralHito(i - 1), d = document.createElement('div'); d.className = 'granja-hito'; d.setAttribute('role', 'status');
     d.innerHTML = `<div class="t">¡HITO!</div><div class="n">${fmtNum(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}</div>`
-      + `<div class="i">teclean ×${String(G.CONF.hitos.efecto).replace('.', ',')} · ya van ×${fmtNum(G.multHito(this.p, t))}</div>`;
+      + `<div class="i">teclean ×${String(G.efectoHito(this.p)).replace('.', ',')} · ya van ×${fmtNum(G.multHito(this.p, t))}</div>`;
     this.stage.append(d); setTimeout(() => d.remove(), 3200);
     this.cue('hito', null);
     const suyos = this.lug.map((L, id) => (L.estado === 'sentado' && L.esp === t ? id : -1)).filter(id => id >= 0 && !this.eventos.ocupado(id, now));
@@ -686,7 +795,7 @@ export class GranjaSala {
         if (!PAL.sets[len]?.has(w)) continue;
         const monto = M.valor(len) * F * k;
         // Álbum (2026-12-12): la primera vez que sale una palabra cobra ×albumX y queda pegada en el álbum
-        const nueva = this.p && G.anotarAlbum(this.p, w), pago = nueva ? monto * G.CONF.album.x : monto;
+        const nueva = this.p && G.anotarAlbum(this.p, w), pago = nueva ? monto * G.albumX(this.p) : monto;
         c.pagado += pago; this._verCobro(e.monkeyAt(i), pago, w, now, nueva); this._cargarFiesta(monto); // la barra, con el cobro de siempre (sin el extra del álbum)
         if (nueva && this.p.albumN % G.CONF.album.pagina === 0) this.paginaAlbum(now);
         this.screen?.mark(c.idx[c.idx.length - len], i, kindCobrada(len), now); // en la pantalla grande, del color de su largo

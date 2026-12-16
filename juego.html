@@ -27,8 +27,14 @@
   <div id="festejo" aria-live="polite"></div>
 </section>
 
+<nav id="pestanas" role="tablist" aria-label="Secciones de la granja">
+  <button type="button" role="tab" data-p="comprar">Comprar<i class="punto"></i></button>
+  <button type="button" role="tab" data-p="borrador">Borrador<i class="punto"></i></button>
+  <button type="button" role="tab" data-p="coleccion">Colección<i class="punto"></i></button>
+  <button type="button" role="tab" data-p="diario">Diario<i class="punto"></i></button>
+</nav>
 <main>
-  <section id="tienda" aria-label="Comprar">
+  <section id="tienda" aria-label="Comprar" data-pestana="comprar">
     <h2>Comprar</h2>
     <div id="compras"></div>
     <section id="reparto" aria-label="Reparto" hidden>
@@ -39,12 +45,12 @@
   </section>
 
   <section id="derecha">
-    <section id="ley" aria-label="La ley">
+    <section id="ley" aria-label="La ley" data-pestana="borrador">
       <h2>La ley</h2>
       <div id="leyTexto"></div>
     </section>
 
-    <section id="borrador" aria-label="Borrador">
+    <section id="borrador" aria-label="Borrador" data-pestana="borrador">
       <h2>Borrador <button type="button" class="ayuda" data-ayuda="borrador" aria-label="Qué es el borrador">?</button></h2>
       <div id="borrTexto"></div>
       <div class="barra"><div id="borrBarra"></div></div>
@@ -52,16 +58,20 @@
       <div id="mejorasTinta"></div>
     </section>
 
-    <section id="logros" aria-label="Logros">
+    <section id="logros" aria-label="Logros" data-pestana="coleccion">
       <h2>Logros <button type="button" class="ayuda" data-ayuda="logros" aria-label="Qué son los logros">?</button> <small id="logrosRes" class="tenue"></small></h2>
       <div id="logrosGrid"></div>
     </section>
-    <section id="album" aria-label="Álbum de palabras">
+    <section id="famosos" aria-label="Famosos" data-pestana="coleccion">
+      <h2>Famosos <button type="button" class="ayuda" data-ayuda="famosos" aria-label="Qué son los famosos">?</button> <small id="famososRes" class="tenue"></small></h2>
+      <div id="famososGrid"></div>
+    </section>
+    <section id="album" aria-label="Álbum de palabras" data-pestana="coleccion">
       <h2>Álbum <button type="button" class="ayuda" data-ayuda="album" aria-label="Qué es el álbum">?</button> <small id="albumRes" class="tenue"></small></h2>
       <div id="albumLargos"></div>
       <div id="albumUlt" class="tenue"></div>
     </section>
-    <section id="diario" aria-label="Diario">
+    <section id="diario" aria-label="Diario" data-pestana="diario">
       <h2>Diario</h2>
       <ol id="eventos"></ol>
     </section>

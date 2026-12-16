@@ -11,6 +11,7 @@ import { coma, fmtNum, fmtCorto, fmtLg, fmtT, fmtEsperaLg, fmtDur } from './form
 import { botonAyuda, mostrarAyuda } from './ayudas.js';
 import { efectoCompra, efectoTinta } from './compra.js';
 import { LOGROS, revisarLogros, cuantosLogros } from './logros.js';
+import { FAMOSOS, cuantosFamosos } from './famosos.js';
 import { medir } from '../medir.js';
 
 export const CLAVE = CLAVE_BASE;
@@ -28,8 +29,14 @@ export const HTML = `
   <div id="comienzo"></div>
   <div id="festejo" aria-live="polite"></div>
 </section>
+<nav id="pestanas" role="tablist" aria-label="Secciones de la granja">
+  <button type="button" role="tab" data-p="comprar">Comprar<i class="punto"></i></button>
+  <button type="button" role="tab" data-p="borrador">Borrador<i class="punto"></i></button>
+  <button type="button" role="tab" data-p="coleccion">Colección<i class="punto"></i></button>
+  <button type="button" role="tab" data-p="diario">Diario<i class="punto"></i></button>
+</nav>
 <main>
-  <section id="tienda" aria-label="Comprar">
+  <section id="tienda" aria-label="Comprar" data-pestana="comprar">
     <h2>Comprar</h2>
     <div id="compras"></div>
     <section id="reparto" aria-label="Reparto" hidden>
@@ -39,24 +46,28 @@ export const HTML = `
     </section>
   </section>
   <section id="derecha">
-    <section id="ley" aria-label="La ley"><h2>La ley</h2><div id="leyTexto"></div></section>
-    <section id="borrador" aria-label="Borrador">
+    <section id="ley" aria-label="La ley" data-pestana="borrador"><h2>La ley</h2><div id="leyTexto"></div></section>
+    <section id="borrador" aria-label="Borrador" data-pestana="borrador">
       <h2>Borrador <button type="button" class="ayuda" data-ayuda="borrador" aria-label="Qué es el borrador">?</button></h2>
       <div id="borrTexto"></div>
       <div class="barra"><div id="borrBarra"></div></div>
       <button id="tirar" type="button">Tirar el borrador</button>
       <div id="mejorasTinta"></div>
     </section>
-    <section id="logros" aria-label="Logros">
+    <section id="logros" aria-label="Logros" data-pestana="coleccion">
       <h2>Logros <button type="button" class="ayuda" data-ayuda="logros" aria-label="Qué son los logros">?</button> <small id="logrosRes" class="tenue"></small></h2>
       <div id="logrosGrid"></div>
     </section>
-    <section id="album" aria-label="Álbum de palabras">
+    <section id="famosos" aria-label="Famosos" data-pestana="coleccion">
+      <h2>Famosos <button type="button" class="ayuda" data-ayuda="famosos" aria-label="Qué son los famosos">?</button> <small id="famososRes" class="tenue"></small></h2>
+      <div id="famososGrid"></div>
+    </section>
+    <section id="album" aria-label="Álbum de palabras" data-pestana="coleccion">
       <h2>Álbum <button type="button" class="ayuda" data-ayuda="album" aria-label="Qué es el álbum">?</button> <small id="albumRes" class="tenue"></small></h2>
       <div id="albumLargos"></div>
       <div id="albumUlt" class="tenue"></div>
     </section>
-    <section id="diario" aria-label="Diario"><h2>Diario</h2><ol id="eventos"></ol></section>
+    <section id="diario" aria-label="Diario" data-pestana="diario"><h2>Diario</h2><ol id="eventos"></ol></section>
   </section>
 </main>
 <footer>
@@ -79,6 +90,26 @@ export function montarTienda(root, ganchos = {}) {
   if (!root.querySelector('#compras')) root.innerHTML = HTML; // juego.html ya lo trae escrito; la sala no
   const ids = new Map();
   const $ = id => { let e = ids.get(id); if (!e) { e = root.querySelector('#' + id); ids.set(id, e); } return e; };
+
+  // ---------------- Pestañas (2026-12-16, pedido del usuario: la granja quedaba muy larga) ----------------
+  // Comprar / Borrador (y la ley) / Colección (logros, famosos, álbum) / Diario. La que estaba abierta se recuerda.
+  // Un puntito en la pestaña avisa que adentro pasó algo (logro, famoso, se puede tirar el borrador).
+  const CLAVE_PEST = CLAVE + '.pestana';
+  let pestanaAct = null;
+  function pestana(id) {
+    if (!root.querySelector(`#pestanas [data-p="${id}"]`)) id = 'comprar';
+    pestanaAct = id;
+    for (const s of root.querySelectorAll('[data-pestana]')) s.hidden = s.dataset.pestana !== id;
+    for (const b of root.querySelectorAll('#pestanas [data-p]')) {
+      const si = b.dataset.p === id; b.setAttribute('aria-selected', si); b.classList.toggle('activa', si); if (si) b.classList.remove('nuevo');
+    }
+    try { localStorage.setItem(CLAVE_PEST, id); } catch {}
+  }
+  const avisarPestana = id => { if (id !== pestanaAct) root.querySelector(`#pestanas [data-p="${id}"]`)?.classList.add('nuevo'); };
+  root.querySelector('#pestanas')?.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) pestana(b.dataset.p); });
+  { let g = null; try { g = localStorage.getItem(CLAVE_PEST); } catch {} pestana(g || 'comprar'); }
+  // las pestañas quedan pegadas abajo de la cabecera (que también queda fija al bajar)
+  { const cab = root.querySelector('#cabecera'); if (cab && globalThis.ResizeObserver) new ResizeObserver(() => root.style.setProperty('--alto-cab', cab.offsetHeight + 'px')).observe(cab); }
 
   // ---------------- Estado y guardado ----------------
   let p, diario = [], gags = {};
@@ -255,7 +286,7 @@ export function montarTienda(root, ganchos = {}) {
       if (op.tipo && G.CONF.hitos.efecto !== 1 && G.CONF.hitos.especies.includes(op.tipo)) {
         const n = G.cuantosEsp(p, op.tipo), i = G.hitosDe(p, op.tipo), sig = G.umbralHito(i), ant = i ? G.umbralHito(i - 1) : 0;
         const pct = Math.max(0, Math.min(100, (n - ant) / (sig - ant) * 100)).toFixed(1), ya = G.multHito(p, op.tipo);
-        const hh = `<i style="width:${pct}%"></i><span>Hito ${fmtCorto(Math.floor(n))}/${fmtCorto(sig)} → ritmo ×${coma(String(G.CONF.hitos.efecto))}${ya > 1 ? ` · ya ×${fmtCorto(ya)}` : ''}</span>`;
+        const hh = `<i style="width:${pct}%"></i><span>Hito ${fmtCorto(Math.floor(n))}/${fmtCorto(sig)} → ritmo ×${coma(String(G.efectoHito(p)))}${ya > 1 ? ` · ya ×${fmtCorto(ya)}` : ''}</span>`;
         if (hi._h !== hh) { hi.innerHTML = hh; hi._h = hh; }
       } else if (hi._h) { hi.innerHTML = ''; hi._h = ''; }
       const ef = b.querySelector('.efecto'), h = vistaPrevia(op);
@@ -330,7 +361,7 @@ export function montarTienda(root, ganchos = {}) {
       (p.releidas ? ` (ahora ${p.releidas} letras: ×${coma(Math.pow(G.CONF.releer, p.releidas).toFixed(2))})` : '') + '.</div>';
     if ($('borrTexto').dataset.html !== txt) { $('borrTexto').innerHTML = txt; $('borrTexto').dataset.html = txt; }
     $('borrBarra').style.width = `${Math.min(100, 100 * lg / req)}%`;
-    $('tirar').disabled = !G.puedeTirar(p);
+    { const ok = G.puedeTirar(p); $('tirar').disabled = !ok; if (ok && !$('tirar')._ok) avisarPestana('borrador'); $('tirar')._ok = ok; }
     const mt = $('mejorasTinta');
     const html = Object.entries(G.MEJORAS_TINTA).map(([k, m]) =>
       `<button type="button" class="compra" data-mejora="${k}" ${p.tinta < 1 ? 'disabled' : ''}><span class="nom">${m.nombre} · nivel ${p[k]}</span><span class="precio">1 tinta</span><span class="desc">${m.desc()}</span></button>`).join('');
@@ -370,7 +401,7 @@ export function montarTienda(root, ganchos = {}) {
   $('borrarPartida').addEventListener('click', () => {
     if (!confirm('Borrar la partida guardada y empezar de cero. Esto no se puede deshacer. ¿Seguro?')) return;
     localStorage.removeItem(CLAVE); medir('partida_borrada');
-    if (ganchos.alBorrar) { arrancar(true); ganchos.alBorrar(); } else location.replace(location.pathname);
+    if (ganchos.alBorrar) { arrancar(true); dibujarLogros(); dibujarAlbum(); pestana('comprar'); ganchos.alBorrar(); } else location.replace(location.pathname);
   });
 
   // ---------------- Dibujo ----------------
@@ -410,6 +441,9 @@ export function montarTienda(root, ganchos = {}) {
     if (!guardado) {
       p = G.primeraPartida(); diario = []; gags = {}; medir('partida_iniciada');
       anotar(`Una sala vacía, una máquina de escribir y ${fmtCorto(p.plata)} maravedís. Comprá el primer chimpancé: la meta es el Quijote entero. Empezamos por la primera línea.`);
+      // la bienvenida: siempre que se empieza de cero a mano; la primera vez, si nunca se vio (después de que la
+      // pantalla se reinicia y los monos se van: ~1,6 s)
+      if (deCero || (!qs.has('nueva') && !yaVisto(globalThis.localStorage, 'bienvenida'))) setTimeout(() => mostrarCartel('bienvenida', { forzar: true }), deCero ? 1600 : 900);
     } else ponerseAlDia(guardado);
     dibujarDiario(); dibujar();
   }
@@ -422,6 +456,7 @@ export function montarTienda(root, ganchos = {}) {
   function logro(l) {
     anotar(`🏅 Logro: «${l.nombre}». Maravedís ×${G.CONF.logro} (van ×${coma(Math.pow(G.CONF.logro, cuantosLogros(p)).toFixed(2))}).`, 'gag');
     dibujarLogros(l.id);
+    avisarPestana('coleccion');
     if (ganchos.alLogro) ganchos.alLogro(l, cuantosLogros(p)); else avisoLogro(document.body, l);
     guardar();
   }
@@ -445,6 +480,20 @@ export function montarTienda(root, ganchos = {}) {
       return `<span class="medalla${ok ? ' ok' : ''}${l.id === nuevo ? ' nueva' : ''}" style="--med:url(${medallaURL(ok)})" title="${ok ? l.nombre + ': ' : '???: '}${l.desc}"></span>`; }).join('');
   }
 
+  // Los famosos (2026-12-16): una ficha por cada uno; sin conseguir, la silueta «???» con su pista. El retrato es el
+  // mismo títere de la sala (retrato.js), en su pose.
+  function dibujarFamosos() {
+    const g = $('famososGrid'); if (!g) return;
+    const n = cuantosFamosos(p), k = FAMOSOS.map(f => +G.tieneFamoso(p, f.id)).join('');
+    $('famososRes').textContent = `${n} de ${FAMOSOS.length}`;
+    if (g._k !== k) { if (g._k != null) avisarPestana('coleccion'); g._k = k;
+      g.innerHTML = FAMOSOS.map(f => { const ok = G.tieneFamoso(p, f.id);
+        return `<div class="famoso${ok ? ' ok' : ''}"><canvas data-f="${f.id}"></canvas><div><b>${ok ? f.nombre : '???'}</b><span>${ok ? f.poder() : f.pista}</span></div></div>`; }).join(''); }
+    // el retrato se arma cuando la ficha se ve (con el panel cerrado el canvas mide 0)
+    const faltan = [...g.querySelectorAll('canvas:not(.listo)')].filter(cv => cv.clientWidth > 0);
+    if (faltan.length) { for (const cv of faltan) cv.classList.add('listo'); import('./retrato.js').then(r => { for (const cv of faltan) r.retrato(cv, { esp: cv.dataset.f, anim: 'parado' }).then(ok => ok || cv.classList.remove('listo')); }); }
+  }
+
   let ult = performance.now();
   setInterval(() => {
     const ahora = performance.now(), dt = (ahora - ult) / 1000 * VEL; ult = ahora;
@@ -454,7 +503,7 @@ export function montarTienda(root, ganchos = {}) {
     if (c && (c.pagado || c.esperado)) { const d = c.pagado - c.esperado; p.plata = Math.max(0, p.plata + d); p.ganado = Math.max(0, p.ganado + d); }
     if (nuevas > 0) festejar(nuevas);
     gagsDePlata();
-    if (ahora - (tLogros || 0) > 1000) { tLogros = ahora; for (const l of revisarLogros(p)) logro(l); dibujarAlbum(); }
+    if (ahora - (tLogros || 0) > 1000) { tLogros = ahora; for (const l of revisarLogros(p)) logro(l); dibujarAlbum(); dibujarFamosos(); }
     dibujar();
     ganchos.alTic?.(nuevas);
   }, 100);
@@ -466,7 +515,7 @@ export function montarTienda(root, ganchos = {}) {
 
   // Para la sala, los tests y la consola. cargarPartida: pone una partida (estado de prueba) y la guarda.
   return {
-    get p() { return p; }, G, guardar, dibujar, anotar,
+    get p() { return p; }, G, guardar, dibujar, anotar, pestana,
     cargarPartida(q) { p = G.prepararPartida(q); dibujar(); guardar(); },
   };
 }
@@ -494,10 +543,20 @@ export function medallaURL(ok) {
   else { R(7, 10, 2, 1, o4); R(9, 11, 1, 1, o4); R(8, 12, 1, 1, o4); R(8, 13, 1, 1, o4); R(8, 15, 1, 1, o4); }                     // «?»
   return (MED[ok] = cv.toDataURL());
 }
+// Los avisos salen de a uno (2026-12-16, pedido del usuario: nada encima de otra cosa): si llegan varios juntos esperan
+// en fila, cada uno a la vista 3 s; con muchos en fila van más rápido (hasta 1,4 s cada uno).
+const COLAS = new WeakMap();
 export function avisoLogro(donde, l) {
+  const c = COLAS.get(donde) || { fila: [], activo: false }; COLAS.set(donde, c);
+  c.fila.push(l); if (!c.activo) siguienteLogro(donde, c);
+}
+function siguienteLogro(donde, c) {
+  const l = c.fila.shift(); if (!l) { c.activo = false; return; }
+  c.activo = true;
+  const ms = Math.max(1400, 3000 - c.fila.length * 400);
   const d = document.createElement('div'); d.className = 'aviso-logro'; d.setAttribute('role', 'status');
-  const antes = donde.querySelectorAll('.aviso-logro').length; // si salen varios juntos, se apilan y entran de a uno
-  if (antes) { d.style.marginTop = `calc(${antes} * 5.2em)`; d.style.animationDelay = `${antes * 0.35}s, ${3.7 + antes * 0.35}s`; d.style.transform = 'translateX(120%)'; d.style.animationFillMode = 'forwards'; }
-  d.innerHTML = `<span class="medalla ok" style="--med:url(${medallaURL(true)})"></span><span><small>¡Logro!</small><b>${l.nombre}</b><em>${l.desc}</em></span>`;
-  donde.append(d); setTimeout(() => d.remove(), 4200 + 400 * (donde.querySelectorAll('.aviso-logro').length - 1));
+  d.style.animationDuration = `.45s, .4s`; d.style.animationDelay = `0s, ${(ms - 400) / 1000}s`;
+  if (l.famoso) d.classList.add('famoso');
+  d.innerHTML = `<span class="medalla ok" style="--med:url(${medallaURL(true)})"></span><span><small>${l.famoso ? '¡Llegó un famoso!' : '¡Logro!'}</small><b>${l.nombre}</b><em>${l.desc}</em></span>`;
+  donde.append(d); setTimeout(() => { d.remove(); siguienteLogro(donde, c); }, ms + 50);
 }

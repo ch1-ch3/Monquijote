@@ -516,3 +516,22 @@ alcanzó). Si no alcanza: se paga lo que hay, el resto se pierde y renuncia el q
 mientras la granja pierda plata (reemplaza la renuncia cada 10 s con plata en 0).
 Medido: el jugador automático guarda lo del próximo jornal; la compra 10 pasa de 5,8 a 7,2 min y a las 24 h la granja
 está igual de cerca de la línea (log10 λ −10,9 con jornal de 1 s o de 300 s).
+
+## Los famosos (2026-12-16, pedido del usuario)
+
+Easter eggs con poder: cinco monos famosos (con sus nombres reales, decisión del usuario), difíciles de conseguir y
+para siempre (sobreviven al borrador; `p.famosos`). Los poderes tocan solo ritmo o maravedís (regla 1) y entran en
+`G.mult` / `G.multHito`, así que la ley los ve. Números en `CONF.famosos` (js/incremental/granja.js); textos y pistas
+en js/incremental/famosos.js; cuándo llegan, en js/granja_sala.js (`_famosos`, `tocar`).
+
+| Famoso | Cómo llega | Poder | Valor medido |
+|---|---|---|---|
+| Mono adivino de Maese Pedro | mejor comienzo ≥ 5 letras («EN UN») | en la pizarrita: segundos hasta la próxima banana dorada | 0 (información) |
+| King Kong | sala llena + fiesta + frenesí a la vez: entra, se golpea el pecho 9 s y hay que tocarlo (una vez por fiesta) | cada 5 min, ×2 a toda la granja por 15 s | ×1,05 de ritmo promedio, sin hacer nada |
+| César | ≥ 10 monos de cada una de las 6 especies | cada hito ×1,15 en vez de ×1,1 | ×1,25 con 5 hitos, ×2,4 con 20, ×3,8 con 30 |
+| Mono | banana dorada en < 1 s, 3 veces seguidas | frenesí ×4 en vez de ×3 | ×1,10 de ritmo promedio (frenesí 12 % del tiempo) |
+| Jorge el Curioso | tocar las 8 cosas de la sala (reloj, cuadro, 2 matafuegos, 2 fotocopiadoras, 2 tachos) | palabra nueva del álbum ×3 en vez de ×2 | +50 % en lo que paga el álbum |
+
+Los que ya están pasean por la sala cada 4 a 8 minutos (uno por vez; el mismo paseo que los reclutadores), y King Kong
+entra cada vez que se golpea el pecho. En la tienda, una ficha por famoso: silueta «???» con la pista hasta tenerlo.
+Riesgo anotado: César crece con los hitos (compuesto) y es el más fuerte de lejos al final de la partida.

@@ -158,6 +158,8 @@ function jugarActivo(p, dt) {
 function correr(semilla) {
   let s = semilla >>> 0; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) + 0.5) / 4294967296;
   const p = G.nuevaPartida(); p.acciones = []; p.horas = [];
+  // FAMOSOS=kong,cesar,… (2026-12-16): la partida arranca con esos famosos (para medir sus poderes)
+  for (const f of (E.FAMOSOS || '').split(',').filter(Boolean)) G.sumarFamoso(p, f);
   const fin = dias * 86400;
   let dt = 1, proxLog = 0, proxHora = 3600; const log = [];
   while (p.t < fin && !p.linea) {

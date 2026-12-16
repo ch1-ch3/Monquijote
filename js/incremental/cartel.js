@@ -1,10 +1,20 @@
 // Carteles de primera vez (D66, D67): cada mecánica nueva abre un pergamino sellado la primera vez que aparece.
-// Arriba una línea de época («Por cuanto…»); abajo, en criollo, qué es, para qué sirve y qué hacer. Un mono
+// Arriba un subtítulo corto y gracioso en castellano de hoy (nada de líneas «de época»: pedido del usuario, 2026-12-16); abajo, qué es, para qué sirve y qué hacer. Un mono
 // escribano (el títere de la sala, js/incremental/retrato.js) pone el sello y grita «¡uh-uh!». Los monos no dicen palabras.
 // Lo visto se guarda en localStorage con la clave base del juego + '.carteles', para que salga una sola vez.
 // La parte sin DOM (vistos, yaVisto, marcarVisto) la usan los tests con un almacén falso.
 
+import { LINEA } from './modelo.js';
+import { N } from '../engine.js';
+
 export const CLAVE_BASE = 'monkijote.incremental.v1';
+// La chance de verdad (la bienvenida no miente, como la ley): una tecla al azar de N por letra, LINEA de un saque.
+const puntitos = x => x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export const CHANCE = (() => {
+  const lg = LINEA.length * Math.log10(N), lgA = lg - Math.log10(365.25 * 86400), veces = Math.pow(10, lgA - Math.log10(1.38e10)); // a 1 tecla por segundo; el universo: 13.800 millones de años
+  const nombres = [[1e24, 'cuatrillones'], [1e18, 'trillones'], [1e12, 'billones'], [1e6, 'millones']], [d, nom] = nombres.find(([d]) => veces >= d) || [1, ''];
+  return { uno: puntitos(BigInt(N) ** BigInt(LINEA.length)), anios: `10<sup>${Math.round(lgA)}</sup> años`, universos: `${Math.round(veces / d)} ${nom} de veces` };
+})();
 const claveDe = base => `${base}.carteles`;
 
 export function vistos(almacen, base = CLAVE_BASE) {
@@ -19,9 +29,29 @@ export function marcarVisto(almacen, id, base = CLAVE_BASE) {
 // Los textos de cada cartel. Para una mecánica nueva: agregar una entrada y llamar a mostrarCartel('id').
 // Mismo formato que los panfletos de ayuda (ayudas.js): una frase corta y 2 a 4 puntos; epoca, la línea de bando.
 export const CARTELES = {
+  // La bienvenida (2026-12-16, pedido del usuario: un reto glorioso, con un chimpancé, un chiste sobre la
+  // probabilidad y uno sobre el propio juego; los subtítulos en castellano de hoy, no de época). Sale al empezar una partida de cero. Cuatro páginas cortas.
+  bienvenida: {
+    clase: 'gloriosa', boton: '¡Acepto el desafío!', globo: '¡UH UH! ¡AH AH!',
+    mono: { esp: 'chimpance', anim: 'gritar#0', variar: true },
+    paginas: () => [
+      { titulo: '¡Bienvenido a Monquijote!', epoca: 'El juego donde unos monos escriben el Quijote. O lo intentan.',
+        corto: 'Un teorema dice que un mono tecleando al azar, con tiempo infinito, escribe el Quijote.',
+        puntos: ['Vos no tenés tiempo infinito.', 'Tenés una granja, unos maravedís y nada que perder.', `Primera prueba: que escriban <b>${LINEA}</b>.`] },
+      { titulo: 'Las cuentas', epoca: 'Spoiler: no dan.',
+        corto: 'Que un mono la escriba de un saque tiene esta chance:', numero: `1 en ${CHANCE.uno}`,
+        puntos: [`Tecleando sin parar: ${CHANCE.anios}, ${CHANCE.universos} la edad del universo.`, 'Que este juego saliera sin errores era igual de probable. Lo programó un mono.'] },
+      { titulo: 'Cómo se le gana al azar', epoca: 'Con trampa no. Con más monos.',
+        corto: 'Más monos, más rápido, más suerte. Así de científico.',
+        puntos: ['<b>Comprá monos</b>: cada uno es un intento más por segundo.', '<b>Bananas</b>: teclean más rápido. No preguntes cómo.', '<b>La ley</b> te dice cuánto falta. Nunca miente (los monos sí).'] },
+      { titulo: '¿Aceptás el desafío?', epoca: 'Lo último, antes de soltar a los monos.',
+        corto: 'En la sala pasan cosas. Lo que tiene <b>?</b> se explica solo.',
+        puntos: ['La <b>banana dorada</b>: tocala rápido y todos teclean más.', 'La <b>fiesta</b>: cuando se llena la barra, armala.', 'Hay <b>monos famosos</b> escondidos. No te decimos cuáles.'] },
+    ],
+  },
   reparto: {
     titulo: 'El Reparto',
-    epoca: 'Por cuanto los capataces traen monos sin mirar cuáles, mando que de aquí en adelante se haga el Reparto.',
+    epoca: 'Los capataces traían cualquier mono. Se terminó: ahora elegís vos.',
     corto: 'Los capataces traen contratos, y vos decidís para qué especie.',
     puntos: [
       'Mové las barras del Reparto, en la tienda.',
@@ -30,7 +60,7 @@ export const CARTELES = {
     ],
   },
 };
-const cuerpoCartel = c => `<p class="corto">${c.corto}</p><ul class="puntos">${c.puntos.map(x => `<li>${x}</li>`).join('')}</ul>`;
+const cuerpoCartel = c => `<p class="corto">${c.corto}</p>${c.numero ? `<p class="numero">${c.numero}</p>` : ''}<ul class="puntos">${c.puntos.map(x => `<li>${x}</li>`).join('')}</ul>`;
 
 // El sello: tinta vieja sobre el papel (no un botón). Doble anillo, leyenda alrededor y la M; el filtro le come tinta
 // en partes y le tiembla el borde, como un sello de madera gastado. Cada sello sale un poco distinto (semilla al azar).
@@ -63,23 +93,22 @@ function sello() {
 // Siempre del mismo tamaño: el texto arriba (con barra si no entra) y el pie abajo, con el mono, su globo, el sello y
 // el botón siempre en el mismo lugar. html: el cuerpo ya armado. Devuelve el fondo, o null si ya hay uno abierto.
 // mono: qué mono se ve abajo (ver retrato.js; sin mono, el escribano). globo: lo que grita (null: nada).
-export function abrirPergamino({ titulo, epoca = '', html, globo = '¡uh-uh!', boton = 'Acatar', clase = '', demora = 1400, alCerrar, mono }) {
+// paginas (2026-12-16, la bienvenida): [{ titulo, epoca, html }], de a una; el botón dice botonSig hasta la última (que
+// dice boton) y el sello cae recién al llegar a la última (firmás). Con ◄ se vuelve.
+const cabeza = (titulo, epoca, i) => `<h2${i ? '' : ' id="cartel-titulo"'}>${titulo}</h2>${epoca ? `<p class="epoca">${epoca}</p>` : ''}<hr>`;
+export function abrirPergamino({ titulo, epoca = '', html, globo = '¡uh-uh!', boton = 'Acatar', clase = '', demora = 1400, alCerrar, mono, paginas = null, botonSig = 'Siguiente ►' }) {
   if (document.querySelector('.cartel-fondo')) return null;
   const fondo = document.createElement('div');
   fondo.className = `cartel-fondo ${clase}`.trim();
   fondo.innerHTML = `
     <div class="pergamino" role="dialog" aria-modal="true" aria-labelledby="cartel-titulo">
       <div class="rollo arriba"></div>
-      <div class="texto">
-        <h2 id="cartel-titulo">${titulo}</h2>
-        ${epoca ? `<p class="epoca">${epoca}</p>` : ''}
-        <hr>
-        ${html}
-      </div>
+      <div class="texto">${paginas ? paginas.map((pg, i) => `<div class="pagina"${i ? ' hidden' : ''}>${cabeza(pg.titulo, pg.epoca, i)}${pg.html}</div>`).join('') : cabeza(titulo, epoca, 0) + html}</div>
       <div class="pie">
         <div class="escribano" aria-hidden="true"><canvas></canvas>${globo ? `<span class="globo">${globo}</span>` : ''}</div>
         ${sello()}
-        <button type="button" class="entendido">${boton}</button>
+        <button type="button" class="entendido">${paginas ? botonSig : boton}</button>
+        ${paginas ? `<div class="hojas"><button type="button" class="ant" aria-label="Página anterior" hidden>◄</button><span class="n"></span></div>` : ''}
       </div>
       <div class="rollo abajo"></div>
     </div>`;
@@ -87,11 +116,29 @@ export function abrirPergamino({ titulo, epoca = '', html, globo = '¡uh-uh!', b
   const btn = fondo.querySelector('.entendido');
   // el mono teclea, pone el sello y grita (todo con CSS: ver css/juego.css, «Cartel pergamino»)
   requestAnimationFrame(() => fondo.classList.add('abierto'));
-  setTimeout(() => fondo.classList.add('sellado'), demora);
+  if (!paginas) setTimeout(() => fondo.classList.add('sellado'), demora);
   import('./retrato.js').then(r => r.retrato(fondo.querySelector('.escribano canvas'), mono ?? r.ESCRIBANO, fondo)).catch(() => {});
   const cerrar = () => { fondo.remove(); removeEventListener('keydown', tecla); alCerrar?.(); };
-  const tecla = e => { if (e.key === 'Escape' || e.key === 'Enter') cerrar(); };
-  btn.addEventListener('click', cerrar);
+  // con páginas: el botón pasa de hoja y, en la última, cierra; el sello cae al llegar a la última
+  let hoja = 0;
+  const ir = i => {
+    const hs = fondo.querySelectorAll('.pagina'); hoja = Math.max(0, Math.min(hs.length - 1, i));
+    hs.forEach((h, j) => { h.hidden = j !== hoja; if (j === hoja) { h.classList.remove('entra'); void h.offsetWidth; h.classList.add('entra'); } });
+    const ult = hoja === hs.length - 1;
+    btn.textContent = ult ? boton : botonSig; btn.classList.toggle('final', ult);
+    fondo.querySelector('.hojas .ant').hidden = hoja === 0;
+    fondo.querySelector('.hojas .n').textContent = `${hoja + 1} / ${hs.length}`;
+    fondo.querySelector('.texto').scrollTop = 0;
+    if (ult && !fondo.classList.contains('sellado')) setTimeout(() => fondo.classList.add('sellado'), 350);
+  };
+  const avanzar = () => (paginas && hoja < paginas.length - 1 ? ir(hoja + 1) : cerrar());
+  const tecla = e => {
+    if (e.key === 'Escape') cerrar();
+    else if (e.key === 'Enter' || (paginas && e.key === 'ArrowRight')) { e.preventDefault(); avanzar(); }
+    else if (paginas && e.key === 'ArrowLeft') ir(hoja - 1);
+  };
+  btn.addEventListener('click', avanzar);
+  if (paginas) { fondo.querySelector('.hojas .ant').addEventListener('click', () => ir(hoja - 1)); ir(0); }
   fondo.addEventListener('click', e => { if (e.target === fondo) cerrar(); });
   addEventListener('keydown', tecla);
   btn.focus();
@@ -102,7 +149,9 @@ export function abrirPergamino({ titulo, epoca = '', html, globo = '¡uh-uh!', b
 export function mostrarCartel(id, { almacen = globalThis.localStorage, base = CLAVE_BASE, alCerrar, forzar = false } = {}) {
   const c = CARTELES[id];
   if (!c || (!forzar && yaVisto(almacen, id, base))) return false;
-  const f = abrirPergamino({ titulo: c.titulo, epoca: c.epoca, html: cuerpoCartel(c), alCerrar });
+  const pags = typeof c.paginas === 'function' ? c.paginas() : c.paginas;
+  const f = abrirPergamino({ titulo: c.titulo ?? pags?.[0].titulo, epoca: c.epoca, html: pags ? '' : cuerpoCartel(c), alCerrar, mono: c.mono, clase: c.clase || '',
+    paginas: pags ? pags.map(pg => ({ titulo: pg.titulo, epoca: pg.epoca, html: cuerpoCartel(pg) })) : null, ...(c.globo ? { globo: c.globo } : {}), ...(c.boton ? { boton: c.boton } : {}) });
   if (!f) return false;
   marcarVisto(almacen, id, base);
   return true;

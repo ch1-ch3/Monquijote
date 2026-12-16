@@ -36,6 +36,14 @@ export const CONF = {
   // monos vayan a abrirlos (el evento del casillero). precio·crece^n.
   gabinetes: { total: 12, precio: 500, crece: 3, piso: 0.02 },
   logro: 1.02,
+  // Los famosos (2026-12-16, pedido del usuario: easter eggs con poder, difíciles y para siempre: sobreviven al borrador).
+  // Cada uno se consigue en la sala (js/granja_sala.js) y queda en p.famosos = { id: t }. Sus poderes tocan solo ritmo o
+  // maravedís (regla 1), y la ley los ve porque entran en mult/multHito/multPlata:
+  // kong: cada cadaS s de juego se golpea el pecho y la granja teclea ×efecto durante dura s.
+  // cesar: cada hito de especie da ×hito (en vez de CONF.hitos.efecto). mono: el frenesí es ×frenesi.
+  // jorge: la palabra nueva del álbum paga ×album. adivino: no toca números (avisa cuándo viene la banana dorada).
+  famosos: { kong: { cadaS: 300, dura: 15, efecto: 2 }, cesar: { hito: 1.15, minimo: 10 }, mono: { frenesi: 4, rapidoMs: 1000, seguidas: 3 },
+    jorge: { album: 3 }, adivino: { comienzo: 5 } },
   // Álbum de palabras (2026-12-12): la primera vez que la sala cobra una palabra paga ×x; cada `pagina` palabras
   // nuevas, maravedís ×efecto para siempre.
   album: { x: 2, pagina: 50, efecto: 1.01 },      // (2026-12-12) maravedís ×1,02 por cada logro (js/incremental/logros.js), se multiplican
@@ -113,7 +121,15 @@ export function traePorSeg(p) {
   return o;
 }
 // Frenesí (banana dorada): ×efecto mientras p.t < p.frenesiHasta. Tocar otra durante el frenesí lo alarga.
-export const frenesi = p => (p.t < (p.frenesiHasta || 0) ? CONF.dorada.efecto : 1);
+export const tieneFamoso = (p, id) => !!p?.famosos?.[id];
+export const efectoFrenesi = p => (tieneFamoso(p, 'mono') ? CONF.famosos.mono.frenesi : CONF.dorada.efecto);
+export const efectoHito = p => (tieneFamoso(p, 'cesar') ? CONF.famosos.cesar.hito : CONF.hitos.efecto);
+export const albumX = p => (tieneFamoso(p, 'jorge') ? CONF.famosos.jorge.album : CONF.album.x);
+// King Kong: ×efecto mientras p.t < p.kongHasta (lo programa avanzar cada cadaS s, si está).
+export const kong = p => (p.t < (p.kongHasta || 0) ? CONF.famosos.kong.efecto : 1);
+export const kongFalta = p => Math.max(0, (p.kongHasta || 0) - p.t);
+export function sumarFamoso(p, id) { p.famosos ||= {}; if (p.famosos[id]) return false; p.famosos[id] = Math.round(p.t) || 1; if (id === 'kong') p.kongProx = p.t + CONF.famosos.kong.cadaS; return true; }
+export const frenesi = p => (p.t < (p.frenesiHasta || 0) ? efectoFrenesi(p) : 1);
 export const frenesiFalta = p => Math.max(0, (p.frenesiHasta || 0) - p.t);
 export function tomarDorada(p) { p.frenesiHasta = Math.max(p.frenesiHasta || 0, p.t) + CONF.dorada.dura; p.doradas = (p.doradas || 0) + 1; subirAnimo(p, CONF.animo.dorada); }
 // Inspirados (después de la fiesta): ×inspira mientras p.t < p.inspiraHasta.
@@ -144,7 +160,7 @@ export const pisoAnimo = p => Math.min(1, CONF.deco.reduce((a, d) => a + (tieneD
 export const animo = p => Math.min(1, Math.max(pisoAnimo(p), p.animo ?? 0));
 export const multAnimo = p => 1 + CONF.animo.efecto * animo(p);
 export function subirAnimo(p, x) { p.animo = Math.min(1, animo(p) + x); return p.animo; }
-export const mult = p => Math.pow(CONF.banana.efecto, p.bananas) * ritmoPerm(p) * frenesi(p) * inspira(p) * multAnimo(p);
+export const mult = p => Math.pow(CONF.banana.efecto, p.bananas) * ritmoPerm(p) * frenesi(p) * inspira(p) * multAnimo(p) * kong(p);
 export const paginasAlbum = p => Math.floor((p.albumN || 0) / CONF.album.pagina);
 export const multPlata = p => Math.pow(CONF.imprenta.efecto, p.imprenta) * Math.pow(CONF.logro, Object.keys(p.logros || {}).length) *
   Math.pow(CONF.album.efecto, paginasAlbum(p));
@@ -154,7 +170,7 @@ export function anotarAlbum(p, w) { p.album ||= {}; if (p.album[w]) return false
 export const umbralHito = i => [1, 2.5, 5][i % 3] * Math.pow(10, 1 + Math.floor(i / 3));
 export const cuantosEsp = (p, t) => Object.values(p.sec).reduce((a, s) => a + (s.monos[t] || 0), 0);
 export function hitosDe(p, t) { if (!CONF.hitos.especies.includes(t)) return 0; const n = cuantosEsp(p, t); let i = 0; while (n >= umbralHito(i)) i++; return i; }
-export const multHito = (p, t) => Math.pow(CONF.hitos.efecto, hitosDe(p, t));
+export const multHito = (p, t) => Math.pow(efectoHito(p), hitosDe(p, t));
 export const hojas = p => Object.values(p.sec).map(s => {
   const h = M.hoja(s, { bananas: mult(p) }), c = s.monos;
   if (CONF.hitos.efecto !== 1) {
@@ -274,7 +290,10 @@ export function gastarTinta(p, cual) {
 export function avanzar(p, dt, rnd) {
   // si el frenesí termina dentro del paso, se parte en dos (cada mitad con su ritmo de verdad)
   // (lo mismo con la inspiración: el corte que llegue primero)
-  const t0 = p.t, fh = Math.min(...[p.frenesiHasta || 0, p.inspiraHasta || 0].filter(x => x > t0), Infinity);
+  // (y con King Kong: su golpe de pecho empieza y termina en el medio de un paso)
+  const kp = tieneFamoso(p, 'kong') ? (p.kongProx ??= p.t + CONF.famosos.kong.cadaS) : 0;
+  if (kp && kp <= p.t) { p.kongHasta = p.t + CONF.famosos.kong.dura; p.kongProx = p.t + CONF.famosos.kong.cadaS; p.kongN = (p.kongN || 0) + 1; }
+  const t0 = p.t, fh = Math.min(...[p.frenesiHasta || 0, p.inspiraHasta || 0, p.kongHasta || 0, p.kongProx || 0].filter(x => x > t0), Infinity);
   if (fh < t0 + dt) { const a = avanzar(p, fh - t0, rnd); p.t = fh; return a + avanzar(p, t0 + dt - fh, rnd); }
   // con el ánimo bajando hacia el piso, de a 30 s (tau = 900 s: el ritmo cambia de a poco; así la cuenta sigue la curva)
   if (dt > 30 && p.animo != null && p.animo > pisoAnimo(p) + 1e-9) { let a = 0, r = dt; while (r > 1e-9) { const d = Math.min(30, r); a += avanzar(p, d, rnd); r -= d; } return a; }

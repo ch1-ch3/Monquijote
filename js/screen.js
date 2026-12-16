@@ -19,7 +19,9 @@ export const AMBAR = { texto: '#ffb347', tenue: '#a8702c', etiqueta: '#ffb347', 
 export const SCR = { x: 107, y: 9, w: 426, h: 83, cols: 0, rows: 0 }; // monitor colgado con pared alrededor (scene.js: MONITOR)
 export const STRIP = { x: 106, y: 94, w: 428, h: 10 };
 export const GOLPE_MS = 60;     // la letra recién tecleada se ve más brillante ~1–4 cuadros
-export const CURSOR_MS = 530;   // parpadeo del cursor (el del CMD)
+export const CURSOR_MS = 530;
+// Empezar de cero (2026-12-16): la tele se aplasta, la raya se cierra, queda negra y se prende (ms desde el inicio)
+export const TELE = { aplasta: 260, cierra: 480, negro: 700, fin: 1150 };   // parpadeo del cursor (el del CMD)
 
 // Grilla para D píxeles de dispositivo por píxel lógico y glifos a escala f.
 export function grid(D, f) {
@@ -43,6 +45,8 @@ export class Screen {
   constructor(engine) {
     this.engine = engine;
     this.shown = ''; this.marks = []; this.markVer = 0; this.frozen = false; this.frozenCount = 0; this.first = 0;
+    this.corte = 0;    // (2026-12-16) la pantalla muestra desde esta letra del flujo (reiniciar: queda vacía, el flujo sigue)
+    this.apaga = null; // { t0, dur, cortado }: la animación de apagar y prender (tele vieja) mientras dura
     this.visible = []; // F3: cuánto estuvo a la vista cada destacado (ms), del resaltado a salir por arriba
     this.status = '';  // texto de estado (velocidad y letras/s); lo pone main.js y se ve en la franja de hallazgos
     this.quijote = null; // F11: { autor, k, L, texto, fase } mientras un mono escribe el Quijote (lo pone scene.js)
@@ -77,14 +81,14 @@ export class Screen {
 
   // La fila del cursor (celda n, la próxima letra) siempre queda a la vista, como en una consola.
   _layout() {
-    const n = this.count, cur = Math.floor(n / this.g.cols);
+    const n = this.count, cur = Math.floor(Math.max(0, n - this.corte) / this.g.cols);
     this.first = Math.max(0, cur - this.g.rows + 1);
     return n;
   }
   // Índice absoluto de la letra en la celda (fila, col), o -1.
   indexAt(r, c) {
-    const i = (this.first + r) * this.g.cols + c;
-    return i >= 0 && i < this.count && this.engine.available(i) ? i : -1;
+    const i = this.corte + (this.first + r) * this.g.cols + c;
+    return i >= this.corte && i < this.count && this.engine.available(i) ? i : -1;
   }
   // Celda bajo un punto en píxeles lógicos de la escena.
   cellAtPixel(px, py) { const g = this.g; return this.cellAtCanvas(px * g.D - g.x0, py * g.D - g.y0); }
@@ -105,16 +109,17 @@ export class Screen {
   // orden (dos copias) y encima el cursor, el hover y el Quijote, como antes.
   update(hover, now = performance.now(), tint = null, tintVer = 0) {
     const src = this.espejo; // vista grande: marcas, pausa por hover y Quijote son los del monitor
-    if (src) { this.marks = src.marks; this.markVer = src.markVer; this.frozen = src.frozen; this.frozenCount = src.frozenCount; this.quijote = src.quijote; }
+    if (src) { this.marks = src.marks; this.markVer = src.markVer; this.frozen = src.frozen; this.frozenCount = src.frozenCount; this.quijote = src.quijote; this.apaga = src.apaga; if (this.corte !== src.corte) this._cortar(src.corte); }
+    const A = this._apagando(now);
     const g = this.g, f = g.f, cw = MW * f, ch = MH * f, eng = this.engine;
-    const n = this._layout(), base = this.first * g.cols;
+    const n = this._layout(), base = this.corte + this.first * g.cols;
     if (!src) for (const m of this.marks) if (!m.gone && m.a < base) { m.gone = true; this.visible.push(now - m.t0); if (this.visible.length > 500) this.visible.shift(); }
     // golpe: cuántas de las últimas letras siguen "recién tecleadas" (cambia el dibujo cuando se apagan)
     let golpe = 0;
-    if (!this.frozen) for (let i = n - 1; i >= 0 && n - i <= 64 && eng.available(i) && now - eng.tBuf[i % eng.cap] < GOLPE_MS; i--) golpe++;
+    if (!this.frozen) for (let i = n - 1; i >= this.corte && n - i <= 64 && eng.available(i) && now - eng.tBuf[i % eng.cap] < GOLPE_MS; i--) golpe++;
     const blink = this.frozen ? 1 : Math.floor(now / CURSOR_MS) & 1 ? 0 : 1;
     const q = this.quijote, qKey = q ? q.k + q.fase : '';
-    const key = n + '|' + this.markVer + '|' + (hover ? hover.r + ',' + hover.c : '') + '|' + tintVer + '|' + golpe + '|' + blink + '|' + qKey;
+    const key = (A ? 'A' + Math.floor(A.t / 16) + '|' : '') + n + '|' + this.markVer + '|' + (hover ? hover.r + ',' + hover.c : '') + '|' + tintVer + '|' + golpe + '|' + blink + '|' + qKey;
     if (key === this.shown) return this.cv;
     this.shown = key;
     const N = g.rows * g.cols, oy = g.ty, ox = g.tx;
@@ -157,7 +162,7 @@ export class Screen {
     if (s0 > 0) c.drawImage(this.bv, 0, oy, g.w, s0 * ch, 0, oy + alto - s0 * ch, g.w, s0 * ch);
     // cursor de bloque en la celda de la próxima letra
     if (blink) {
-      const r = Math.floor(n / g.cols) - this.first, col = n % g.cols;
+      const v = Math.max(0, n - this.corte), r = Math.floor(v / g.cols) - this.first, col = v % g.cols;
       if (r >= 0 && r < g.rows) { c.fillStyle = PAL.led; c.fillRect(ox + col * cw, oy + r * ch, cw - f, ch - f); }
     }
     if (hover && hover.index >= 0) {
@@ -165,7 +170,49 @@ export class Screen {
       c.strokeRect(ox + hover.c * cw - f / 2, oy + hover.r * ch - f / 2, cw + f, ch + f);
     }
     if (q) this._quijote(c, q, blink);
+    if (A) this._tele(c, A.t);
     return this.cv;
+  }
+  // (2026-12-16, pedido del usuario) Empezar de cero: la pantalla se apaga como una tele vieja (el texto se aplasta en
+  // una raya brillante que se encoge a un punto), queda vacía y se vuelve a prender. El flujo de letras no se corta:
+  // la pantalla muestra desde la letra que viene (corte). dur ~1,1 s.
+  reiniciar(now = performance.now()) { this.apaga = { t0: now, dur: TELE.fin, cortado: false }; this.shown = ''; }
+  _cortar(n) {
+    this.corte = n; this.first = 0; this.firmas = null; this.marks = this.marks.filter(m => m.b >= n);
+    if (this.bc) this.bc.clearRect(0, 0, this.g.w, this.g.h);
+    this.shown = '';
+  }
+  _apagando(now) {
+    const A = this.apaga; if (!A) return null;
+    const t = now - A.t0;
+    // el corte, aunque se salteen cuadros (pestaña en segundo plano): nunca termina sin vaciar la pantalla
+    if (!this.espejo && !A.cortado && t >= TELE.cierra) { A.cortado = true; this._cortar(this.engine.count); }
+    if (t >= A.dur) { this.apaga = null; this.shown = ''; return null; }
+    return { t };
+  }
+  _tele(c, t) {
+    const g = this.g, w = g.w, h = g.h, cx = w / 2, cy = g.ty + (h - g.ty) / 2, f = g.f;
+    const e = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+    if (t < TELE.aplasta) { // el texto se aplasta hacia la raya del medio y se pone blanco
+      const u = e(t / TELE.aplasta), sy = Math.max(0.02, 1 - u);
+      if (!this.tv) { this.tv = document.createElement('canvas'); this.tc = this.tv.getContext('2d'); }
+      this.tv.width = w; this.tv.height = h; this.tc.drawImage(this.cv, 0, 0);
+      c.clearRect(0, 0, w, h); c.fillStyle = '#000'; c.fillRect(0, g.ty, w, h - g.ty);
+      c.drawImage(this.tv, 0, 0, w, h, 0, cy - (cy) * sy, w, h * sy);
+      c.fillStyle = `rgba(234,255,238,${(0.85 * u).toFixed(3)})`; c.fillRect(0, cy - Math.max(f, (h - g.ty) * sy / 2), w, Math.max(2 * f, (h - g.ty) * sy));
+    } else if (t < TELE.cierra) { // la raya se encoge a un punto
+      const u = e((t - TELE.aplasta) / (TELE.cierra - TELE.aplasta)), lw = Math.max(2 * f, w * (1 - u));
+      c.clearRect(0, 0, w, h); c.fillStyle = '#000'; c.fillRect(0, g.ty, w, h - g.ty);
+      c.fillStyle = '#eaffee'; c.fillRect(cx - lw / 2, cy - f, lw, 2 * f);
+      c.fillStyle = 'rgba(124,242,154,.35)'; c.fillRect(cx - lw / 2 - 2 * f, cy - 3 * f, lw + 4 * f, 6 * f);
+    } else if (t < TELE.negro) { // el punto se apaga despacio
+      const u = (t - TELE.cierra) / (TELE.negro - TELE.cierra);
+      c.clearRect(0, 0, w, h); c.fillStyle = '#000'; c.fillRect(0, g.ty, w, h - g.ty);
+      c.fillStyle = `rgba(234,255,238,${(1 - u).toFixed(3)})`; c.fillRect(cx - 2 * f, cy - 2 * f, 4 * f, 4 * f);
+    } else { // se prende: un resplandor verde que se abre desde el medio y se va
+      const u = e((t - TELE.negro) / (TELE.fin - TELE.negro)), hh = (h - g.ty) * u;
+      c.fillStyle = `rgba(124,242,154,${(0.3 * (1 - u)).toFixed(3)})`; c.fillRect(0, cy - hh / 2, w, hh);
+    }
   }
   // F11: el Quijote en un recuadro sobre el flujo (que sigue corriendo atenuado detrás), letra por letra.
   _quijote(c, q, blink) {

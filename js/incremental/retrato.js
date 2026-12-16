@@ -23,7 +23,7 @@ export const VARIEDAD = {
   // F18b: los reclutadores, parados en su pose (anota / reverencia / saluda) y caminando de costado
   capataz: ['parado', 'caminar/der'], mayordomo: ['parado', 'caminar/der'], virrey: ['parado', 'caminar/der'],
 };
-const DE_PIE = new Set(['jefe', 'capataz', 'mayordomo', 'virrey']); // sus animaciones no van por especie/orientación
+const DE_PIE = new Set(['jefe', 'capataz', 'mayordomo', 'virrey', 'kong', 'cesar', 'mono', 'jorge', 'adivino']); // sus animaciones no van por especie/orientación
 export const nombre = (esp, a) => (DE_PIE.has(esp) ? `${esp}/${a}` : `${esp}/c/${a}`);
 export const variedad = esp => VARIEDAD[esp] || VARIEDAD.mono;
 const conAbajo = f => [TIT.meta.bajo?.[f], f].filter(x => x != null);

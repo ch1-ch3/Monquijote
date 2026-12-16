@@ -137,6 +137,7 @@ export const NOMBRES = {
   quijote: 'Quijote', robo: 'El jefe roba una banana', avion: 'Guerra de aviones', papel: 'Papel: 7 dobleces', rubik: 'Cubo de Rubik', impresora: 'Impresora', casillero: 'Casillero',
   desmayo: 'Desmayo y rescate', antojo: 'Antojo de banana', barrendero: 'Mono barrendero', resbalonJefe: 'El jefe se resbala',
   capataz: 'Pasa el capataz', mayordomo: 'Pasa el mayordomo', virrey: 'Pasa el virrey',
+  famoso: 'Pasa un famoso',
 };
 export const LISTA = Object.keys(NOMBRES);
 const GLOBALES = new Set(['apagon', 'gritadera']);
@@ -1041,6 +1042,20 @@ export class Eventos {
     this._at(t0 + ida + 600, inst, t => this._bubble(inst, { walker: w }, '¡OOH OOH!', t, t + 1500));
     inst.jefe = { punto: { X: c.jefeX, Z: zFila(c.fila + 1), carril: 0 }, sale: t0, llega: t0 + ida - c.jefeAntes, hasta: t0 + ida + c.saludoMs, fin: w.end, salio: false, reverenciaMs: c.reverenciaMs };
     this._log(now, `Pasa el virrey con su comitiva: toda la sala (${n} monos) se para a aplaudirlo`, 'Pasa el virrey');
+    return inst;
+  }
+
+  // Los famosos (2026-12-16; js/incremental/famosos.js): uno entra, va hasta el pasillo del medio, adelante (que se
+  // vea), hace su pose (King Kong se golpea el pecho, César levanta el puño…) durante ms y se va. Sin tocar el ritmo
+  // de nadie: solo un globo con sonidos de mono. quien: kong, cesar, mono, jorge o adivino.
+  _famoso(now, { quien = 'cesar', ms = 6000, globo = '¡UH UH!', vel = 46 } = {}) {
+    if (this.activos.some(i => i.name === 'famoso') || this.activo('apagon')) return null;
+    const inst = this._start('famoso', [], now, Infinity, false), t0 = now + 300; inst.quien = quien;
+    const w = this._paseo(inst, quien, [{ a: { X: 0, Z: zFila(2), carril: 0 }, ms }], quien === 'kong' ? vel * 0.7 : vel, t0), tp = t0 + w.pausas[0].at;
+    inst.parada = { desde: tp, hasta: tp + ms };
+    this.cue('entra', -1);
+    this._at(tp + 300, inst, t => this._bubble(inst, { walker: w }, globo, t, t + 1500));
+    this._log(now, `Pasa ${quien}`, `Famoso: ${quien}`);
     return inst;
   }
 

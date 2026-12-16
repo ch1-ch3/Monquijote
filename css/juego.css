@@ -122,3 +122,11 @@ footer { margin-top: 10px; display: flex; gap: 12px; align-items: center; flex-w
 .alb .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #f39ad6; }
 .alb span:last-child { text-align: right; }
 #albumUlt { margin-top: .3em; font-size: .85em; }
+
+/* Pestañas (2026-12-16) */
+#pestanas { display: flex; gap: .4em; margin: .6em 0; }
+#pestanas button { position: relative; flex: 1; font: inherit; text-transform: uppercase; cursor: pointer; padding: .3em; }
+#pestanas button.activa { font-weight: bold; outline: 2px solid currentColor; }
+#pestanas .punto { display: none; position: absolute; top: -.3em; right: -.3em; width: .6em; height: .6em; background: #e33; border-radius: 50%; }
+#pestanas button.nuevo .punto { display: block; }
+[data-pestana][hidden] { display: none !important; }

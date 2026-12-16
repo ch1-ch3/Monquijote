@@ -14,8 +14,9 @@ import { abrirPergamino, CARTELES, mostrarCartel } from './cartel.js';
 import { coma, fmtNum, fmtCorto } from './formato.js';
 import { N } from '../engine.js';
 import { repartir, ESPECIES_SALA, LUGARES } from './asientos.js';
+import { FAMOSOS, cuantosFamosos } from './famosos.js';
 // Hitos (2026-12-12): la línea «ahora» de las especies que teclean.
-const hitoAhora = t => p => G.CONF.hitos.efecto === 1 ? '' : `Hitos (10, 25, 50, 100, 250…: cada uno ×${coma(String(G.CONF.hitos.efecto))}): ya ×${fmtNum(G.multHito(p, t))}; el próximo a los ${fmtNum(G.umbralHito(G.hitosDe(p, t)))}.`;
+const hitoAhora = t => p => G.CONF.hitos.efecto === 1 ? '' : `Hitos (10, 25, 50, 100, 250…: cada uno ×${coma(String(G.efectoHito(p)))}): ya ×${fmtNum(G.multHito(p, t))}; el próximo a los ${fmtNum(G.umbralHito(G.hitosDe(p, t)))}.`;
 
 const c2 = x => coma(x.toFixed(2));
 const n = (x, d = 0) => coma(x.toFixed(d));
@@ -111,21 +112,33 @@ export const AYUDAS = {
     mono: { esp: 'chimpance', anim: 'teclear', variar: true },
     titulo: 'El frenesí',
     corto: 'Tocaste una banana dorada: toda la granja teclea más rápido un rato.',
-    puntos: () => [
+    puntos: p => [
       `Cada tanto aparece una banana dorada en una mesa. Dura ${G.CONF.dorada.vida} segundos: si la tocás, frenesí.`,
-      `Durante ${G.CONF.dorada.dura} segundos, todos los monos teclean ${G.CONF.dorada.efecto} veces más rápido. Si tocás otra, se alarga.`,
+      `Durante ${G.CONF.dorada.dura} segundos, todos los monos teclean ${G.efectoFrenesi(p)} veces más rápido. Si tocás otra, se alarga.`,
       'Teclean más rápido, pero igual de al azar: la frase sale antes porque hay más intentos, no porque sea más fácil.',
       'La ley y la tienda ya cuentan el frenesí mientras dura.',
     ],
     ahora: p => (G.frenesiFalta(p) > 0 ? `Quedan ${Math.ceil(G.frenesiFalta(p))} s de frenesí.` : `Bananas doradas tocadas: ${fmtNum(p.doradas || 0)}.`),
+  },
+  // Los famosos (2026-12-16)
+  famosos: {
+    mono: { esp: 'cesar', anim: 'parado' },
+    titulo: 'Los famosos',
+    corto: 'Monos famosos: cada uno que conseguís da un poder para siempre.',
+    puntos: () => [
+      'Cada uno llega por algo distinto: la ficha de cada uno, en la tienda, da una pista.',
+      'Se quedan aunque tires el borrador.',
+      'King Kong no espera: cuando aparece, hay que tocarlo antes de que se vaya.',
+    ],
+    ahora: p => `Tenés ${cuantosFamosos(p)} de ${FAMOSOS.length}.` + (G.tieneFamoso(p, 'kong') ? ` King Kong se golpeó el pecho ${fmtNum(p.kongN || 0)} veces.` : ''),
   },
   // Álbum (2026-12-12)
   album: {
     mono: { esp: 'macaco', anim: 'pantalla#0', variar: true },
     titulo: 'El álbum de palabras',
     corto: 'Cada palabra que escriben los monos de la sala por primera vez se pega acá.',
-    puntos: () => [
-      `La primera vez que sale una palabra, se cobra ×${G.CONF.album.x}.`,
+    puntos: p => [
+      `La primera vez que sale una palabra, se cobra ×${G.albumX(p)}.`,
       `Cada ${G.CONF.album.pagina} palabras nuevas completás una página: maravedís ×${coma(String(G.CONF.album.efecto))} para siempre.`,
       'Las largas son rarísimas: completar las de 8 o 9 letras lleva mucho.',
     ],

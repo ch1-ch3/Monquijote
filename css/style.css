@@ -16,9 +16,12 @@ b, strong { font-weight: normal; }
 #scene { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; cursor: crosshair; }
 #hud { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; image-rendering: pixelated; }
 
+/* Capas (2026-12-13, pedido del usuario: que nada de la sala tape la interfaz): todo lo que pasa en la sala (banana
+   dorada, fiesta, premios, carteles de la granja) va en z ≤ 9; la interfaz (pestañas, paneles, botoneras, tooltip) en
+   z 12–16; los carteles pergamino y los avisos de logro, en 50. */
 /* ---- Pestañas: solapas de carpeta en la pared derecha (al lado del monitor, que está centrado) ---- */
 #tabs { position: absolute; top: calc(var(--k) * 4px); right: calc(var(--k) * 4px); width: calc(var(--k) * 88px);
-  display: flex; flex-direction: column; gap: calc(var(--u) * 3); z-index: 3; }
+  display: flex; flex-direction: column; gap: calc(var(--u) * 3); z-index: 13; }
 .tab { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
   height: calc(var(--u) * 20); padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 8); text-transform: uppercase; white-space: nowrap;
   background: linear-gradient(#f0dca8, #e2c98a); color: #4a3420; border: var(--u) solid #8a6a3a; border-radius: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 1) calc(var(--u) * 1);
@@ -30,7 +33,7 @@ b, strong { font-weight: normal; }
 
 /* ---- Paneles: cosas de la oficina (pizarrón, cuaderno, corcho, hoja). Cerrados no existen (hidden) ---- */
 #panels { position: absolute; right: calc(var(--k) * 4px); top: calc(var(--k) * 4px + var(--u) * 119); /* F18a: 5 pestañas */
-  bottom: calc(var(--k) * 18px); width: min(calc(var(--u) * 500), calc(100% - var(--k) * 8px)); z-index: 4; /* encima de la botonera de prueba (z 3) */ pointer-events: none;
+  bottom: calc(var(--k) * 18px); width: min(calc(var(--u) * 500), calc(100% - var(--k) * 8px)); z-index: 14; /* encima de la botonera de prueba (z 12) y de todo lo de la sala (z ≤ 9) */ pointer-events: none;
   display: flex; flex-direction: column; align-items: stretch; }
 .panel { pointer-events: auto; box-sizing: border-box; max-height: 100%; display: flex; flex-direction: column; --tinta: #2a2433; --tenue: #6d6478; --resalta: #b8860b;
   color: var(--tinta); border-radius: calc(var(--u) * 3); box-shadow: calc(var(--u) * 4) calc(var(--u) * 5) 0 rgba(30, 24, 40, .35); }
@@ -147,14 +150,14 @@ b, strong { font-weight: normal; }
 
 /* ---- Tooltip ---- */
 #tip { position: absolute; pointer-events: none; background: var(--c-banana); color: var(--c-etiquetaTexto); padding: 0 calc(var(--u) * 6);
-  border: var(--u) solid var(--c-etiquetaTexto); white-space: nowrap; z-index: 5; }
+  border: var(--u) solid var(--c-etiquetaTexto); white-space: nowrap; z-index: 16; }
 #tip.long { white-space: normal; width: max-content; max-width: min(48ch, 90%); }
 
 /* ---- Arriba a la izquierda: pantalla completa (en el celu la barra del navegador tapa todo) ---- */
-#arriba { position: absolute; left: calc(var(--k) * 4px); top: calc(var(--k) * 4px); z-index: 4; }
+#arriba { position: absolute; left: calc(var(--k) * 4px); top: calc(var(--k) * 4px); z-index: 13; }
 
 /* ---- Barra de abajo: herramientas y velocidad (franja libre, y > 344) ---- */
-#tools { position: absolute; left: calc(var(--k) * 4px); bottom: calc(var(--k) * 2px); display: flex; align-items: center; gap: calc(var(--u) * 6); z-index: 4; }
+#tools { position: absolute; left: calc(var(--k) * 4px); bottom: calc(var(--k) * 2px); display: flex; align-items: center; gap: calc(var(--u) * 6); z-index: 13; }
 #tools button, #arriba button, .vg-cerrar { all: unset; box-sizing: border-box; white-space: nowrap; position: relative; display: flex; align-items: center; gap: calc(var(--u) * 4);
   height: calc(var(--u) * 24); padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 5); cursor: pointer;
   background: linear-gradient(#f4f5f7, #dfe2e7); color: #2a2433; border: var(--u) solid #484357; border-radius: calc(var(--u) * 4);
@@ -188,7 +191,7 @@ b, strong { font-weight: normal; }
 
 /* ---- Debug (tecla D) ---- */
 #debug { position: absolute; left: calc(var(--k) * 4px); bottom: calc(var(--k) * 18px); background: rgba(14, 19, 26, .94); color: var(--c-texto);
-  padding: calc(var(--u) * 4) calc(var(--u) * 8); border: calc(var(--u) * 2) solid var(--c-led); max-height: 70%; max-width: calc(100% - var(--k) * 180px); overflow: auto; z-index: 4; }
+  padding: calc(var(--u) * 4) calc(var(--u) * 8); border: calc(var(--u) * 2) solid var(--c-led); max-height: 70%; max-width: calc(100% - var(--k) * 180px); overflow: auto; z-index: 15; }
 #debug[hidden] { display: none; }
 #debug .dbg-fps { color: #fff; }
 #debug .dbg-cols { display: flex; gap: 2ch; }
@@ -206,7 +209,7 @@ b, strong { font-weight: normal; }
 #debug .dbg-medir:disabled { opacity: .5; cursor: default; }
 
 /* ---- F9: medidor de fps (?medir o D → Medir 60 s). Mientras mide, un cartelito arriba; al final, el recuadro copiable. ---- */
-#medidor { position: absolute; left: 50%; top: calc(var(--k) * 4px); transform: translateX(-50%); z-index: 6; max-width: calc(100% - var(--u) * 16);
+#medidor { position: absolute; left: 50%; top: calc(var(--k) * 4px); transform: translateX(-50%); z-index: 16; max-width: calc(100% - var(--u) * 16);
   background: rgba(14, 19, 26, .96); color: #fff; border: calc(var(--u) * 2) solid var(--c-banana); padding: calc(var(--u) * 4) calc(var(--u) * 8); }
 #medidor[hidden] { display: none; }
 #medidor.med-final { top: 50%; transform: translate(-50%, -50%); }
@@ -221,7 +224,7 @@ b, strong { font-weight: normal; }
 /* debajo de las pestañas; cerrado es una solapa del ancho de las pestañas (así no tapa la pantalla) */
 /* Por debajo de los paneles abiertos (#panels va en z 4): un panel abierto la tapa entera, nunca se superponen. */
 #prueba { position: absolute; right: calc(var(--k) * 4px); top: calc(var(--k) * 4px + var(--u) * 119); /* F18a: 5 pestañas */ width: calc(var(--k) * 160px);
-  box-sizing: border-box; z-index: 3; padding: calc(var(--u) * 4) calc(var(--u) * 6) calc(var(--u) * 5); /* encima del botón de la pantalla grande (z 2) */
+  box-sizing: border-box; z-index: 12; padding: calc(var(--u) * 4) calc(var(--u) * 6) calc(var(--u) * 5); /* encima del botón de la pantalla grande (z 2) */
   background: linear-gradient(#232b38, #171d27); border: var(--u) solid #0b0e14; border-radius: calc(var(--u) * 4);
   box-shadow: inset 0 0 0 var(--u) #3a4658, inset 0 calc(var(--u) * 3) 0 var(--c-naranja), calc(var(--u) * 2) calc(var(--u) * 2) 0 rgba(10, 12, 18, .35); }
 #prueba .pr-head { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 6); margin: calc(var(--u) * 2) 0 calc(var(--u) * 2); }
