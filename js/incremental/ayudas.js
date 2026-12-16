@@ -121,14 +121,16 @@ export const AYUDAS = {
     ahora: p => (G.frenesiFalta(p) > 0 ? `Quedan ${Math.ceil(G.frenesiFalta(p))} s de frenesí.` : `Bananas doradas tocadas: ${fmtNum(p.doradas || 0)}.`),
   },
   // Los famosos (2026-12-16)
+  // (2026-12-16, pedido del usuario: el «?» revelaba a uno y nombraba a otro) el mono de abajo es un chimpancé común y
+  // no se nombra a ninguno que no tengas.
   famosos: {
-    mono: { esp: 'cesar', anim: 'parado' },
+    mono: { esp: 'chimpance', anim: 'atento', variar: true },
     titulo: 'Los famosos',
-    corto: 'Monos famosos: cada uno que conseguís da un poder para siempre.',
+    corto: 'Monos famosos escondidos: cada uno que conseguís da un poder para siempre.',
     puntos: () => [
-      'Cada uno llega por algo distinto: la ficha de cada uno, en la tienda, da una pista.',
+      'Cada uno llega por algo distinto. La silueta de cada uno, en Colección, da una pista (no la receta).',
+      'Algunos no esperan: cuando aparecen, hay que tocarlos antes de que se vayan.',
       'Se quedan aunque tires el borrador.',
-      'King Kong no espera: cuando aparece, hay que tocarlo antes de que se vaya.',
     ],
     ahora: p => `Tenés ${cuantosFamosos(p)} de ${FAMOSOS.length}.` + (G.tieneFamoso(p, 'kong') ? ` King Kong se golpeó el pecho ${fmtNum(p.kongN || 0)} veces.` : ''),
   },
@@ -272,7 +274,7 @@ export const AYUDAS = {
     corto: 'Cuelga un cartel para los aulladores: gritan mejor.',
     puntos: () => [
       'El aullador que mira el cartel grita solo palabras hechas con letras de la frase.',
-      `Son ${fmtNum(M.FILTRADO.length)} palabras de las ${fmtNum(M.DICC.length)} del diccionario.`,
+      `Son ${fmtNum(M.FILTRADO.length)} palabras de las ${fmtNum(M.VOCAB.length)} que saben gritar.`,
       `1 macaco: lo mira el 35 % · 5 macacos: el ${n(100 * M.qMacacos(5))} %. Pasados los 10, casi no suma.`,
     ],
   },
@@ -281,7 +283,7 @@ export const AYUDAS = {
     titulo: 'Aullador',
     corto: 'Grita palabras enteras al azar, no letras.',
     puntos: () => [
-      `Una palabra cada ${n(1 / M.TIPOS.aullador.ritmo)} segundos, entre ${fmtNum(M.DICC.length)}.`,
+      `Una palabra cada ${n(1 / M.TIPOS.aullador.ritmo)} segundos, entre las ${fmtNum(M.VOCAB.length)} que saben.`,
       'Si grita «EN», «UN», «LUGAR»… en orden, arma la frase. Son 6 palabras en vez de 24 letras.',
       'No gana plata.',
     ],
@@ -427,13 +429,14 @@ export const AYUDAS = {
   borrador: {
     mono: { esp: 'chimpance', anim: 'tirar#bollo', variar: true },
     titulo: 'Borrador',
-    corto: 'Empezar de nuevo, pero más fuerte.',
-    puntos: () => [
-      '<b>Perdés</b>: plata, monos, bananas y capataces.',
-      '<b>Guardás</b>: el mejor comienzo y 1 tinta.',
-      'La tinta compra mejoras para siempre (pluma, imprenta, silbato).',
-      'Cada borrador pide 10 veces más plata que el anterior.',
+    corto: 'Empezar la granja de nuevo, pero más fuerte que la vez anterior.',
+    puntos: p => [
+      '<b>Perdés</b>: maravedís, monos, bananas y reclutadores.',
+      '<b>Te quedás</b>: el mejor comienzo, los logros, los famosos, los adornos y 1 gota de <b>tinta</b>.',
+      `<b>Por qué conviene</b>: la tinta compra mejoras para siempre y, al releer, cada letra del mejor comienzo da ritmo ×${coma(String(G.releerDe(p)))}.`,
+      '<b>Cuándo</b>: cuando la barra se llena y la granja ya crece lento. Cada borrador pide 10 veces más que el anterior.',
     ],
+    ahora: p => `Llevás ${p.borradores.length} ${p.borradores.length === 1 ? 'borrador tirado' : 'borradores tirados'} y ${fmtCorto(p.tinta)} de tinta. Releer hoy daría ritmo ×${coma(Math.pow(G.releerDe(p), p.mejor).toFixed(2))}.`,
   },
 };
 // El sueldo de cada mono y reclutador, en su «?», igual para todos (pedido del usuario, 2026-12-11): el último renglón.

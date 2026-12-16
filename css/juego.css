@@ -130,3 +130,37 @@ footer { margin-top: 10px; display: flex; gap: 12px; align-items: center; flex-w
 #pestanas .punto { display: none; position: absolute; top: -.3em; right: -.3em; width: .6em; height: .6em; background: #e33; border-radius: 50%; }
 #pestanas button.nuevo .punto { display: block; }
 [data-pestana][hidden] { display: none !important; }
+
+/* Sectores de la tienda (2026-12-16) */
+#compras .grupo { --gc: var(--borde); border-left: 3px solid var(--gc); padding-left: 6px; margin-bottom: 8px; }
+#compras .grupo[data-grupo="letras"] { --gc: #5ad8ff; } #compras .grupo[data-grupo="palabras"] { --gc: #ff9f43; }
+#compras .grupo[data-grupo="granja"] { --gc: #8cff78; } #compras .grupo[data-grupo="oficina"] { --gc: #d7a6ff; }
+#compras .grupo h3 { color: var(--gc); border-bottom-color: var(--gc); display: flex; align-items: center; }
+.ico-grupo { width: 24px; height: 24px; image-rendering: pixelated; margin-right: 6px; flex: none; }
+.sub-grupo { margin: 0 0 4px; color: var(--tenue); }
+.borr-puntos { margin: 4px 0; padding-left: 18px; }
+
+/* Logros por nivel (2026-12-16): medallas que se tocan (abren su ficha), avisos que se tocan, colores por nivel */
+#logrosGrid button.medalla, .aviso-logro .medalla { border: 0; padding: 0; margin: 0; font: inherit; cursor: pointer; background: var(--med) center / contain no-repeat; box-shadow: none; min-width: 0; min-height: 0; }
+.medalla.ok.bronce { filter: drop-shadow(0 0 .2em rgba(224, 154, 90, .7)); }
+.medalla.ok.plata { filter: drop-shadow(0 0 .2em rgba(220, 230, 245, .8)); }
+.medalla.ok.platino { filter: drop-shadow(0 0 .3em rgba(159, 232, 255, .95)); animation: platinoBrilla 2.4s ease-in-out infinite; }
+@keyframes platinoBrilla { 50% { filter: drop-shadow(0 0 .55em rgba(159, 232, 255, 1)) brightness(1.15); } }
+.medalla:not(.ok) { opacity: .75; }
+#logrosRes .niv { white-space: nowrap; }
+#logrosRes .niv.bronce { color: #e09a5a; } #logrosRes .niv.plata { color: #cfd8e4; } #logrosRes .niv.oro { color: #ffd23a; } #logrosRes .niv.platino { color: #9fe8ff; }
+.ultimo-logro { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dashed currentColor; padding: 0; cursor: pointer; }
+.aviso-logro { cursor: pointer; pointer-events: auto; }
+.aviso-logro .toca { display: block; font-style: normal; font-size: .7em; opacity: .65; }
+.aviso-logro.bronce { background: linear-gradient(#ffe6cc, #e8a86a); border-color: #6a3a14; box-shadow: 0 0 10px #e09a5a, 4px 4px 0 rgba(30, 24, 40, .45); }
+.aviso-logro.plata { background: linear-gradient(#ffffff, #c9d3e0); border-color: #4a5464; box-shadow: 0 0 10px #dfe6ef, 4px 4px 0 rgba(30, 24, 40, .45); }
+.aviso-logro.platino { background: linear-gradient(#f2fbff, #9fd8f0); border-color: #1a3a4a; box-shadow: 0 0 16px #9fe8ff, 4px 4px 0 rgba(30, 24, 40, .45); }
+.logro-ficha .medalla-grande { width: 4.5em; height: auto; image-rendering: pixelated; }
+#famososGrid button.famoso { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; height: auto; }
+
+/* El juguete del mono de los platillos (2026-12-16): en un corte de luz, sobre una mesa; apenas se ve (un brillo) */
+.juguete-platillos { position: absolute; z-index: 12; padding: 0; border: 0; background: none; cursor: pointer; transform: translate(-50%, -100%);
+  filter: brightness(.55) drop-shadow(0 0 calc(var(--k) * 2px) rgba(255, 210, 58, .55)); animation: platillosTiembla .32s steps(2) infinite; }
+.juguete-platillos canvas { display: block; width: calc(var(--k) * var(--e) * 14px); height: calc(var(--k) * var(--e) * 18.7px); image-rendering: pixelated; }
+.juguete-platillos.tomado { animation: doradaTomada .5s ease-out forwards; pointer-events: none; filter: none; }
+@keyframes platillosTiembla { 50% { transform: translate(-50%, -100%) rotate(5deg) scaleX(.92); } }

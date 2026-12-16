@@ -357,6 +357,9 @@ export class Eventos {
     for (const x of this.engine.monkeys[id].mods) if (x.until > now && x.type !== 'jefe' && x.type !== 'divertido' && x.type !== 'apoyo' && x.type !== 'apuro') return true; // F18a: 'apoyo' = mono de la granja que no teclea (capuchino, macaco, aullador)
     return false;
   }
+  // ¿Hay un mono en ese lugar? En la granja (js/granja_sala.js) los lugares vacíos y los que se están yendo llevan el
+  // tag 'granja:fuera': ahí no hay nadie que grite, tosa ni tenga un globo.
+  hayMono(id) { return !this.engine.monkeys[id].mods.some(x => x.tag === 'granja:fuera'); }
   libres(now = this.last, filtro = null) {
     const out = [];
     for (const s of this.slots) if ((!filtro || filtro(s)) && !this.ocupado(s.id, now)) out.push(s.id);
@@ -401,6 +404,11 @@ export class Eventos {
   _bubble(inst, who, text, from, until, kind = 'normal', keep = false) {
     const b = { inst, who, text, from, until, kind, keep }; this.bubbles.push(b); return b;
   }
+  // (2026-12-16, pedido del usuario: «con un solo mono salieron 90 líneas») los pasos intermedios de un evento ya no van
+  // a la bitácora: queda el comienzo o el remate. Se guardan aparte (detalles) para el modo debug.
+  // La bitácora más lo que quedó como detalle (2026-12-16), por tiempo: para las pruebas y para depurar.
+  get todo() { return [...this.log, ...(this.detalles || [])].sort((a, b) => a.t - b.t); }
+  _detalle(now, text) { (this.detalles ||= []).push({ t: now, text }); if (this.detalles.length > 60) this.detalles.shift(); }
   _log(now, text, short = null) {
     const ts = this.clock();
     this.log.push({ ts, t: now, text, short: hhmm(ts) + ' ' + pixelText(short || text) });
@@ -518,10 +526,10 @@ export class Eventos {
     const id = inst.ids[0];
     this._end(inst, t);
     if (motivo !== 'solo') this._bubble(null, id, '¿EH?', t, t + 1200, 'normal', true);
-    if (motivo === 'visita') this._log(t, `El jefe despertó al ${mono(id)}`, `El jefe desperto a #${id + 1}`);
+    if (motivo === 'visita') this._detalle(t, `El jefe despertó al ${mono(id)}`, `El jefe desperto a #${id + 1}`);
     else {
       const por = { jefe: 'pasó el jefe', molestar: 'lo molestaron', solo: 'solo' }[motivo];
-      this._log(t, `${mono(id)} se despertó (${por})`, `#${id + 1} se desperto (${por})`);
+      this._detalle(t, `${mono(id)} se despertó (${por})`, `#${id + 1} se desperto (${por})`);
     }
     this.cue('despertar', id);
   }
@@ -540,13 +548,13 @@ export class Eventos {
     for (let i = 0; i < n; i++) {
       const t = now + 300 + this.rnd() * Math.max(0, dur - 1300);
       this._at(t, inst, tt => {
-        const id = this._pick(ids.filter(x => !this.taken.has(x)));
+        const id = this._pick(ids.filter(x => !this.taken.has(x) && this.hayMono(x))); // (2026-12-16) en la granja, solo donde hay alguien sentado
         if (id == null) return;
         this._bubble(inst, id, this._pick(['¡UUAAA!', '¡AAAH!', '¡UUU!']), tt, tt + 900, 'grito');
         this.cue('grito', id);
       });
     }
-    this._at(now + dur, inst, t => { this._log(t, 'Volvió la luz'); this.cue('luz', null); });
+    this._at(now + dur, inst, t => { this._detalle(t, 'Volvió la luz'); this.cue('luz', null); });
     this._at(inst.end, inst, t => this._end(inst, t));
     return inst;
   }
@@ -562,7 +570,7 @@ export class Eventos {
     this._mod(inst, id, { type: 'paignton', rateMul: c.rateMul, weights: { S: 1 }, from: now, until: golpe });
     inst.tagR = this._mod(inst, id, { type: 'roto', rateMul: 0, from: golpe, until: fin, now }).tag;
     if (conJefe) this._at(golpe + c.golpeMs + c.avisoMs, inst, () => { if (inst.fase === 'sss') inst.fase = 'sinTeclado'; });
-    this._log(now, `${mono(id)} escribe SSSSS...`, `#${id + 1} escribe SSSSS...`);
+    this._detalle(now, `${mono(id)} escribe SSSSS...`, `#${id + 1} escribe SSSSS...`);
     this.cue('paignton', id);
     this._at(golpe + c.golpeMs * 0.5, inst, t => {
       this._bubble(inst, id, '¡PLAF!', t, t + 1400, 'golpe');
@@ -580,7 +588,7 @@ export class Eventos {
     this._end(inst, t);
     this._bubble(null, id, '¡UH AH!', t + (jefe ? 900 : 0), t + (jefe ? 2400 : 1500), 'normal', true);
     if (jefe) this._bubble(null, 'jefe', this._pick(['¡UUH UUH! ¡AH!', '¡AH AH! ¡GRRR!', '¡HUU HUU HUU!']), t, t + 1800, 'grito', true); // el jefe también es mono: sin palabras
-    this._log(t, jefe ? `El jefe le trajo un teclado de repuesto al ${mono(id)} (y lo retó)` : `Le cambiaron el teclado al mono #${id + 1}`, jefe ? `El jefe repone el teclado de #${id + 1}` : `Teclado nuevo para #${id + 1}`);
+    this._detalle(t, jefe ? `El jefe le trajo un teclado de repuesto al ${mono(id)} (y lo retó)` : `Le cambiaron el teclado al mono #${id + 1}`, jefe ? `El jefe repone el teclado de #${id + 1}` : `Teclado nuevo para #${id + 1}`);
     this.cue('teclado', id);
   }
   // F10 (D50) para el jefe: a quién le falta el teclado ({ id }) o null. En camino: ya lo vio y va (no lo vuelve a pedir).
@@ -669,7 +677,7 @@ export class Eventos {
     if (fase !== inst.fase) {
       inst.fase = fase;
       this.cue('gritadera_' + fase, null);
-      if (fase === 'pico') this._log(t, `Gritadera: pico, ${inst.meta} monos gritan a la vez (no teclean)`, `Gritadera: pico de ${inst.meta}`);
+      if (fase === 'pico') this._detalle(t, `Gritadera: pico, ${inst.meta} monos gritan a la vez (no teclean)`, `Gritadera: pico de ${inst.meta}`);
       if (fase === 'descanso') this._descanso(inst, t);
     }
     const objetivo = curvaGritadera(inst, t);
@@ -699,7 +707,7 @@ export class Eventos {
   // Descanso: ya nadie grita; suspiros, bostezos y algún "uh uh" sueltos, y después vuelven a teclear.
   _descanso(inst, t) {
     for (const id of [...inst.set.keys()]) this._callar(inst, id, t);
-    this._log(t, `Gritadera: se cansaron (${inst.alguna.size} gritaron); suspiros y bostezos`, 'Gritadera: suspiros y bostezos');
+    this._detalle(t, `Gritadera: se cansaron (${inst.alguna.size} gritaron); suspiros y bostezos`, 'Gritadera: suspiros y bostezos');
     const dur = inst.tFin - t, quienes = [...inst.descansan];
     const n = 2 + Math.min(6, Math.round(quienes.length / 8));
     const sonidos = [['UF...', 'suspiro'], ['¡AAAHM!', 'bostezo'], ['UH UH', 'uhuh']];
@@ -718,7 +726,7 @@ export class Eventos {
     for (const id of inst.descansan) this.taken.delete(id);
     this._end(inst, t);
     inst.curva.push([t - inst.t0, 0]);
-    this._log(t, `Se calmaron: vuelven a teclear (gritaron ${inst.alguna.size})`, `Se calmaron (gritaron ${inst.alguna.size})`);
+    this._detalle(t, `Se calmaron: vuelven a teclear (gritaron ${inst.alguna.size})`, `Se calmaron (gritaron ${inst.alguna.size})`);
     this.cue('calma', null);
   }
 
@@ -728,7 +736,7 @@ export class Eventos {
     const c = this.cfg.tos, dur = this._u(c.ms), inst = this._start('tos', [id], now, dur);
     this._mod(inst, id, { type: 'tos', rateMul: 0, from: now, until: inst.end });
     this._bubble(inst, id, 'COF COF', now, inst.end);
-    this._log(now, `${mono(id)} tose (no teclea)`, `#${id + 1} tose`);
+    this._detalle(now, `${mono(id)} tose (no teclea)`, `#${id + 1} tose`);
     this.cue('tos', id);
     this._at(inst.end, inst, t => this._end(inst, t));
     return inst;
@@ -741,7 +749,7 @@ export class Eventos {
     id = this._libre(now, id); if (id == null) return null;
     const c = this.cfg.bostezo, inst = this._start('bostezo', [id], now, c.ms[1]);
     Object.assign(inst, { gen: new Map(), activos: new Set(), pend: new Set(), contagiados: 0, primero: id });
-    this._log(now, `${mono(id)} bosteza y se estira (no teclea)`, `#${id + 1} bosteza y se estira`);
+    this._detalle(now, `${mono(id)} bosteza y se estira (no teclea)`, `#${id + 1} bosteza y se estira`);
     this._bostezar(inst, id, now, 0);
     return inst;
   }
@@ -763,7 +771,7 @@ export class Eventos {
           inst.pend.delete(v);
           if (this.ocupado(v, tt)) { this._finBostezo(inst, tt); return; }
           inst.contagiados++;
-          this._log(tt, `${mono(v)} se contagió el bostezo del #${id + 1}`, `#${v + 1} se contagio el bostezo`);
+          this._detalle(tt, `${mono(v)} se contagió el bostezo del #${id + 1}`, `#${v + 1} se contagio el bostezo`);
           this._bostezar(inst, v, tt, gen + 1);
         });
       }
@@ -787,8 +795,10 @@ export class Eventos {
   _resbalon(now, { id } = {}) {
     id = this._libre(now, id, s => s.k >= 1.6); if (id == null) return null; // de las filas de adelante (se ve bien)
     const c = this.cfg.resbalon, s = this.slots[id];
-    let peel = this._pick(this.getPeels().filter(p => p.y > 125 && !p.reservada)); // F12: la que va a pisar el jefe, no
-    if (!peel) { const y = Math.round(150 + this.rnd() * 185), k = kAt(y), m = piso((this.rnd() - 0.5) * 16, zDeY(y)); peel = this.addPeel(Math.round(m.x - 3 * k), y, k); }
+    // (2026-12-16, pedido del usuario: «no se pueden generar cáscaras de la nada») solo se resbala con una cáscara que
+    // ya está en el piso (la tiró alguien que comió una banana); si no hay ninguna, no hay resbalón.
+    const peel = this._pick(this.getPeels().filter(p => p.y > 125 && !p.reservada)); // F12: la que va a pisar el jefe, no
+    if (!peel) return null;
     const PP = { x: peel.x + 3 * peel.k, y: peel.y + 2 * peel.k };
     const { pts, cum } = caminar(enLugar(s), enPiso(PP), now, c.vel);
     const ida = cum[cum.length - 1], fallAt = now + ida, fallEnd = fallAt + c.caidaMs, end = fallEnd + ida;
@@ -864,7 +874,7 @@ export class Eventos {
     const c = this.cfg.robo, inst = this._start('robo', [id], now, Infinity);
     inst.fase = 'merienda'; inst.tagM = this._mod(inst, id, { type: 'merienda', rateMul: 0, from: now, until: Infinity }).tag;
     this._bubble(inst, id, '¡ÑAM!', now, now + 1200);
-    this._log(now, `${mono(id)} saca una banana para comer... y el jefe la vio`, `#${id + 1} saca una banana`);
+    this._detalle(now, `${mono(id)} saca una banana para comer... y el jefe la vio`, `#${id + 1} saca una banana`);
     this._at(now + c.topeMs, inst, t => { // el jefe no llegó: se la come él
       if (inst.fase !== 'merienda') return;
       inst.fase = 'comio'; this.engine.removeModifiers(id, { tag: inst.tagM });
@@ -896,7 +906,7 @@ export class Eventos {
     id = this._libre(now, id); if (id == null) return null;
     const inst = this._start('antojo', [id], now, BANANA.eatMs + BANANA.boostMs);
     this._bubble(inst, id, '¡ÑAM!', now + 250, now + 1300);
-    this._log(now, `${mono(id)} sacó una banana y se la come`, `#${id + 1} come una banana`);
+    this._detalle(now, `${mono(id)} sacó una banana y se la come`, `#${id + 1} come una banana`);
     this._comeBanana(inst, id, now);
     return inst;
   }
@@ -941,7 +951,7 @@ export class Eventos {
     this.walkers.push(w);
     this.cue('entra', -1);
     this._bubble(inst, { walker: w }, '¡UH UH!', t0 + 600, t0 + 1700);
-    this._log(now, inst.total ? `Hay mucha basura en el piso (${inst.total} cosas): viene el mono barrendero` : 'Viene el mono barrendero', inst.total ? `Barrendero: ${inst.total} cosas` : 'Viene el barrendero');
+    this._detalle(now, inst.total ? `Hay mucha basura en el piso (${inst.total} cosas): viene el mono barrendero` : 'Viene el mono barrendero', inst.total ? `Barrendero: ${inst.total} cosas` : 'Viene el barrendero');
     orden.forEach((b, i) => {
       const tb = t0 + b.at + i * c.barreMs; // llega y barre
       this._at(tb, inst, () => this.cue('barrer', -1));
@@ -1048,20 +1058,20 @@ export class Eventos {
   // Los famosos (2026-12-16; js/incremental/famosos.js): uno entra, va hasta el pasillo del medio, adelante (que se
   // vea), hace su pose (King Kong se golpea el pecho, César levanta el puño…) durante ms y se va. Sin tocar el ritmo
   // de nadie: solo un globo con sonidos de mono. quien: kong, cesar, mono, jorge o adivino.
-  _famoso(now, { quien = 'cesar', ms = 6000, globo = '¡UH UH!', vel = 46 } = {}) {
+  _famoso(now, { quien = 'cesar', nombre = quien, ms = 6000, globo = '¡UH UH!', vel = 46 } = {}) {
     if (this.activos.some(i => i.name === 'famoso') || this.activo('apagon')) return null;
     const inst = this._start('famoso', [], now, Infinity, false), t0 = now + 300; inst.quien = quien;
     const w = this._paseo(inst, quien, [{ a: { X: 0, Z: zFila(2), carril: 0 }, ms }], quien === 'kong' ? vel * 0.7 : vel, t0), tp = t0 + w.pausas[0].at;
     inst.parada = { desde: tp, hasta: tp + ms };
     this.cue('entra', -1);
     this._at(tp + 300, inst, t => this._bubble(inst, { walker: w }, globo, t, t + 1500));
-    this._log(now, `Pasa ${quien}`, `Famoso: ${quien}`);
+    this._log(now, `Pasa ${nombre} por la sala`, `Famoso: ${nombre}`);
     return inst;
   }
 
   // El jefe pregunta si tiene que ir a recibir al virrey (una vez por paseo) y avisa cuando sale (o que no llega).
   virreyPendiente() { const i = this.activos.find(x => x.name === 'virrey' && x.jefe && !x.jefe.salio); return i ? i.jefe : null; }
-  jefeSaleVirrey(q, now, va = true) { q.salio = true; q.va = va; if (va) this._log(now, 'El jefe sale a recibir al virrey', 'Jefe: recibe al virrey'); }
+  jefeSaleVirrey(q, now, va = true) { q.salio = true; q.va = va; if (va) this._detalle(now, 'El jefe sale a recibir al virrey', 'Jefe: recibe al virrey'); }
 
   // ---- 10. Quijote (F11, D37) ----
   // Un mono libre (filas de adelante) teclea el comienzo del Quijote, exacto, a ~3 teclas/s: letras forzadas del motor
@@ -1123,7 +1133,7 @@ export class Eventos {
     if (inst.fase === 'escribe') this._cortarQuijote(inst, now); else inst.fase = 'pillado'; // si lo frenó un compañero, ya está cortado
     this._bubble(inst, 'jefe', GLOBO_JEFE_QUIJOTE, now, now + this.cfg.quijote.pausaMs + 600, 'grito', true);
     this.cue('ahem', id);
-    this._log(now, inst.via === 'companero' ? `El jefe llegó al ${mono(id)} (lo frenaron en la letra ${inst.cortado} de ${inst.L}) (no es al azar)`
+    this._detalle(now, inst.via === 'companero' ? `El jefe llegó al ${mono(id)} (lo frenaron en la letra ${inst.cortado} de ${inst.L}) (no es al azar)`
       : `El jefe cortó al ${mono(id)} en la letra ${inst.cortado} de ${inst.L} (no es al azar)`, 'El jefe lo corta: no es azar');
     return true;
   }
@@ -1163,7 +1173,7 @@ export class Eventos {
     this.bubbles = this.bubbles.filter(b => !(b.inst === inst && b.who === v));
     this._bubble(inst, v, '¡UH UH AH AH!', t, t + 900, 'grito');
     this.cue('uhuh', v); // delata al mono: sonidos de mono
-    this._log(t, `${mono(v)} delató al ${mono(id)} en la letra ${inst.cortado} de ${inst.L} y fue a avisarle al jefe`, `#${v + 1} frena a #${id + 1}`);
+    this._detalle(t, `${mono(v)} delató al ${mono(id)} en la letra ${inst.cortado} de ${inst.L} y fue a avisarle al jefe`, `#${v + 1} frena a #${id + 1}`);
     const s = this.slots[v], t0 = t + 900, r = caminar(enLugar(s), enPiso(ENTRADA), t0, c.velAviso), ida = r.cum[r.cum.length - 1];
     const w = { inst, id: v, pts: r.pts, cum: r.cum, t0, fallAt: t0 + ida, fallEnd: t0 + ida + c.avisoMs, end: t0 + 2 * ida + c.avisoMs, aviso: true };
     this._mod(inst, v, { type: 'caminar', rateMul: 0, from: t, until: Infinity });
@@ -1171,7 +1181,7 @@ export class Eventos {
     this._at(t0, inst, tt => { this._bubble(inst, { walker: w }, '¡UH UH! ¡AH AH!', tt, tt + 2200, 'grito'); this.cue('levantarse', v); });
     this._at(t0 + 1200, inst, () => this.cue('uhuh', v)); // sigue llamando mientras corre
     this._at(t0 + ida, inst, () => this.cue('uhuh', v));  // en la puerta, al jefe
-    this._at(w.fallAt, inst, tt => { inst.avisadoEn = tt; this._log(tt, `${mono(v)} le avisó al jefe`, `#${v + 1} avisa al jefe`); });
+    this._at(w.fallAt, inst, tt => { inst.avisadoEn = tt; this._detalle(tt, `${mono(v)} le avisó al jefe`, `#${v + 1} avisa al jefe`); });
     this._at(w.end, inst, tt => { // vuelve a sentarse y teclea al azar otra vez
       this.walkers = this.walkers.filter(x => x !== w);
       this.engine.removeModifiers(v, { type: 'caminar' }); this.taken.delete(v); inst.ids = inst.ids.filter(x => x !== v);
@@ -1215,7 +1225,7 @@ export class Eventos {
     for (const x of this.engine.monkeys[id].mods) if (x.type === 'caminar' && x.until > t) this.engine.addModifier(id, { type: x.type, tag: x.tag, rateMul: x.rateMul, from: x.from, until: t, now: t });
     this._end(inst, t);
     this._bubble(null, id, '¡UH AH!', t, t + 1300, 'normal', true);
-    this._log(t, `Entró un mono nuevo y se sentó en el lugar #${id + 1}: teclea al azar, como todos`, `Mono nuevo en el lugar #${id + 1}`);
+    this._detalle(t, `Entró un mono nuevo y se sentó en el lugar #${id + 1}: teclea al azar, como todos`, `Mono nuevo en el lugar #${id + 1}`);
     this.cue('sentarse', id);
     this.onPelaje(id, inst.variante);
   }
@@ -1254,7 +1264,7 @@ export class Eventos {
     const inst = this._start('resbalonJefe', [id], now, Infinity);
     Object.assign(inst, { peel, dueno: id, fase: 'viene', variante0: this.slots[id].variant, pie: { x: peel.x + 3.5 * peel.k, y: peel.y + 1.5 * peel.k } });
     peel.reservada = inst;
-    this._log(now, `El jefe sale de la oficina... y en el piso hay una cáscara que tiró el ${mono(id)}`, `Jefe: cascara de #${id + 1} en el piso`);
+    this._detalle(now, `El jefe sale de la oficina... y en el piso hay una cáscara que tiró el ${mono(id)}`, `Jefe: cascara de #${id + 1} en el piso`);
     this._at(now + this.cfg.resbalonJefe.topeMs, inst, t => { if (inst.fase === 'viene') this._cancelarResbalonJefe(inst, t); });
     return inst;
   }
@@ -1303,7 +1313,7 @@ export class Eventos {
     this._vaciarMods(inst, id, now);
     inst.tagS = this._mod(inst, id, { type: 'susto', rateMul: 0, from: now, until: Infinity }).tag;
     this._bubble(inst, id, '¿UH?', now + 400, now + 1600);
-    this._log(now, `El jefe se levantó furioso y va a buscar al ${mono(id)}`, `El jefe va por #${id + 1}`);
+    this._detalle(now, `El jefe se levantó furioso y va a buscar al ${mono(id)}`, `El jefe va por #${id + 1}`);
     return true;
   }
   // Llegó al lugar del dueño: «¡UH UH! ¡AH AH!» y carraspeo.
@@ -1357,16 +1367,16 @@ export class Eventos {
       if (!this.getBoss()) return;
       this._bubble(inst, 'jefe', '¡FIIIP! ¡FIIIP!', t, t + 1600, 'grito');
       this.cue('silbato', null);
-      this._log(t, 'El jefe tocó el silbato', 'El jefe toca el silbato');
+      this._detalle(t, 'El jefe tocó el silbato', 'El jefe toca el silbato');
     });
     // sirena (luces y sonido) y los médicos que entran corriendo por el pasillo con la camilla
     const tS = now + c.sirenaMs;
-    this._at(tS, inst, t => { inst.sirena = { t0: t, t1: Infinity }; inst.nextSir = t; this._log(t, 'Suena la sirena: vienen los médicos', 'Sirena: vienen los medicos'); });
+    this._at(tS, inst, t => { inst.sirena = { t0: t, t1: Infinity }; inst.nextSir = t; this._detalle(t, 'Suena la sirena: vienen los médicos', 'Sirena: vienen los medicos'); });
     inst.tick = t => { while (inst.sirena && t >= inst.nextSir && inst.nextSir < inst.sirena.t1) { this.cue('sirena', id); inst.nextSir += c.sirenaCadaMs; } };
     const tE = tS + 500, dest = enParada(s), r = caminar(enPiso(ENTRADA), dest, tE, c.vel), ida = r.cum[r.cum.length - 1];
     const w = { inst, id, rescate: true, carga: 'vacia', pts: r.pts, cum: r.cum, t0: tE, pausas: [], end: tE + ida + c.cargaMs, variant: s.variant };
     this._at(tE, inst, t => { this.walkers.push(w); inst.fase = 'vienen'; this._bubble(inst, { walker: w }, '¡IÚ IÚ!', t, t + 1600); });
-    this._at(tE + ida, inst, t => { inst.fase = 'carga'; this._log(t, `Llegaron los médicos con la camilla al ${mono(id)}`, `Medicos en #${id + 1}`); });
+    this._at(tE + ida, inst, t => { inst.fase = 'carga'; this._detalle(t, `Llegaron los médicos con la camilla al ${mono(id)}`, `Medicos en #${id + 1}`); });
     this._at(tE + ida + c.cargaMs * 0.45, inst, t => { // lo suben a la camilla: la silla queda vacía
       this.engine.removeModifiers(id, { tag: inst.tagD });
       inst.tagC = this._mod(inst, id, { type: 'caminar', rateMul: 0, from: t, until: Infinity }).tag;
@@ -1381,17 +1391,20 @@ export class Eventos {
     const c = this.cfg.desmayo, id = inst.ids[0];
     this.walkers = this.walkers.filter(x => x !== w0);
     const r = caminar(enParada(this.slots[id]), enPiso(ENTRADA), t, c.vel), tot = r.cum[r.cum.length - 1];
-    const tipo = torpe === false ? null : torpe === 'cascara' || torpe === 'mesa' ? torpe : (torpe || this.rnd() < c.pTorpe) ? (this.rnd() < 0.5 ? 'cascara' : 'mesa') : null;
+    let tipo = torpe === false ? null : torpe === 'cascara' || torpe === 'mesa' ? torpe : (torpe || this.rnd() < c.pTorpe) ? (this.rnd() < 0.5 ? 'cascara' : 'mesa') : null;
+    // (2026-12-16) la cáscara tiene que estar en el piso de antes: si no hay ninguna, chocan una mesa
+    const tirada = tipo === 'cascara' ? this._pick(this.getPeels().filter(p => !p.reservada)) : null;
+    if (tipo === 'cascara' && !tirada) tipo = 'mesa';
     const w = { inst, id, rescate: true, carga: 'llena', pts: r.pts, cum: r.cum, t0: t, pausas: [], end: t + tot, variant: w0.variant };
     inst.fase = 'sale';
     this.walkers.push(w);
     this._bubble(inst, { walker: w }, '¡IÚ IÚ!', t + 200, t + 1800);
-    this._log(t, `Los médicos se llevan al ${mono(id)} en la camilla`, `Se llevan a #${id + 1}`);
+    this._detalle(t, `Los médicos se llevan al ${mono(id)} en la camilla`, `Se llevan a #${id + 1}`);
     if (tipo) {
       const at = tot * (0.3 + this.rnd() * 0.25), P = enCamino(r.pts, r.cum, at), tc = t + at;
       w.pausas.push({ at, ms: c.caeMs, tipo: 'cae' }); w.end += c.caeMs; w.torpe = tipo;
       let peel = null;
-      if (tipo === 'cascara') { const k = kAt(P.y); peel = this.addPeel(Math.round(P.x - 3.5 * k), Math.round(P.y - 3 * k), k); }
+      if (tipo === 'cascara') peel = tirada;
       this._at(tc, inst, tt => {
         if (peel) this.removePeel(peel);
         this._bubble(inst, { walker: w }, tipo === 'cascara' ? '¡IIIH!' : '¡PUM!', tt, tt + 1200, 'golpe');
@@ -1420,12 +1433,12 @@ export class Eventos {
       this.vendas.set(id, { t0: tt, hasta });
       this._bubble(null, id, '¡UH AH!', tt, tt + 1300, 'normal', true);
       this.cue('sentarse', id);
-      this._log(tt, `${mono(id)} volvió con una venda en la cabeza y sigue tecleando`, `#${id + 1} vuelve con venda`);
+      this._detalle(tt, `${mono(id)} volvió con una venda en la cabeza y sigue tecleando`, `#${id + 1} vuelve con venda`);
       this._at(hasta, null, t2 => {
         if (this.vendas.get(id)?.hasta !== hasta) return;
         this.vendas.delete(id);
         this._bubble(null, id, '¡AH AH!', t2, t2 + 1300, 'normal', true);
-        this._log(t2, `${mono(id)} se sacó la venda: recuperado del todo`, `#${id + 1} se saca la venda`);
+        this._detalle(t2, `${mono(id)} se sacó la venda: recuperado del todo`, `#${id + 1} se saca la venda`);
       });
     });
   }
@@ -1508,7 +1521,7 @@ export class Eventos {
       const piso = this._pisoCerca(a, -1);
       this._vuela(inst, 'avion', de, a, t + c.soltarMs, piso, tt => this._pega(inst, de, a, tt));
     }
-    if (inst.fase === 'guerra' && this.hayJefe && inst.tiros >= inst.jefeTras) { inst.fase = 'jefe'; this._log(t, 'Tanto ruido que el jefe se dio cuenta: viene para acá', 'El jefe oye la guerra'); }
+    if (inst.fase === 'guerra' && this.hayJefe && inst.tiros >= inst.jefeTras) { inst.fase = 'jefe'; this._detalle(t, 'Tanto ruido que el jefe se dio cuenta: viene para acá', 'El jefe oye la guerra'); }
   }
   // El avión súper: a alguien lejos (el tercio más lejano de la sala). Cruza la sala alto, dos loops, planea y baja.
   _tirarSuper(inst, de, t) {
@@ -1548,7 +1561,7 @@ export class Eventos {
         const v = L.radio ? this._sumable(inst, a, t) : this.vec[a].find(x => !inst.tags.has(x) && !this.ocupado(x, t));
         if (v == null) break;
         alguien = true; this._unir(inst, v, t); this._bubble(inst, v, '¡UH UH AH AH!', t + 200 + i * 300, t + 1200 + i * 300, 'grito');
-        this._log(t, `${mono(v)} se sumó a la guerra de aviones`, `#${v + 1} se suma a la guerra`);
+        this._detalle(t, `${mono(v)} se sumó a la guerra de aviones`, `#${v + 1} se suma a la guerra`);
         // en las grandes, el que se suma a veces le tira a alguien nuevo (así la guerra se desparrama por la sala)
         this._at(t + this._u(c.pensarMs) + 300 + i * 400, inst, tt => this._tirar(inst, v, L.radio && this.rnd() < 0.4 ? (this._blanco(v, tt, inst) ?? this._otro(inst, v)) : this._otro(inst, v), tt));
       }
@@ -1592,7 +1605,7 @@ export class Eventos {
     this._end(inst, t);
     const s = Math.round(dur / 1000);
     if (!jefe) this._log(t, `Terminó la guerra de aviones: ${inst.tiros} aviones, ${inst.tags.size} monos; contentos, teclean más rápido ${s} s`, `Fin de la guerra: ${inst.tiros} aviones`);
-    else this._log(t, `Los ${inst.tags.size} de la guerra vuelven a teclear; se divirtieron y van más rápido ${s} s`, `Contentos: más rápido ${s} s`);
+    else this._detalle(t, `Los ${inst.tags.size} de la guerra vuelven a teclear; se divirtieron y van más rápido ${s} s`, `Contentos: más rápido ${s} s`);
   }
   _pose_avion(inst, id, now) {
     const tl = inst.lanza.get(id), tg = inst.golpe.get(id), c = this.cfg.avion;
@@ -1612,11 +1625,11 @@ export class Eventos {
     for (let k = 1; k <= 7; k++) { inst.tDoblez.push(t); t += c.dobleMs + k * c.dobleMasMs; }
     inst.tForcejeo = t; inst.tTira = t + c.forcejeoMs; inst.end = inst.tTira + c.tirarMs;
     this._bubble(inst, id, '¿UH?', now, now + 900);
-    this._log(now, `${mono(id)} agarra una hoja y la empieza a doblar por la mitad`, `#${id + 1} dobla una hoja`);
+    this._detalle(now, `${mono(id)} agarra una hoja y la empieza a doblar por la mitad`, `#${id + 1} dobla una hoja`);
     inst.tDoblez.forEach((td, k) => this._at(td, inst, tt => {
       this.cue('doblez', id);
       if (k >= 4) this._bubble(inst, id, k >= 6 ? '¡UH! ¡UH!' : '¡UH!', tt + 100, tt + 800);
-      if (k === 6) this._log(tt, `${mono(id)} lleva 7 dobleces: 2^7 = 128 capas`, `#${id + 1}: 7 dobleces, 128 capas`);
+      if (k === 6) this._detalle(tt, `${mono(id)} lleva 7 dobleces: 2^7 = 128 capas`, `#${id + 1}: 7 dobleces, 128 capas`);
     }));
     this._at(inst.tForcejeo, inst, tt => {
       this._bubble(inst, id, '¡GRRR!', tt, tt + 1100, 'grito'); this.cue('grito', id);
@@ -1654,7 +1667,7 @@ export class Eventos {
     inst.tag = this._mod(inst, id, { type: 'rubik', rateMul: 0, from: now, until: Infinity }).tag;
     inst.tFin = now + this._u(c.ms); inst.arma = arma ?? this.rnd() < c.pArma;
     this._bubble(inst, id, '¿UH UH?', now + 200, now + 1100);
-    this._log(now, `${mono(id)} agarró un cubo de Rubik y lo gira al azar`, `#${id + 1} gira un cubo de Rubik`);
+    this._detalle(now, `${mono(id)} agarró un cubo de Rubik y lo gira al azar`, `#${id + 1} gira un cubo de Rubik`);
     for (let t = now + 300; t < inst.tFin; t += c.giroMs) this._at(t, inst, () => this.cue('giro', id));
     this._at(inst.tFin, inst, t => inst.arma ? this._rubikArmado(inst, t) : this._rubikRevolea(inst, t));
     return inst;
@@ -1786,7 +1799,7 @@ export class Eventos {
     inst.abre = w.fallAt + 200; inst.cierra = w.fallEnd - 200;
     this._at(inst.abre, inst, () => this.cue('casillero', id));
     this._at(inst.cierra, inst, () => this.cue('casillero', id));
-    this._log(now, `${mono(id)} va a su casillero`, `#${id + 1} va al casillero`);
+    this._detalle(now, `${mono(id)} va a su casillero`, `#${id + 1} va al casillero`);
     const de = this._pto(o.X + lado * 3, 18, o.zc);
     if (cosa === 'bananas') {
       const tA = w.fallAt + c.abrirMs; w.cae = [tA + 350, tA + 350 + c.caidoMs];
@@ -1815,7 +1828,7 @@ export class Eventos {
       inst.cojin = { id, t0: t };
       this._bubble(inst, bromista, '¡JI JI!', t, t + 1100);
       this._pone(inst, bromista, 'aplaudir#1', t, t + 1100);
-      this._log(t, `${mono(bromista)} le puso un almohadón pedorro en la silla al #${id + 1}`, `#${bromista + 1} pone un almohadon`);
+      this._detalle(t, `${mono(bromista)} le puso un almohadón pedorro en la silla al #${id + 1}`, `#${bromista + 1} pone un almohadon`);
     });
     this._mod(inst, bromista, { type: 'juego', rateMul: 0, from: now + 1800, until: now + 3000 });
     this._at(w.end, inst, t => {

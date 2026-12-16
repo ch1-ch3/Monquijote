@@ -8,7 +8,7 @@ import { LINEA } from './modelo.js';
 import { N } from '../engine.js';
 
 export const CLAVE_BASE = 'monkijote.incremental.v1';
-// La chance de verdad (la bienvenida no miente, como la ley): una tecla al azar de N por letra, LINEA de un saque.
+// La chance de verdad (la bienvenida no miente, como la ley): una tecla al azar de N por letra, LINEA de corrido.
 const puntitos = x => x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export const CHANCE = (() => {
   const lg = LINEA.length * Math.log10(N), lgA = lg - Math.log10(365.25 * 86400), veces = Math.pow(10, lgA - Math.log10(1.38e10)); // a 1 tecla por segundo; el universo: 13.800 millones de años
@@ -39,14 +39,37 @@ export const CARTELES = {
         corto: 'Un teorema dice que un mono tecleando al azar, con tiempo infinito, escribe el Quijote.',
         puntos: ['Vos no tenés tiempo infinito.', 'Tenés una granja, unos maravedís y nada que perder.', `Primera prueba: que escriban <b>${LINEA}</b>.`] },
       { titulo: 'Las cuentas', epoca: 'Spoiler: no dan.',
-        corto: 'Que un mono la escriba de un saque tiene esta chance:', numero: `1 en ${CHANCE.uno}`,
+        corto: 'Que un mono la escriba de corrido, en un solo intento, tiene esta chance:', numero: `1 en ${CHANCE.uno}`,
         puntos: [`Tecleando sin parar: ${CHANCE.anios}, ${CHANCE.universos} la edad del universo.`, 'Que este juego saliera sin errores era igual de probable. Lo programó un mono.'] },
       { titulo: 'Cómo se le gana al azar', epoca: 'Con trampa no. Con más monos.',
         corto: 'Más monos, más rápido, más suerte. Así de científico.',
         puntos: ['<b>Comprá monos</b>: cada uno es un intento más por segundo.', '<b>Bananas</b>: teclean más rápido. No preguntes cómo.', '<b>La ley</b> te dice cuánto falta. Nunca miente (los monos sí).'] },
       { titulo: '¿Aceptás el desafío?', epoca: 'Lo último, antes de soltar a los monos.',
         corto: 'En la sala pasan cosas. Lo que tiene <b>?</b> se explica solo.',
-        puntos: ['La <b>banana dorada</b>: tocala rápido y todos teclean más.', 'La <b>fiesta</b>: cuando se llena la barra, armala.', 'Hay <b>monos famosos</b> escondidos. No te decimos cuáles.'] },
+        puntos: ['La <b>banana dorada</b>: tocala rápido y todos teclean más.', 'La <b>fiesta</b>: el botón «Fiesta» de abajo se llena solo con las palabras que cobran los monos de la sala. Cuando late, tocalo.', 'Hay <b>monos famosos</b> escondidos. No te decimos cuáles.'] },
+    ],
+  },
+  // La fiesta (2026-12-16, pedido del usuario: «no se explica cómo se llega»): sale la primera vez que la barra se llena.
+  fiesta: {
+    titulo: '¡La fiesta está lista!', epoca: 'Los monos juntaron ganas de bailar.',
+    mono: { esp: 'mandril', anim: 'aplaudir#3', variar: true },
+    corto: 'El botón «Fiesta», abajo, late: tocalo y arranca la fiesta.',
+    puntos: [
+      '<b>Cómo se llena</b>: solo, con cada palabra que cobran los monos de esta sala. Las largas la hacen saltar. Un récord o un «casi» también la empujan.',
+      '<b>Qué pasa</b>: bola de disco, luces y baile. Siguen tecleando, así que la ley no cambia.',
+      '<b>El premio</b>: al terminar, un montón de maravedís de golpe y un rato de monos inspirados que teclean el doble.',
+    ],
+  },
+  // El borrador (2026-12-16, pedido del usuario: que se entienda a largo plazo): sale la primera vez que se puede tirar.
+  borrador: {
+    titulo: 'Ya podés tirar el borrador', epoca: 'Cervantes también tachaba.',
+    mono: { esp: 'chimpance', anim: 'tirar#bollo', variar: true },
+    corto: 'Tirar el borrador es empezar la granja de nuevo, pero más fuerte que la vez anterior.',
+    puntos: [
+      '<b>Perdés</b>: maravedís, monos, bananas y reclutadores.',
+      '<b>Te quedás</b>: el mejor comienzo, los logros, los famosos, los adornos y una gota de <b>tinta</b>.',
+      '<b>Por qué conviene</b>: la tinta compra mejoras para siempre, y cada letra del mejor comienzo «releída» hace teclear más rápido a toda la granja nueva.',
+      '<b>Cuándo</b>: cuando la granja crece muy lento. Cada borrador pide 10 veces más que el anterior. Está en la pestaña «Borrador».',
     ],
   },
   reparto: {

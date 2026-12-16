@@ -104,7 +104,7 @@ function quijote(w, opts = {}) {
     'Escena: el mono sale caminando detrás del jefe hasta la puerta, con su pelaje');
   ok(r.varEntra != null && r.varEntra !== i.variante0 && s.variant === r.varEntra, `Escena: entra uno con otro pelaje (${i.variante0} → ${r.varEntra}) y el lugar #${r.id + 1} queda con el nuevo`);
   const lin = ['escribe sin errores el comienzo del Quijote', 'El jefe cortó', 'El jefe echa', 'Entró un mono nuevo'];
-  ok(lin.every(x => w.ev.log.some(l => l.text.includes(x))), `Bitácora: ${w.ev.log.filter(l => /Quijote|jefe|nuevo/.test(l.text)).map(l => '«' + l.text + '»').join(' · ')}`);
+  ok(lin.every(x => w.ev.todo.some(l => l.text.includes(x))), `Bitácora: ${w.ev.todo.filter(l => /Quijote|jefe|nuevo/.test(l.text)).map(l => '«' + l.text + '»').join(' · ')}`);
   ok(NOMBRES.quijote === 'Quijote' && TIPOS.quijote && TIPOS.mirar, `Nombres: «${NOMBRES.quijote}»; tipos para La ley «${TIPOS.quijote}», «${TIPOS.mirar}»`);
   const prueba = readFileSync(new URL('../js/prueba.js', import.meta.url), 'utf8');
   ok(/\['quijote', 'Quijote'/.test(prueba), 'Botón «Quijote» en Probar eventos (js/prueba.js)');
@@ -207,7 +207,7 @@ function quijote(w, opts = {}) {
     res.push({ k, via: i.via, exacto: txt === TEXTO.slice(0, i.kc), cortado: i.cortado, kc: i.kc, avisador: v, esVecino: w.ev.vec[i.escritor].includes(v),
       avisado: i.avisadoEn, jefeSale: q?.sale, jefeLlega: q?.llega, letrasAvisador,
       uhuh: w.cues.filter(c => c.n === 'uhuh' && c.id === v).length, globosTxt: r.globosTxt,
-      log: ['delató al', 'le avisó al jefe', 'El jefe llegó', 'El jefe echa', 'Entró un mono nuevo'].every(x => w.ev.log.some(l => l.text.includes(x))),
+      log: ['delató al', 'le avisó al jefe', 'El jefe llegó', 'El jefe echa', 'Entró un mono nuevo'].every(x => w.ev.todo.some(l => l.text.includes(x))),
       limpio: (run(w, w.t + 500), limpio(w)), nuevo: w.slots[i.escritor].variant !== i.variante0 });
   }
   const mn = f => Math.min(...res.map(f)), mx = f => Math.max(...res.map(f));

@@ -59,7 +59,8 @@ export const TONOS_FONDO = {
 };
 export const PARED_FONDO = { ...TONOS_FONDO.azul };
 const RELOJ = { z: 500, h: 80, r: 16 };              // reloj en la pared izquierda (r 11 → 16: marca el jornal y tiene que notarse)
-const CUADRO = { z0: 505, z1: 560, h0: 54, h1: 96 };  // cuadro en la pared derecha (z0: el borde de adelante) // F10: hasta acá llega la pared del dibujo; el piso lo dibuja la escena
+const CUADRO = { z0: 505, z1: 560, h0: 54, h1: 96 };
+const NFT = { z0: 580, z1: 612, h0: 62, h1: 94 };      // el mono NFT (2026-12-16), más al fondo en la misma pared  // cuadro en la pared derecha (z0: el borde de adelante) // F10: hasta acá llega la pared del dibujo; el piso lo dibuja la escena
 // F10 (D46): títere 3D horneado. U: px lógicos por unidad del títere por cada k (silla + mesa ≈ 31 u ≈ 18 px por k).
 // El ancla de un mono sentado es su lugar en el piso (s.ax, s.ay); la mesa larga la dibuja la escena (_mesa).
 export const AV_COMUN = Math.atan2(-36, 495), AV_SUPER = Math.atan2(-140, -370); // nariz de los aviones en el dibujo
@@ -397,17 +398,40 @@ export class Scene {
       for (const [a, l, w, col] of [[h, 0.42, 2.2, '#2c2a36'], [m, 0.66, 1.5, '#2c2a36'], [sg, 0.72, 0.8, '#d0342b']]) { c.strokeStyle = col; c.lineWidth = w / D; c.beginPath(); c.moveTo(...cara(a + Math.PI, r * 0.12)); c.lineTo(...cara(a, r * l)); c.stroke(); }
       c.fillStyle = '#d0342b'; c.beginPath(); c.arc(...cara(0, 0), 1.2 / D, 0, Math.PI * 2); c.fill(); c.lineCap = 'butt'; }
     // cuadro: marco de madera con relieve y el retrato de un mono con su banana, en la pared derecha
-    const img = this._retrato(); if (!img) return;
-    const XW = PARED, { z0, z1, h0, h1 } = CUADRO, X = XW - 1.6, pt = (X2, h, z) => { const p = proy(X2, h, z); return [p.x, p.y]; };
+    // (2026-12-16) el retrato del fundador se compra (deco 'cuadro'); cuando el fundador baja a pasear
+    // (js/granja_sala.js pone this.cuadroVacio), el marco queda vacío. El mono NFT (deco 'nft'), más al fondo.
+    if (this.deco?.has('cuadro')) this._enPared(c, this._retrato(!!this.cuadroVacio), CUADRO);
+    if (this.deco?.has('nft')) this._enPared(c, this._nft(), NFT);
+  }
+  // Un cuadro colgado en la pared derecha, en perspectiva (en tiras finas: cada una es casi plana y juntas la dan).
+  _enPared(c, img, { z0, z1, h0, h1 }) {
+    const D = this.SD, XW = PARED, X = XW - 1.6, pt = (X2, h, z) => { const p = proy(X2, h, z); return [p.x, p.y]; };
     const sombra = [pt(XW, h1 - 1.5, z1 - 1.5), pt(XW, h1 - 1.5, z0 - 2.5), pt(XW, h0 - 2.5, z0 - 2.5), pt(XW, h0 - 2.5, z1 - 1.5)];
     c.fillStyle = 'rgba(56,52,70,.25)'; c.beginPath(); c.moveTo(...sombra[0]); for (const q of sombra.slice(1)) c.lineTo(...q); c.fill();
     const tiras = 10, iw = img.width / tiras;
-    for (let i = 0; i < tiras; i++) { // en tiras finas: cada una es casi plana y juntas dan la perspectiva
+    for (let i = 0; i < tiras; i++) {
       const za = z1 + (z0 - z1) * i / tiras, zb = z1 + (z0 - z1) * (i + 1) / tiras, a = pt(X, h1, za), b = pt(X, h1, zb), d = pt(X, h0, za);
       c.save(); c.setTransform((b[0] - a[0]) * D / iw, (b[1] - a[1]) * D / iw, (d[0] - a[0]) * D / img.height, (d[1] - a[1]) * D / img.height, a[0] * D, a[1] * D);
-      c.imageSmoothingEnabled = true; c.drawImage(img, i * iw, 0, iw + 0.6, img.height, 0, 0, iw + 0.6, img.height); c.restore();
+      c.imageSmoothingEnabled = img.suave !== false; c.drawImage(img, i * iw, 0, iw + 0.6, img.height, 0, 0, iw + 0.6, img.height); c.restore();
     }
     c.imageSmoothingEnabled = false;
+  }
+  // El mono NFT (2026-12-16): un mono aburrido de perfil, gorrito y cara de «me da igual», sobre fondo de color plano,
+  // en pixel art de 24 × 24 con un marco fino negro (de galería). Un guiño a cierta colección de JPG carísimos.
+  _nft() {
+    if (this._nftCv) return this._nftCv;
+    const P = { '.': '#7fd6c2', '#': '#1b1720', p: '#7a5236', P: '#5a3a24', c: '#d9b48a', C: '#b8916a', o: '#ffffff', k: '#1b1720', h: '#e0453a', H: '#a82a24', l: '#8a2f2f', y: '#ffd23a' };
+    const M = [
+      '........................', '........................', '.......hhhhhhhh.........', '......hhhhhhhhhh........', '.....hhhhhhhhhhhHHH.....',
+      '.....HHHHHHHHHHHHHHHH...', '......#pppppppppp#......', '.....#pppppppppppp#.....', '....#pp#ppppppppppp#....', '....#p##pcccccccccp#....',
+      '....#pp#cooocccooocc#...', '.....#pccokkcccokkcc#...', '.....#pcCCCCcCCCCCcc#...', '.....#pccccccccccccc#...', '.....#ppcccccCCccccc#...',
+      '......#pccclllllllcc#...', '......#ppcccccccccc#....', '.......#ppppccccpp#.....', '........#pppppppp#......', '.........#pppppp#.......',
+      '........#pPPPPPPp#......', '.......#ppPyyyyPpp#.....', '......#pppPPPPPPppp#....', '......#pppppppppppp#....'];
+    const n = 24, e = 4, m = 3, cv = document.createElement('canvas'); cv.width = cv.height = n * e + 2 * m; const c = cv.getContext('2d');
+    c.fillStyle = '#141219'; c.fillRect(0, 0, cv.width, cv.height); c.fillStyle = '#f4f1e8'; c.fillRect(1, 1, cv.width - 2, cv.height - 2);
+    M.forEach((fila, y) => [...fila].forEach((k, x) => { c.fillStyle = P[k]; c.fillRect(m + x * e, m + y * e, e, e); }));
+    cv.suave = false;
+    return (this._nftCv = cv);
   }
   // Un casillero abierto (u: 0 cerrado → 1 abierto del todo): el hueco oscuro con un estante y cosas, y la puerta que gira
   // hacia la sala sobre la bisagra del fondo.
@@ -430,8 +454,11 @@ export class Scene {
   // El retrato (de frente, sin perspectiva): marco de madera con biseles iluminados y el fundador de la sala, un mono
   // viejo de canas, bigote y chivita blancos, anteojos, traje blanco y moñito de cordón, con su balde de bananas a
   // rayas (un guiño a cierto coronel de las presas fritas). Se arma una vez.
-  _retrato() {
-    if (this._ret) return this._ret;
+  _retrato(vacio = false) {
+    if (vacio) return (this._retV ||= this._dibujarRetrato(true));
+    return (this._ret ||= this._dibujarRetrato(false));
+  }
+  _dibujarRetrato(vacio) {
     const w = 120, h = 150, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d');
     const m = 12, tri = (pts, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(...pts[0]); for (const q of pts.slice(1)) c.lineTo(...q); c.fill(); };
     const elip = (x, y, rx, ry, col, rot = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); c.fill(); };
@@ -443,6 +470,13 @@ export class Scene {
     g = c.createRadialGradient(w / 2, h * 0.42, 4, w / 2, h * 0.42, 62); g.addColorStop(0, 'rgba(255,240,190,.5)'); g.addColorStop(1, 'rgba(255,240,190,0)');
     c.fillStyle = g; c.fillRect(m, m, w - 2 * m, h - 2 * m);
     c.save(); c.beginPath(); c.rect(m, m, w - 2 * m, h - 2 * m); c.clip();
+    retrato: {
+    if (vacio) { // el marco vacío: la marca más clara donde estaba él y un papelito pegado (un garabato, sin palabras)
+      elip(60, 70, 30, 34, 'rgba(255,255,255,.12)'); tri([[14, 140], [24, 112], [96, 112], [106, 140]], 'rgba(255,255,255,.12)');
+      c.fillStyle = '#f4efe2'; c.fillRect(44, 60, 32, 22); c.fillStyle = '#e0453a'; c.fillRect(57, 57, 6, 5);
+      c.strokeStyle = '#3d2814'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(49, 68); c.quadraticCurveTo(55, 63, 60, 68); c.quadraticCurveTo(65, 73, 71, 67); c.moveTo(49, 75); c.lineTo(67, 75); c.stroke();
+      break retrato;
+    }
     const X = 60;
     // traje blanco: hombros, solapas, camisa y el moñito de cordón negro
     tri([[14, 140], [20, 116], [42, 103], [78, 103], [100, 116], [106, 140]], '#ece8e0');
@@ -484,10 +518,11 @@ export class Scene {
     c.beginPath(); c.moveTo(-11, 0); c.lineTo(11, 0); c.lineTo(8, 24); c.lineTo(-8, 24); c.closePath(); c.fillStyle = '#f7f3e8'; c.fill(); c.save(); c.clip();
     c.fillStyle = '#c8282a'; for (let i = -12; i < 12; i += 6) c.fillRect(i, 0, 3, 24); c.restore();
     c.strokeStyle = '#5a1018'; c.lineWidth = 1; c.stroke(); c.fillStyle = '#e9e3d6'; c.fillRect(-12, -1, 24, 3); c.restore();
+    }
     c.restore();
     c.strokeStyle = '#3d2814'; c.lineWidth = 2; c.strokeRect(1, 1, w - 2, h - 2);
     c.fillStyle = '#e8c66a'; c.fillRect(w / 2 - 14, h - m + 3, 28, 6); // plaquita dorada
-    return (this._ret = cv);
+    return cv;
   }
   // Sombra suave (elipse con degradé) en coordenadas lógicas.
   _sombra(c, x, y, rx, ry, a) {

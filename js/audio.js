@@ -213,6 +213,10 @@ export class Audio {
     const x = id === 'jefe' ? (this.scene?.boss?.x ?? W / 2) : null;
     switch (nombre) {
       case 'grito': this.grito(id); break;
+      // (2026-12-16) el mono de los platillos, a oscuras: cuatro chasquidos metálicos (ruido agudo cortito), uno por golpe
+      case 'platillos': for (let i = 0; i < 4; i++) { // id: la x (lógica) donde está el juguete
+        this._tono({ x: id, tipo: 'square', f: [5200, 3800], dur: 0.12, cuando: i * 0.32, gain: 0.03, filtro: 7000 });
+        this._tono({ x: id, tipo: 'sawtooth', f: [7400, 6100], dur: 0.09, cuando: i * 0.32 + 0.01, gain: 0.02, filtro: 9000 }); } break;
       // el jefe reta a la sala (corta la guerra de aviones): rugido de gorila y todo lo demás baja mientras suena
       case 'rugido': { const v = this.tocar('rugido1', { x, gain: NIVEL.rugido, bus: 'voces' }); this._duck(v);
         if (v) { const d = v.s.buffer.duration; for (const b of ['efectos', 'camas']) { const g = this.bus[b].gain, v0 = g.value; g.setTargetAtTime(v0 * 0.25, this.t, 0.03); g.setTargetAtTime(v0, this.t + d, 0.4); } } break; }

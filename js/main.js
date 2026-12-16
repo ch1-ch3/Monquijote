@@ -197,7 +197,7 @@ function abrirGranja(animar) {
   granja.alAlbum = pag => tienda.anotar?.(`Álbum: página ${pag} completa. Maravedís ×${String(tienda.G.CONF.album.efecto).replace('.', ',')} más.`, 'gag');
   granja.jefe = tools.jefe;
   // Los famosos (2026-12-16): el aviso de arriba (como un logro, con su poder), el diario y la galería
-  granja.alFamoso = f => { avisoLogro(stage, { nombre: f.nombre, desc: f.poder(), famoso: true }); tienda.anotar?.(`¡Llegó ${f.nombre}! ${f.poder()}`); tienda.guardar(); tienda.dibujar(); };
+  granja.alFamoso = f => { avisoLogro(stage, { id: f.id, nombre: f.nombre, desc: f.poder(), famoso: true }); tienda.anotar?.(`¡Llegó ${f.nombre}! ${f.poder()}`); if (f.gag) tienda.anotar?.(f.gag, 'gag'); tienda.guardar(); tienda.dibujar(); };
   granja.alHito = (t, n) => { tienda.anotar?.(`¡Hito! ${fmtNumFiesta(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}: teclean ×${String(tienda.G.efectoHito(tienda.p ?? {})).replace('.', ',')}.`); tienda.dibujar(); };
   granja.activar(tienda.p, { animar: animar ?? !habia });
   if (window.RM) window.RM.granja = { tienda, sala: granja };

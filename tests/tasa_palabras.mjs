@@ -11,7 +11,7 @@ const HORAS = Number(process.argv[2] || 2);
 
 // ---- 1) La lista
 {
-  ok(PALABRAS.length >= 3000 && PALABRAS.length <= 5000, `Lista: ${PALABRAS.length} palabras (entre 3.000 y 5.000)`);
+  ok(PALABRAS.length >= 3000 && PALABRAS.length <= 6000, `Lista: ${PALABRAS.length} palabras (entre 3.000 y 6.000; 2026-12-16: + el vocabulario del Quijote)`);
   ok(new Set(PALABRAS).size === PALABRAS.length, 'Lista: sin duplicados');
   ok(PALABRAS.every(w => /^[A-ZÑ]+$/.test(w)), 'Lista: solo A–Z y Ñ en mayúsculas (sin tildes, sin diéresis)');
   ok(PALABRAS.every(w => w.length >= MIN_LEN), 'Lista: todas de 4 letras o más');

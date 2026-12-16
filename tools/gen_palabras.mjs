@@ -1,5 +1,5 @@
 // Genera js/palabras.js desde tools/gen_palabras_datos.mjs:  node tools/gen_palabras.mjs
-import { NOMBRES, VERBOS, EXTRA } from './gen_palabras_datos.mjs';
+import { NOMBRES, VERBOS, EXTRA, QUIJOTE } from './gen_palabras_datos.mjs';
 import { writeFileSync } from 'node:fs';
 
 const out = new Set();
@@ -26,6 +26,7 @@ for (const v of VERBOS.split(/\s+/).filter(Boolean)) {
   const stemCh = STEM.has(v); for (const s of set) { if (stemCh && (s === 'A' || s === 'E')) continue; if (stemCh && t === 'IR' && (s === 'IERON' || s === 'IENDO')) continue; add(stem + s); }
 }
 for (const w of EXTRA.split(/\s+/).filter(Boolean)) add(w);
+for (const w of QUIJOTE.split(/\s+/).filter(Boolean)) add(w); // el vocabulario del libro (2026-12-16)
 const BANNED = new Set([]); for (const b of BANNED) out.delete(b);
 const arr = [...out].sort((a, b) => a.length - b.length || a.localeCompare(b, 'es'));
 const lines = []; let cur = '';

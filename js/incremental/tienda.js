@@ -6,12 +6,12 @@ import * as M from './modelo.js';
 import { lienzoBanana } from '../banana_px.js';
 import * as G from './granja.js';
 import { randFloat } from '../rng.js';
-import { CLAVE_BASE, mostrarCartel, yaVisto } from './cartel.js';
+import { CLAVE_BASE, mostrarCartel, yaVisto, abrirPergamino } from './cartel.js';
 import { coma, fmtNum, fmtCorto, fmtLg, fmtT, fmtEsperaLg, fmtDur } from './formato.js';
 import { botonAyuda, mostrarAyuda } from './ayudas.js';
 import { efectoCompra, efectoTinta } from './compra.js';
-import { LOGROS, revisarLogros, cuantosLogros } from './logros.js';
-import { FAMOSOS, cuantosFamosos } from './famosos.js';
+import { LOGROS, revisarLogros, cuantosLogros, NIVELES } from './logros.js';
+import { FAMOSOS, FAMOSO, cuantosFamosos } from './famosos.js';
 import { medir } from '../medir.js';
 
 export const CLAVE = CLAVE_BASE;
@@ -182,11 +182,14 @@ export function montarTienda(root, ganchos = {}) {
     if (p.ganado >= 34) gagUnaVez('real', 'Tu granja juntó un real (34 maravedís). Con medio real se compraban los cuadernos de Cide Hamete en Toledo.');
     if (p.plata >= 375) gagUnaVez('ducado', '¡Tu granja ya vale un ducado! (375 maravedís)');
     if (p.plata >= 290.5 && gags.ducado) gagUnaVez('tasa', 'La primera edición del Quijote se tasó en 290 maravedís y medio (83 pliegos a 3 y medio cada uno). Ya podés comprarte uno. No lo vas a leer: tenés monos que lo escriben.');
+    if (p.plata < 1 && G.ingreso(p) <= 0) p.sinBlanca = 1;
     if (p.plata < 1 && G.ingreso(p) <= 0) gagUnaVez('blanca' + p.borradores.length, 'Estás sin blanca: la blanca era medio maravedí, y no tenés ni eso.');
   }
 
   // ---------------- Tienda ----------------
   const DESC_DECO = id => { if (id === 'gabinete') return `Cuatro casilleros más contra la pared: los monos guardan sus cosas (y a veces sacan algo). Ánimo mínimo +${Math.round(G.CONF.gabinetes.piso * 100)} %.`;
+    if (id === 'nft') return 'Un mono aburrido, en un cuadro carísimo. No sube el ánimo de nadie: es un JPG. Pero es tuyo (más o menos).';
+    if (id === 'cuadro') return `El retrato del mono que fundó la granja, en la pared. Ánimo mínimo +${Math.round(G.CONF.deco.find(x => x.id === 'cuadro').piso * 100)} %. Dicen que a veces el marco queda vacío…`;
     const d = G.CONF.deco.find(x => x.id === id); return `Adorno para la sala, para siempre: ánimo mínimo +${Math.round(d.piso * 100)} % (con ánimo lleno teclean ×${1 + G.CONF.animo.efecto}).`; };
   const DESC = {
     capataz: () => G.CONF.reparto ? `trae contratos por ${coma(String(G.CONF.valor))} maravedís de precio base por segundo (van según el Reparto)`
@@ -240,14 +243,21 @@ export function montarTienda(root, ganchos = {}) {
   }
   // Las tarjetas van por sector (la hoja donde trabaja lo que se compra); lo que sirve a los dos, aparte. Con el Reparto
   // el capataz trae monos de letras y aulladores: es de toda la granja.
-  const GRUPOS = { letras: ['Sector de letras', 'secPlata'], palabras: ['Sector de palabras', 'secPalabras'], granja: ['Para toda la granja'], oficina: ['La oficina', 'deco'] };
+  // (2026-12-16, pedido del usuario: «me pierdo»): cada sector con su color, su dibujito en pixel art y una línea que
+  // dice para qué es. El color pinta el título y el borde de las tarjetas de ese sector.
+  const GRUPOS = {
+    letras: ['Sector de letras', 'secPlata', 'Monos que teclean letra por letra.'],
+    palabras: ['Sector de palabras', 'secPalabras', 'Monos que gritan palabras enteras.'],
+    granja: ['Para toda la granja', null, 'Sirve a los dos sectores a la vez.'],
+    oficina: ['La oficina', 'deco', 'Adornos de la sala: monos más contentos.'],
+  };
   const grupoDe = op => op.deco ? 'oficina' : op.sec ? (op.sec === 'palabras' ? 'palabras' : 'letras')
     : op.id === 'capatazP' ? 'palabras' : op.id === 'capataz' && !G.CONF.reparto ? 'letras' : 'granja';
   const cajas = new Map();
   function armarGrupos() {
-    for (const [k, [titulo, ayuda]] of Object.entries(GRUPOS)) {
+    for (const [k, [titulo, ayuda, sub]] of Object.entries(GRUPOS)) {
       const g = document.createElement('div'); g.className = 'grupo'; g.dataset.grupo = k;
-      g.innerHTML = `<h3>${titulo}${ayuda ? botonAyuda(ayuda, titulo) : ''}</h3>`;
+      g.innerHTML = `<h3><img class="ico-grupo" alt="" src="${iconoGrupo(k)}">${titulo}${ayuda ? botonAyuda(ayuda, titulo) : ''}</h3><p class="sub-grupo">${sub}</p>`;
       $('compras').appendChild(g); cajas.set(k, g);
     }
   }
@@ -271,6 +281,8 @@ export function montarTienda(root, ganchos = {}) {
           if (G.comprar(p, o)) {
             efectoVivo(); dibujar(); saltar(b.querySelector('.nom')); saltar($('plata')); medir('compra_' + o.id);
             ganchos.alComprar?.(o, efecto, b);
+            if (o.deco === 'nft') anotar('Compraste el mono NFT. Ya vale la mitad.', 'gag');
+            if (o.deco === 'cuadro') anotar('Colgaron el retrato del fundador. Te mira. Te sigue con los ojos.', 'gag');
           }
         });
         cajas.get(grupoDe(op)).appendChild(fila); botones.set(op.id, b);
@@ -355,13 +367,19 @@ export function montarTienda(root, ganchos = {}) {
   function dibujarBorrador() {
     const req = G.requisito(p), lg = p.ganado > 0 ? Math.log10(p.ganado) : 0, n = p.borradores.length;
     const ord = NOMBRE_ORD[n] ?? `${n + 1}.º`;
+    // (2026-12-16, pedido del usuario: que se entienda a largo plazo) en tres renglones: cuándo, qué se pierde y qué se
+    // gana, con el número de hoy (releer con el mejor comienzo de ahora) para que se vea por qué conviene.
+    const hoy = Math.pow(G.releerDe(p), p.mejor), ya = p.releidas ? Math.pow(G.releerDe(p), p.releidas) : 1;
     const txt = `<div>Para tirar el ${ord} borrador hay que ganar <b>${fmtCorto(Math.pow(10, req))}</b> maravedís en él. Llevás <b>${fmtCorto(p.ganado)}</b>.</div>` +
-      `<div class="tenue">Tirarlo reinicia maravedís, monos, bananas y capataces. Quedan el mejor comienzo y la tinta (1 por borrador). ` +
-      `Al releerlo, cada letra del mejor comienzo da ritmo ×${coma(String(G.CONF.releer))}` +
-      (p.releidas ? ` (ahora ${p.releidas} letras: ×${coma(Math.pow(G.CONF.releer, p.releidas).toFixed(2))})` : '') + '.</div>';
+      `<ul class="borr-puntos"><li><b>Perdés</b> maravedís, monos, bananas y reclutadores.</li>` +
+      `<li><b>Te quedás</b> con el mejor comienzo, los logros, los famosos, los adornos y <b>1 tinta</b> para mejoras que no se pierden nunca.</li>` +
+      `<li><b>La granja nueva arranca más rápido</b>: al releer, cada letra del mejor comienzo da ritmo ×${coma(String(G.releerDe(p)))}. ` +
+      `Hoy serían ${p.mejor} letras: <b>×${coma(hoy.toFixed(2))}</b>${p.releidas ? ` (ya tenés ×${coma(ya.toFixed(2))})` : ''}.</li></ul>` +
+      `<div class="tenue">Conviene cuando la granja ya crece muy lento. Cada borrador pide 10 veces más que el anterior.</div>`;
     if ($('borrTexto').dataset.html !== txt) { $('borrTexto').innerHTML = txt; $('borrTexto').dataset.html = txt; }
     $('borrBarra').style.width = `${Math.min(100, 100 * lg / req)}%`;
-    { const ok = G.puedeTirar(p); $('tirar').disabled = !ok; if (ok && !$('tirar')._ok) avisarPestana('borrador'); $('tirar')._ok = ok; }
+    { const ok = G.puedeTirar(p); $('tirar').disabled = !ok; if (ok && !$('tirar')._ok) avisarPestana('borrador'); $('tirar')._ok = ok;
+      if (ok && !gags.cartelBorrador) { gags.cartelBorrador = true; mostrarCartel('borrador'); } }
     const mt = $('mejorasTinta');
     const html = Object.entries(G.MEJORAS_TINTA).map(([k, m]) =>
       `<button type="button" class="compra" data-mejora="${k}" ${p.tinta < 1 ? 'disabled' : ''}><span class="nom">${m.nombre} · nivel ${p[k]}</span><span class="precio">1 tinta</span><span class="desc">${m.desc()}</span></button>`).join('');
@@ -453,8 +471,9 @@ export function montarTienda(root, ganchos = {}) {
   // Al arrancar se marcan sin festejo los que la partida ya cumplía; después, cada uno sale con su aviso y queda en la grilla.
   let tLogros = 0;
   revisarLogros(p); dibujarLogros();
+  partidaDe = () => p;
   function logro(l) {
-    anotar(`🏅 Logro: «${l.nombre}». Maravedís ×${G.CONF.logro} (van ×${coma(Math.pow(G.CONF.logro, cuantosLogros(p)).toFixed(2))}).`, 'gag');
+    anotar(`🏅 Logro${l.nivel === 'platino' ? ' de PLATINO' : ` de ${l.nivel}`}: «${l.nombre}». Maravedís ×${coma(String(G.CONF.logro))} (van ×${coma(multLogros(p).toFixed(2))}).`, 'gag');
     dibujarLogros(l.id);
     avisarPestana('coleccion');
     if (ganchos.alLogro) ganchos.alLogro(l, cuantosLogros(p)); else avisoLogro(document.body, l);
@@ -473,12 +492,19 @@ export function montarTienda(root, ganchos = {}) {
     const ult = Object.entries(p.album || {}).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([w]) => w).join(' · ');
     if ($('albumUlt').textContent !== ult) $('albumUlt').textContent = ult ? 'Últimas: ' + ult : 'Todavía ninguna: las palabras que escriben los monos de la sala se pegan acá.';
   }
+  // (2026-12-16, pedido del usuario: «no puedo rever qué logro acabo de ganar») cada medalla es un botón que abre su
+  // ficha; arriba, cuántos de cada nivel y el último que salió (también se abre). Los ocultos sin conseguir: «???».
   function dibujarLogros(nuevo) {
     const g = $('logrosGrid'); if (!g) return;
-    $('logrosRes').textContent = `${cuantosLogros(p)} de ${LOGROS.length} · maravedís ×${coma(Math.pow(G.CONF.logro, cuantosLogros(p)).toFixed(2))}`;
-    g.innerHTML = LOGROS.map(l => { const ok = !!p.logros?.[l.id];
-      return `<span class="medalla${ok ? ' ok' : ''}${l.id === nuevo ? ' nueva' : ''}" style="--med:url(${medallaURL(ok)})" title="${ok ? l.nombre + ': ' : '???: '}${l.desc}"></span>`; }).join('');
+    const por = { bronce: 0, plata: 0, oro: 0, platino: 0 }; for (const l of LOGROS) if (p.logros?.[l.id]) por[l.nivel]++;
+    const ultimo = LOGROS.filter(l => p.logros?.[l.id]).sort((a, b) => p.logros[b.id] - p.logros[a.id])[0];
+    $('logrosRes').innerHTML = `${cuantosLogros(p)} de ${LOGROS.length} · ${Object.entries(por).map(([k, n]) => `<span class="niv ${k}">${n} ${k}</span>`).join(' ')} · maravedís ×${coma(multLogros(p).toFixed(2))}`
+      + (ultimo ? ` <button type="button" class="ultimo-logro" data-logro="${ultimo.id}">último: «${ultimo.nombre}»</button>` : '');
+    g.innerHTML = LOGROS.map(l => { const ok = !!p.logros?.[l.id], ve = ok || !l.oculto;
+      return `<button type="button" class="medalla ${l.nivel}${ok ? ' ok' : ''}${l.id === nuevo ? ' nueva' : ''}" data-logro="${l.id}" style="--med:url(${medallaURL(ok, l.nivel)})" title="${ve ? l.nombre : '???'}${ok ? '' : ' (todavía no)'}" aria-label="${ve ? l.nombre : 'Logro oculto'}"></button>`; }).join('');
   }
+  root.querySelector('#logros')?.addEventListener('click', e => { const b = e.target.closest('[data-logro]'); if (b) mostrarLogro(LOGROS.find(l => l.id === b.dataset.logro), p); });
+  root.querySelector('#famososGrid')?.addEventListener('click', e => { const b = e.target.closest('[data-famoso]'); if (b) mostrarFamoso(FAMOSO[b.dataset.famoso], p); });
 
   // Los famosos (2026-12-16): una ficha por cada uno; sin conseguir, la silueta «???» con su pista. El retrato es el
   // mismo títere de la sala (retrato.js), en su pose.
@@ -488,7 +514,7 @@ export function montarTienda(root, ganchos = {}) {
     $('famososRes').textContent = `${n} de ${FAMOSOS.length}`;
     if (g._k !== k) { if (g._k != null) avisarPestana('coleccion'); g._k = k;
       g.innerHTML = FAMOSOS.map(f => { const ok = G.tieneFamoso(p, f.id);
-        return `<div class="famoso${ok ? ' ok' : ''}"><canvas data-f="${f.id}"></canvas><div><b>${ok ? f.nombre : '???'}</b><span>${ok ? f.poder() : f.pista}</span></div></div>`; }).join(''); }
+        return `<button type="button" class="famoso${ok ? ' ok' : ''}" data-famoso="${f.id}"><canvas data-f="${f.id}"></canvas><div><b>${ok ? f.nombre : '???'}</b><span>${ok ? f.poder() : f.pista}</span></div></button>`; }).join(''); }
     // el retrato se arma cuando la ficha se ve (con el panel cerrado el canvas mide 0)
     const faltan = [...g.querySelectorAll('canvas:not(.listo)')].filter(cv => cv.clientWidth > 0);
     if (faltan.length) { for (const cv of faltan) cv.classList.add('listo'); import('./retrato.js').then(r => { for (const cv of faltan) r.retrato(cv, { esp: cv.dataset.f, anim: 'parado' }).then(ok => ok || cv.classList.remove('listo')); }); }
@@ -520,15 +546,64 @@ export function montarTienda(root, ganchos = {}) {
   };
 }
 
+// Los dibujitos de los sectores de la tienda, 12×12 en pixel art (mismo borde oscuro que las medallas y las bananas):
+// una tecla (letras), un globo con renglones (palabras), un granero (toda la granja) y una maceta (la oficina).
+const ICO_PAL = { '#': '#2a2433', w: '#f4efe2', g: '#9aa3b0', k: '#2f3646', r: '#c0392b', R: '#8e2a20', v: '#5fbf4a', V: '#2f7a2c', o: '#c8703a', O: '#8a4a22', c: '#5ad8ff', n: '#ff9f43' };
+const ICO = {
+  letras: ['............', '.##########.', '.#wwwwwwww#.', '.#wwwkkwww#.', '.#wwkwwkww#.', '.#wwkkkkww#.', '.#wwkwwkww#.', '.#wwkwwkww#.', '.#wwwwwwww#.', '.#gggggggg#.', '.##########.', '............'],
+  palabras: ['..########..', '.#wwwwwwww#.', '#wwwwwwwwww#', '#wnnnnnnnww#', '#wwwwwwwwww#', '#wnnnnnwwww#', '#wwwwwwwwww#', '.#wwwwwwww#.', '..###ww###..', '....#w#.....', '....##......', '............'],
+  granja: ['.....##.....', '....#rr#....', '...#rrrr#...', '..#rrRrrr#..', '.#rrrrrrRr#.', '#rrRrrrrrrr#', '.#rwwwwwwr#.', '.#rwkwwkwr#.', '.#rwwkkwwr#.', '.#rwkwwkwr#.', '.#rwwwwwwr#.', '.##########.'],
+  oficina: ['...vv..vv...', '..vVvv.vVv..', '...vVvvVv...', '....vVVv....', '.vv..vV..vv.', '.vVv.vV.vVv.', '..vvvvVvvv..', '..########..', '...#oooO#...', '...#oooO#...', '....#oO#....', '....####....'],
+};
+const ICOS = {};
+export function iconoGrupo(k) {
+  if (ICOS[k]) return ICOS[k];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 12; const c = cv.getContext('2d');
+  ICO[k].forEach((fila, y) => [...fila].forEach((ch, x) => { if (ICO_PAL[ch]) { c.fillStyle = ICO_PAL[ch]; c.fillRect(x, y, 1, 1); } }));
+  return (ICOS[k] = cv.toDataURL());
+}
+
+// Lo que multiplican los logros juntos (el platino, además, ×CONF.platino): lo mismo que G.multPlata.
+const multLogros = p => Math.pow(G.CONF.logro, cuantosLogros(p)) * (p.logros?.platino ? G.CONF.platino : 1);
+// La partida que se está jugando (para abrir la ficha de un logro desde su aviso).
+let partidaDe = () => null;
+const NOM_NIVEL = { bronce: 'Logro de bronce', plata: 'Logro de plata', oro: 'Logro de oro', platino: '¡Logro de PLATINO!' };
+// La ficha de un logro, en un pergamino (como los «?»): la medalla grande, qué pide, cuándo salió y qué da.
+export function mostrarLogro(l, p = partidaDe()) {
+  if (!l) return false;
+  const t = p?.logros?.[l.id], ok = !!t, ve = ok || !l.oculto;
+  const puntos = ok ? [`Lo ganaste a ${fmtDur(t)} de partida.`, `Da maravedís ×${coma(String(G.CONF.logro))}${l.nivel === 'platino' ? ` y ×${coma(String(G.CONF.platino))} más` : ''}. Todos juntos: ×${coma(multLogros(p).toFixed(2))}.`]
+    : [ve ? 'Todavía no lo tenés.' : 'Es un logro oculto: no dice qué pide. Se descubre jugando.'];
+  const html = `<p class="numero"><img class="medalla-grande" alt="" src="${medallaURL(ok, l.nivel)}"></p><p class="corto">${ve ? l.desc : '???'}</p><ul class="puntos">${puntos.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  return !!abrirPergamino({ titulo: ve ? l.nombre : 'Logro oculto', epoca: NOM_NIVEL[l.nivel] + (l.oculto ? ' · oculto' : ''), html, globo: ok ? '¡UH UH!' : null, boton: 'Cerrar', clase: 'panfleto logro-ficha ' + l.nivel, demora: 450,
+    mono: ok ? { esp: 'capuchino', anim: 'aplaudir#1', variar: true } : { esp: 'chimpance', anim: 'atento', variar: true } });
+}
+// La ficha de un famoso: sin conseguir, solo la pista (y un chimpancé común abajo: no se revela el dibujo).
+export function mostrarFamoso(f, p = partidaDe()) {
+  if (!f) return false;
+  const ok = G.tieneFamoso(p, f.id);
+  const html = ok ? `<p class="corto">${f.poder()}</p><ul class="puntos"><li>${f.como()}</li>${f.gag ? `<li><i>${f.gag}</i></li>` : ''}</ul>`
+    : `<p class="corto"><i>${f.pista}</i></p><ul class="puntos"><li>Todavía no llegó. Cuando llegue, se queda para siempre.</li></ul>`;
+  return !!abrirPergamino({ titulo: ok ? f.nombre : '???', epoca: ok ? 'Famoso' : 'Famoso escondido', html, globo: null, boton: 'Cerrar', clase: 'panfleto', demora: 450,
+    mono: ok ? { esp: f.id, anim: 'parado' } : { esp: 'chimpance', anim: 'atento', variar: true } });
+}
+
 // El aviso de un logro: medalla que entra por la derecha con el nombre (en la sala lo pone js/granja_sala.js en el escenario).
 // Medalla en pixel art 16×20 (como las bananas y la bola): cinta de tela con raya, la moneda con borde, brillo arriba a
 // la izquierda y una pluma grabada. Bloqueada: la misma silueta en gris con un «?».
 const MED = {};
-export function medallaURL(ok) {
-  if (MED[ok]) return MED[ok];
+// (2026-12-16) un color por nivel: cinta y moneda de bronce, plata, oro o platino (blanco azulado, con más brillo).
+const MED_PAL = {
+  bronce: ['#7a4a9a', '#e8d6f4', '#ffd9b0', '#e09a5a', '#b86a32', '#6a3a14'],
+  plata: ['#2f62b4', '#d8e6fa', '#ffffff', '#dfe6ef', '#a9b4c4', '#5a6474'],
+  oro: ['#c0392b', '#f4e4bc', '#fff6b0', '#ffd23a', '#e0a020', '#8a5a12'],
+  platino: ['#1a1a2a', '#9fe8ff', '#ffffff', '#e2f6ff', '#9fd8f0', '#3f6f8a'],
+};
+export function medallaURL(ok, nivel = 'oro') {
+  const k = ok + nivel; if (MED[k]) return MED[k];
   const cv = document.createElement('canvas'); cv.width = 16; cv.height = 20; const c = cv.getContext('2d');
   const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); }, B = '#2a2433';
-  const [cin1, cin2, o1, o2, o3, o4] = ok ? ['#c0392b', '#f4e4bc', '#fff6b0', '#ffd23a', '#e0a020', '#8a5a12'] : ['#4a5368', '#6f7b95', '#8a90a2', '#5e6478', '#4a4f60', '#2e3240'];
+  const [cin1, cin2, o1, o2, o3, o4] = ok ? MED_PAL[nivel] || MED_PAL.oro : ['#4a5368', '#6f7b95', '#8a90a2', '#5e6478', '#4a4f60', '#2e3240'];
   // cinta en V
   R(3, 0, 4, 8, B); R(9, 0, 4, 8, B); R(4, 0, 2, 7, cin1); R(10, 0, 2, 7, cin1); R(5, 0, 1, 7, cin2); R(10, 0, 1, 7, cin2);
   // moneda: círculo de radio 6 centrado en (8,13)
@@ -539,9 +614,10 @@ export function medallaURL(ok) {
     R(x, y, 1, 1, col);
   }
   if (ok) { R(6, 10, 1, 1, '#fff'); R(5, 11, 1, 1, '#fff');                                     // brillo
-    R(9, 10, 1, 1, o4); R(8, 11, 1, 1, o4); R(8, 12, 1, 1, o4); R(7, 13, 1, 1, o4); R(7, 14, 1, 1, o4); R(6, 15, 1, 1, o4); R(10, 10, 1, 2, o3); } // pluma
+    R(9, 10, 1, 1, o4); R(8, 11, 1, 1, o4); R(8, 12, 1, 1, o4); R(7, 13, 1, 1, o4); R(7, 14, 1, 1, o4); R(6, 15, 1, 1, o4); R(10, 10, 1, 2, o3); // pluma
+    if (nivel === 'platino') { R(11, 9, 1, 1, '#fff'); R(12, 8, 1, 1, '#9fe8ff'); R(3, 16, 1, 1, '#fff'); R(13, 15, 1, 1, '#9fe8ff'); } } // destellos
   else { R(7, 10, 2, 1, o4); R(9, 11, 1, 1, o4); R(8, 12, 1, 1, o4); R(8, 13, 1, 1, o4); R(8, 15, 1, 1, o4); }                     // «?»
-  return (MED[ok] = cv.toDataURL());
+  return (MED[k] = cv.toDataURL());
 }
 // Los avisos salen de a uno (2026-12-16, pedido del usuario: nada encima de otra cosa): si llegan varios juntos esperan
 // en fila, cada uno a la vista 3 s; con muchos en fila van más rápido (hasta 1,4 s cada uno).
@@ -556,7 +632,14 @@ function siguienteLogro(donde, c) {
   const ms = Math.max(1400, 3000 - c.fila.length * 400);
   const d = document.createElement('div'); d.className = 'aviso-logro'; d.setAttribute('role', 'status');
   d.style.animationDuration = `.45s, .4s`; d.style.animationDelay = `0s, ${(ms - 400) / 1000}s`;
-  if (l.famoso) d.classList.add('famoso');
-  d.innerHTML = `<span class="medalla ok" style="--med:url(${medallaURL(true)})"></span><span><small>${l.famoso ? '¡Llegó un famoso!' : '¡Logro!'}</small><b>${l.nombre}</b><em>${l.desc}</em></span>`;
-  donde.append(d); setTimeout(() => { d.remove(); siguienteLogro(donde, c); }, ms + 50);
+  if (l.famoso) d.classList.add('famoso'); else d.classList.add(l.nivel || 'oro');
+  // (2026-12-16) el aviso se puede tocar: abre la ficha (con el mouse encima, espera)
+  const titulo = l.famoso ? '¡Llegó un famoso!' : l.nivel === 'platino' ? '¡PLATINO!' : `¡Logro de ${l.nivel || 'oro'}!`;
+  d.innerHTML = `<span class="medalla ok" style="--med:url(${medallaURL(true, l.nivel || 'oro')})"></span><span><small>${titulo}</small><b>${l.nombre}</b><em>${l.desc}</em><i class="toca">tocá para ver</i></span>`;
+  d.addEventListener('click', e => { e.stopPropagation(); l.famoso ? mostrarFamoso(FAMOSO[l.id]) : mostrarLogro(l); });
+  donde.append(d);
+  let fin = performance.now() + ms + 50;
+  const mirar = () => { if (d.matches(':hover')) { fin = performance.now() + 900; d.style.animationPlayState = 'paused'; } else d.style.animationPlayState = '';
+    if (performance.now() >= fin) { d.remove(); siguienteLogro(donde, c); } else setTimeout(mirar, 150); };
+  setTimeout(mirar, 150);
 }

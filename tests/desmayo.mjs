@@ -50,13 +50,14 @@ const limpio = w => w.eng.monkeys.every(m => !m.mods.length && Math.abs(m.rate -
   const tecleaConVenda = letras.filter(e => e.monkeyId === id && e.t > inst.fin).length;
   run(w, Math.max(w.t, v.hasta) + 1000);
   ok(!w.ev.vendas.has(id) && limpio(w), `Se sacó la venda y todo queda en base (tecleó ${tecleaConVenda} letras con la venda puesta)`);
-  const log = w.ev.log.map(l => l.text).join(' | ');
+  const log = w.ev.todo.map(l => l.text).join(' | ');
   ok(['se desmayó', 'Suena la sirena', 'Llegaron los médicos', 'se llevan', 'volvió con una venda', 'se sacó la venda'].every(x => log.includes(x)), 'Bitácora: desmayo, sirena, llegada, se lo llevan, vuelve con venda y se la saca');
 }
 
 // 2) Torpe: con una cáscara o chocando una mesa se les cae la camilla, pero siempre se lo llevan
 for (const torpe of ['cascara', 'mesa']) {
   const w = mundo(11 + torpe.length); run(w, 1000);
+  if (torpe === 'cascara') w.ev.addPeel(320, 260, 2, null); // 2026-12-16: la cáscara tiene que estar en el piso (no sale de la nada)
   const inst = w.ev.disparar('desmayo', w.t, { torpe }); let cae = 0, peelAntes = 0, llena = 0;
   run(w, w.t + 120000, t => {
     const r = w.ev.walkers.find(x => x.rescate); if (!r) return;

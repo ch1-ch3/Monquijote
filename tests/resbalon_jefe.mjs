@@ -80,12 +80,12 @@ function resbalon(w, opts = {}) {
   const a = w.ev.disparar('antojo', w.t); const ida = a.ids[0]; run(w, w.t + 3000);
   const pa = w.ev.getPeels().find(p => p.dueno === ida);
   ok(!!pa && w.ev.duenoDe(pa) === ida, `Dueño: la cáscara del antojo es del mono #${ida + 1}`);
-  // el resbalón de mono sin cáscaras crea una sin dueño
+  // el resbalón de mono sin cáscaras no pasa: no crea ninguna (2026-12-16, pedido del usuario: nada de la nada)
   const w2 = mundo2(4); run(w2, 1000);
-  w2.ev.disparar('resbalon', w2.t); const pr = w2.ev.getPeels()[0];
-  ok(pr && w2.ev.duenoDe(pr) === null, 'Dueño: la que crea el resbalón de mono (no había ninguna) queda sin dueño');
-  // la camilla torpe: la cáscara se crea y se pisa en el mismo momento (sin dueño, nunca queda en el piso)
+  ok(w2.ev.disparar('resbalon', w2.t) === null && w2.ev.getPeels().length === 0, 'Dueño: sin cáscaras, el resbalón de mono no pasa (no crea ninguna)');
+  // la camilla torpe: pisa una cáscara que ya estaba (sin dueño) y no queda en el piso
   const w3 = mundo2(5); run(w3, 1000); let vista = null;
+  w3.ev.addPeel(320, 260, 2, null);
   w3.ev.disparar('desmayo', w3.t, { torpe: 'cascara' });
   run(w3, w3.t + 30000, { onFrame: () => { for (const p of w3.ev.getPeels()) vista = p; } });
   ok(vista && w3.ev.duenoDe(vista) === null && !w3.ev.getPeels().includes(vista), 'Dueño: la de la camilla torpe, sin dueño (se pisa al caer y no queda)');
@@ -123,7 +123,7 @@ function resbalon(w, opts = {}) {
     const sale = i.fase, tEcha = r.fases.sale, tSienta = i.fin;
     const letrasFuera = r.letras.filter(e => e.monkeyId === id && e.t >= r.fases.ruge && e.t < tSienta).length;
     const otros = duenos.filter(d => d !== id), otrasCasc = w.ev.getPeels().filter(p => p.dueno === id).length + otros.filter(d => !w.ev.getPeels().some(p => p.dueno === d)).length;
-    const log = ['El jefe sale', 'se resbaló con la cáscara del', 'se levantó furioso', 'El jefe echa al', 'Entró un mono nuevo'].every(x => w.ev.log.some(l => l.text.includes(x)));
+    const log = ['El jefe sale', 'se resbaló con la cáscara del', 'se levantó furioso', 'El jefe echa al', 'Entró un mono nuevo'].every(x => w.ev.todo.some(l => l.text.includes(x)));
     const cues = ['resbalon', 'rugido', 'ahem', 'entra', 'sentarse'].map(n => w.cues.find(c => c.n === n && c.t >= i.t0)?.t ?? null);
     run(w, w.t + 500);
     const ley1 = ley(w), rate1 = w.eng.monkeys.map(m => m.rate);
@@ -174,7 +174,7 @@ function resbalon(w, opts = {}) {
   while (!br.done && b.t < 200000) run(b, b.t + 1000);
   const quedaSola = br.done && b.ev.getPeels().length === 1 && b.ev.getPeels()[0] === pisada;
   const rm = b.ev.disparar('resbalon', b.t); run(b, b.t + 20000);
-  ok(quedaSola && rm && rm.done && b.ev.getPeels().includes(pisada), 'Reservada: el barrendero no se lleva la cáscara que el jefe va a pisar, ni la usa el resbalón de mono');
+  ok(quedaSola && rm === null && b.ev.getPeels().includes(pisada), 'Reservada: el barrendero no se lleva la cáscara que el jefe va a pisar, ni la usa el resbalón de mono (sin otra, no hay resbalón)');
   // a mano desde «Probar eventos» sin cáscaras con dueño: un mono come una banana, la tira y el jefe sale
   const p = mundo2(23); run(p, 1000);
   const pre = p.ev.disparar('resbalonJefe', p.t, { preparar: true });
@@ -191,8 +191,8 @@ function resbalon(w, opts = {}) {
   const w = mundo2(31); run(w, 1000);
   const q = w.ev.disparar('quijote', w.t, { via: 'jefe' }); run(w, w.t + 150000);
   ok(q && q.done && w.slots[q.escritor].variant !== slots0[q.escritor].variant, 'Quijote: el jefe lo corta, lo echa y entra otro con otro pelaje (con echarMono)');
-  const rm = w.ev.disparar('resbalon', w.t); run(w, w.t + 20000);
-  ok(rm && rm.done, 'Resbalón de mono: sigue igual');
+  w.ev.addPeel(320, 260, 2, null); const rm = w.ev.disparar('resbalon', w.t); run(w, w.t + 20000);
+  ok(rm && rm.done, 'Resbalón de mono: sigue igual (con una cáscara en el piso)');
   const an = w.ev.disparar('antojo', w.t); run(w, w.t + 25000);
   ok(an && an.done && w.ev.cascarasConDueno().some(p => p.dueno === an.ids[0]), 'Antojo: come y tira la cáscara (con dueño)');
   const br = w.ev.disparar('barrendero', w.t); run(w, w.t + 60000);

@@ -6,7 +6,9 @@ globalThis.ImageData = class { constructor(data, width, height) { Object.assign(
 const { puesto, rasterizar, encuadre, CAM } = await import('../js/titere3d.js');
 const sal = process.argv[2] || new URL('../progreso/famosos.png', import.meta.url), q = +(process.argv[3] || 4);
 CAM.yaw = 0;
-const F = [['kong', 'kpecho', [300, 900, 1100]], ['cesar', 'cpuno', [500, 2100, 2300]], ['mono', 'kungfu', [500, 1100, 1500, 2100]], ['jorge', 'curioso', [200, 2000, 3000]], ['adivino', 'adivina', [500, 2500]]];
+const SOLO = process.env.SOLO?.split(',');
+const F0 = [['kong', 'kpecho', [300, 900, 1100]], ['cesar', 'cpuno', [500, 2100, 2300]], ['mono', 'kungfu', [500, 1100, 1500, 2100]], ['jorge', 'curioso', [200, 2000, 3000]], ['adivino', 'adivina', [500, 2500]], ['dk', 'kpecho', [300, 1100]], ['rafiki', 'rafiki', [1200, 3000]], ['harambe', 'harambe', [800, 3000]], ['mojo', 'mojo', [900, 2600]], ['platillos', 'platillos', [100, 330]], ['fundador', 'coronel', [600, 3000]]];
+const F = SOLO ? F0.filter(([f]) => SOLO.includes(f)) : F0;
 const celdas = [];
 for (const [f, pose, ts] of F) {
   celdas.push(puesto(f, 'caminar', 140, { ang: 0, cabeza: 0.45, mesa: false }), puesto(f, 'caminar', 140, { ang: 90, cabeza: 0, mesa: false }));

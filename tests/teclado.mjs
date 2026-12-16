@@ -63,7 +63,7 @@ const limpio = w => w.eng.monkeys.every(m => !m.mods.length && Math.abs(m.rate -
     const letras = L.filter(e => e.monkeyId === id && e.t > inst.golpe + C.golpeMs && e.t < dado - 16).length; // el cuadro en que se lo da ya teclea
     res.push({ id, ok: agarra && da && dado && Math.hypot(enPila.x - rec.x, enPila.y - rec.y) < 1 && Math.hypot(enMono.x - pe.x, enMono.y - pe.y) < 1 && agarra < da && dado - da >= TECLADO.darMs - 20,
       espera: (dado - inst.golpe) / 1000, letras, conTeclado, sacado: w.scene.sacados[lado].length === 1 && w.scene.sacados[1 - lado].length === 0,
-      log: w.ev.log.some(l => l.text === `El jefe le trajo un teclado de repuesto al Mono #${id + 1} (y lo retó)`), limpio: (run(w, w.t + 1000), limpio(w)) });
+      log: w.ev.todo.some(l => l.text === `El jefe le trajo un teclado de repuesto al Mono #${id + 1} (y lo retó)`), limpio: (run(w, w.t + 1000), limpio(w)) });
   }
   const mal = res.filter(r => !r.ok);
   ok(!mal.length, `Teclado: en 24 corridas el jefe va a la pila de su lado (±1 px), agarra un teclado, camina con él hasta el mono y se lo da${mal.length ? ': fallan #' + mal.map(r => r.id + 1).join(', #') : ''}`);

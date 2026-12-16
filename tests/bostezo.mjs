@@ -62,7 +62,7 @@ const R = {};
   ok(limpio(w), 'Bostezo: al terminar, todos en estado base (sin modificadores, nadie tomado)');
   const cb = w.cues.filter(c => c.n === 'bostezar').length, cs = w.cues.filter(c => c.n === 'suspiro').length;
   ok(cb === r.intervalos.length && cs === r.intervalos.length, `Bostezo: un cue "bostezar" (gelada) y un "suspiro" al terminar por cada mono (${cb} y ${cs})`);
-  ok(w.ev.log.some(l => l.text === 'Mono #46 bosteza y se estira (no teclea)'), 'Bostezo: línea en la bitácora («Mono #46 bosteza y se estira (no teclea)»)');
+  ok(w.ev.todo.some(l => l.text === 'Mono #46 bosteza y se estira (no teclea)'), 'Bostezo: línea en la bitácora («Mono #46 bosteza y se estira (no teclea)»)');
   ok(TIPOS.bostezo && NOMBRES.bostezo, `Bostezo: nombre «${NOMBRES.bostezo}» y tipo para La ley «${TIPOS.bostezo}»`);
 }
 
@@ -75,7 +75,7 @@ const R = {};
     const r = bostezo(w);
     const n = r.inst.contagiados; if (n > 4) fuera++; else hist[n]++;
     const por = new Map(r.intervalos.map(x => [x.id, x]));
-    for (const l of w.ev.log) { const m = l.text.match(/^Mono #(\d+) se contagió el bostezo del #(\d+)$/); if (!m) continue;
+    for (const l of w.ev.todo) { const m = l.text.match(/^Mono #(\d+) se contagió el bostezo del #(\d+)$/); if (!m) continue;
       const a = por.get(+m[1] - 1), b = por.get(+m[2] - 1); if (a && b) retardos.push(a.from - b.from);
       const sa = slots[+m[1] - 1], sb = slots[+m[2] - 1]; dist.push(Math.hypot(sa.x - sb.x, sa.y - sb.y) / (16 * (sa.k + sb.k) / 2)); }
     for (const [, g] of r.inst.gen) gens[Math.min(4, g)]++;

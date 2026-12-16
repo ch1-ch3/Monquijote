@@ -51,7 +51,7 @@ const C = G.CONF.famosos, rnd = () => 0.999999;
   ok(c.length === CURIOSAS.length && CURIOSAS.every(id => c.some(x => x.id === id)) && c.every(x => isFinite(x.X + x.h + x.Z)), `Jorge: ${c.length} cosas curiosas con lugar`);
 }
 // Textos: cada famoso tiene nombre, pista, cómo y poder
-ok(FAMOSOS.length === 5 && FAMOSOS.every(f => f.nombre && f.pista && f.como() && f.poder()), 'cada famoso tiene nombre, pista y poder');
+ok(FAMOSOS.length === 11 && FAMOSOS.every(f => f.nombre && f.pista && f.como() && f.poder()), 'cada famoso tiene nombre, pista y poder');
 
 console.log(fallas ? `\n${fallas} FALLAS` : '\nTODAS LAS PRUEBAS PASARON');
 process.exit(fallas ? 1 : 0);

@@ -3,6 +3,7 @@
 // todo número que se muestra sale de acá.
 import { KEYS, N } from '../engine.js';
 import { PALABRAS } from '../palabras.js';
+import { PALABRAS_QUIJOTE } from '../palabras_quijote.js';
 
 export const LINEA = 'EN UN LUGAR DE LA MANCHA';
 const lg2 = Math.log2, LN10 = Math.LN10;
@@ -11,7 +12,12 @@ const lg2 = Math.log2, LN10 = Math.LN10;
 export const CORTAS = ('EN UN DE LA EL LO NO SI YA MI TU SU SE TE ME LE ES HA AL YO NI OS VA VE DA DI FE RE MAS ' +
   'LOS LAS DEL QUE CON POR SIN HAY VER DIA SOL MAR PAN FIN MES UNA UNO DOS SUS TUS MIS LEY REY OJO OSO PIE ' +
   'VOZ LUZ SAL MAL BAR GAS RIO TIO TIA ASI AUN DIO VIO FUE SER IRA OIR REIR').split(' ').filter(w => w.length >= 2);
-export const DICC = [...new Set([...CORTAS, ...PALABRAS])];
+// VOCAB: la lista propia (la que gritan los aulladores). DICC (2026-12-16, pedido del usuario: todas las palabras del
+// Quijote): VOCAB + las del libro (js/palabras_quijote.js, de Gutenberg). DICC es lo que se reconoce, se cobra y va al
+// álbum; los aulladores siguen gritando VOCAB (con 4 veces más palabras, acertar las de la frase sería 4 veces más
+// difícil por palabra: la línea por palabras, millones de veces más lejos).
+export const VOCAB = [...new Set([...CORTAS, ...PALABRAS])];
+export const DICC = [...new Set([...VOCAB, ...PALABRAS_QUIJOTE])];
 
 // ---------------- Los monos ----------------
 // escribe: 'letras' (una tecla por tiro), 'palabras' (una palabra entera + espacio por tiro) o null (apoyo).
@@ -80,12 +86,12 @@ export function lgPrefijoLetras(h, k) {
 // Hoja de palabras: cada tiro es una palabra del diccionario seguida de espacio. Con cartel q elige entre las
 // palabras escritas solo con letras de la frase; si no, entre todas.
 const LETRAS_FRASE = new Set(LINEA.replace(/ /g, ''));
-export const FILTRADO = DICC.filter(w => [...w].every(c => LETRAS_FRASE.has(c)));
+export const FILTRADO = VOCAB.filter(w => [...w].every(c => LETRAS_FRASE.has(c)));
 const PAL = LINEA.split(' ');
 export function pPalabra(w, q) {
-  return q * (FILTRADO.includes(w) ? 1 / FILTRADO.length : 0) + (1 - q) / DICC.length;
+  return q * (FILTRADO.includes(w) ? 1 / FILTRADO.length : 0) + (VOCAB.includes(w) ? (1 - q) / VOCAB.length : 0);
 }
-const sumaP = (pred, q) => { let s = 0; for (const w of DICC) if (pred(w)) s += pPalabra(w, q); return s; };
+const sumaP = (pred, q) => { let s = 0; for (const w of VOCAB) if (pred(w)) s += pPalabra(w, q); return s; };
 const cache = new Map();
 // log10 de la probabilidad por tiro de que empiece ahí el prefijo de largo k (las palabras completas del medio son
 // exactas; la primera puede ser cualquier palabra que termine en «EN»; la última, cualquiera que empiece con lo que falta).
@@ -123,19 +129,37 @@ export function lgSuma(a, b) {
 // Cada palabra del diccionario que aparece en la hoja (como tramo, igual que el detector actual) paga según su largo:
 // valor(ℓ) = 10^(ℓ-2). Plata esperada por letra = Σ_w P(w en esa posición)·valor. Exacto para monos parejos.
 export const valor = l => Math.pow(10, l - 2);
-const porLargo = {}; for (const w of DICC) (porLargo[w.length] ||= []).push(w);
-const cachePlata = new Map();
+// (2026-12-16) Con las palabras del Quijote salen muchas más palabras (×2 a ×3, según el cartel). Para no romper la
+// economía, la plata esperada por letra es la de siempre (la de VOCAB) y cada palabra de DICC paga valor × escala[ℓ],
+// con escala[ℓ] = plata de VOCAB / plata de DICC de ese largo (para ese cartel y teclado): el promedio da exacto lo
+// mismo, largo por largo (si fuera una escala sola, las de 2 y 3 letras, que no cambiaron, pagarían la mitad y la
+// plata del arranque llegaría más tarde: medido con el simulador). Y paga cualquier palabra del libro.
+const plataPorLargo = (lista, q, teclado) => {
+  const s = [];
+  for (const w of lista) {
+    let lp = 0;
+    for (const ch of w) { const p = pTecla(ch, q, teclado); if (!p) { lp = -Infinity; break; } lp += Math.log(p); }
+    s[w.length] = (s[w.length] || 0) + Math.exp(lp) * valor(w.length);
+  }
+  return s;
+};
+const cachePlata = new Map(), cacheEscala = new Map();
 export function plataPorLetra(q, teclado) {
   const key = teclado ? null : q;
   if (key != null && cachePlata.has(key)) return cachePlata.get(key);
-  let s = 0;
-  for (const w of DICC) {
-    let lp = 0;
-    for (const ch of w) { const p = pTecla(ch, q, teclado); if (!p) { lp = -Infinity; break; } lp += Math.log(p); }
-    s += Math.exp(lp) * valor(w.length);
-  }
+  const s = plataPorLargo(VOCAB, q, teclado).reduce((a, x) => a + (x || 0), 0);
   if (key != null) cachePlata.set(key, s);
   return s;
+}
+// escala[ℓ] de cada largo. Los largos que VOCAB no tiene (16 letras o más: casi imposibles al azar) usan la del largo
+// anterior, para que también paguen algo.
+export function escalaPago(q, teclado) {
+  const key = teclado ? null : q;
+  if (key != null && cacheEscala.has(key)) return cacheEscala.get(key);
+  const v = plataPorLargo(VOCAB, q, teclado), d = plataPorLargo(DICC, q, teclado), e = [];
+  for (let l = 0; l < d.length; l++) e[l] = d[l] > 0 && v[l] > 0 ? v[l] / d[l] : l > 0 ? e[l - 1] : 1;
+  if (key != null) cacheEscala.set(key, e);
+  return e;
 }
 // Plata por segundo de un sector: solo cuentan chimpancés y mandriles (el orangután y el aullador cazan la frase;
 // ver DISENO §7 sobre la plata del orangután).

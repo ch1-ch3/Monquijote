@@ -168,7 +168,9 @@ for (const [r, [cam, per, par, paso, n]] of Object.entries(RECLUTA)) {
 }
 // Los famosos (2026-12-16): caminan como los monos de la sala (en las tres direcciones) y tienen su pose de parados, de
 // tres cuartos; King Kong se golpea el pecho.
-const FAMOSOS = { kong: ['kpecho', 100, 24], cesar: ['cpuno', 100, 32], mono: ['kungfu', 100, 24], jorge: ['curioso', 120, 30], adivino: ['adivina', 120, 30] };
+const FAMOSOS = { kong: ['kpecho', 100, 24], cesar: ['cpuno', 100, 32], mono: ['kungfu', 100, 24], jorge: ['curioso', 120, 30], adivino: ['adivina', 120, 30],
+  // (2026-12-16) los nuevos
+  dk: ['kpecho', 100, 24], rafiki: ['rafiki', 125, 32], harambe: ['harambe', 125, 36], mojo: ['mojo', 100, 36], platillos: ['platillos', 110, 4], fundador: ['coronel', 125, 32] };
 for (const [f, [pose, paso, n]] of Object.entries(FAMOSOS)) {
   for (const d of Object.keys(DIRS)) anim(`${f}/caminar/${d}`, 'resto', rango(0, 70, 8), t => puesto(f, 'caminar', t, { ang: DIRS[d], cabeza: d === 'der' ? 0.45 : 0, mesa: false }), Q.mono, [0, 0, 0]);
   anim(`${f}/parado`, 'resto', rango(0, paso, n), t => puesto(f, pose, t, { ang: 55, cabeza: 0.45, mesa: false }), Q.mono, [0, 0, 0]);

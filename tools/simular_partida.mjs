@@ -55,7 +55,7 @@ const porLargoQ = new Map();
 function porLargo(q) { // [[largo, apariciones esperadas por letra, valor]] para el cartel q
   if (porLargoQ.has(q)) return porLargoQ.get(q);
   const by = {}; for (const w of M.DICC) { let lp = 1; for (const ch of w) lp *= M.pTecla(ch, q, null); by[w.length] = (by[w.length] || 0) + lp; }
-  const r = Object.entries(by).map(([l, P]) => [+l, P, M.valor(+l)]); porLargoQ.set(q, r); return r;
+  const e = M.escalaPago(q, null), r = Object.entries(by).map(([l, P]) => [+l, P, M.valor(+l) * e[+l]]); porLargoQ.set(q, r); return r; // escala por largo: ver modelo.escalaPago
 }
 const gauss = () => Math.sqrt(-2 * Math.log(rnd2())) * Math.cos(2 * Math.PI * rnd2());
 function poisson(m) { if (m > 50) return Math.max(0, Math.round(m + Math.sqrt(m) * gauss())); const L = Math.exp(-m); let k = 0, pr = 1; do { k++; pr *= rnd2(); } while (pr > L); return k - 1; }

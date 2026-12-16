@@ -62,7 +62,7 @@ const resumen = {};
   const jefe = w1.jefe; jefe.call(w1.t);
   let wake = null;
   run(w1, w1.t + 11000, { onFrame: t => { if (wake === null && !w1.ev.activo('dormido')) wake = t; } });
-  const line = w1.ev.log.find(l => l.text.includes('se despertó'));
+  const line = w1.ev.todo.find(l => l.text.includes('se despertó'));
   ok(wake !== null && line && line.text.includes('jefe') && wake - jefe.t0 < JEFE_VISITA.esperaMs, `Dormido: despierta cuando pasa el jefe (a los ${f1((wake - jefe.t0) / 1000)} s de llamarlo) — «${line && line.text}»`);
   run(w1, w1.t + 1000);
   ok(limpio(w1).ok, 'Dormido: después queda en estado base (sin modificadores, pesos uniformes)');
@@ -94,7 +94,7 @@ const resumen = {};
       if (llega === null && sale !== null && !w.ev.dormido(id)) { llega = t; const b = w.scene.boss; dest = b && { x: b.x, y: b.y }; }
       if (llega !== null && fuera === null && !w.scene.boss) fuera = t;
     } });
-    const linea = w.ev.log.find(l => l.text === `El jefe despertó al Mono #${id + 1}`);
+    const linea = w.ev.todo.find(l => l.text === `El jefe despertó al Mono #${id + 1}`);
     const pe = puntoEscritorio(slots[id]);
     res.push({ id, sale: (sale - t0) / 1000, ida: (llega - sale) / 1000, total: (llega - t0) / 1000, fuera: fuera && (fuera - t0) / 1000, linea: !!linea,
       enEscritorio: dest && Math.hypot(dest.x - pe.x, dest.y - pe.y) < 1, limpio: limpio(w).ok, cd: w.jefe.cooldownUntil });
@@ -125,7 +125,7 @@ const resumen = {};
     for (const [i, id] of orden.entries()) { w.ev.disparar('dormido', w.t, { id }); run(w, w.t + 300 * (i < 2 ? 1 : 0)); }
     const t0 = w.t;
     run(w, t0 + 60000);
-    const vis = w.jefe.visitas.map(v => v.id), lineas = orden.map(id => w.ev.log.some(l => l.text === `El jefe despertó al Mono #${id + 1}`));
+    const vis = w.jefe.visitas.map(v => v.id), lineas = orden.map(id => w.ev.todo.some(l => l.text === `El jefe despertó al Mono #${id + 1}`));
     const llegadas = w.jefe.visitas.map(v => v.llega);
     ok(JSON.stringify(vis) === JSON.stringify(orden) && lineas.every(Boolean) && llegadas.every((x, i) => i === 0 || x > llegadas[i - 1]),
       `Jefe despertador: con 3 dormidos los despierta a los 3 en orden de antigüedad (#${orden.map(x => x + 1).join(', #')}): visitas #${vis.map(x => x + 1).join(', #')}, último a los ${f1((llegadas[2] - t0) / 1000)} s`);
@@ -141,7 +141,7 @@ const resumen = {};
     const tc = w.t; w.jefe.call(tc);
     let desvio = false, retoma = false;
     run(w, tc + 40000, { onFrame: () => { if (w.jefe.visitando === id && w.jefe.patrulla) desvio = true; if (desvio && !w.jefe.visita && w.jefe.patrulla) retoma = true; } });
-    ok(desvio && retoma && w.ev.log.some(l => l.text === `El jefe despertó al Mono #${id + 1}`), 'Jefe despertador: si ya estaba recorriendo, se desvía, lo despierta y retoma la recorrida');
+    ok(desvio && retoma && w.ev.todo.some(l => l.text === `El jefe despertó al Mono #${id + 1}`), 'Jefe despertador: si ya estaba recorriendo, se desvía, lo despierta y retoma la recorrida');
     ok(w.jefe.cooldownUntil === tc + JEFE.cooldownMs && !w.scene.boss, `Jefe despertador: el enfriamiento sigue siendo el del botón (${JEFE.cooldownMs / 1000} s desde que lo llamaron)`);
   }
 
@@ -191,7 +191,7 @@ const resumen = {};
   let maxR = 0, nuevo = null;
   const roto = run(w, inst.end - 1, { onFrame: t => { if (nuevo == null && inst.fase === 'listo') nuevo = t; if (t > inst.golpe && nuevo == null) maxR = Math.max(maxR, w.eng.monkeys[id].rate); } }).filter(e => e.monkeyId === id && e.t > inst.golpe && e.t < nuevo);
   ok(nuevo != null && maxR === 0 && roto.length === 0, `Paignton: teclado roto ${f1((nuevo - inst.golpe) / 1000)} s con ritmo 0 y 0 letras, hasta que le dan uno nuevo`);
-  ok(w.ev.log.some(l => l.text.startsWith('Pasó de verdad: Paignton Zoo, 2003')), 'Paignton: la bitácora dice «Pasó de verdad: Paignton Zoo, 2003»');
+  ok(w.ev.todo.some(l => l.text.startsWith('Pasó de verdad: Paignton Zoo, 2003')), 'Paignton: la bitácora dice «Pasó de verdad: Paignton Zoo, 2003»');
   run(w, inst.end + 50);
   ok(limpio(w).ok && w.eng.monkeys[id].rate === base, 'Paignton: con el teclado nuevo vuelve a ritmo base y pesos uniformes');
 }
@@ -229,9 +229,12 @@ const resumen = {};
   const sc = sceneFake(); const w2 = mundo(15); w2.ev.getBoss = () => sc.boss; sc.boss = { x: 320, y: 200, k: 2 };
   run(w2, 1000); const g2 = w2.ev.disparar('grito', w2.t, { id: 3 }); run(w2, g2.end + 50);
   ok(g2.shh === 'jefe' && limpio(w2).ok, 'Grito: si el jefe está en escena, lo calla el jefe');
-  // resbalón sin cáscaras: aparece una; con cáscaras, usa una de las bananas
+  // resbalón sin cáscaras: no pasa (2026-12-16, pedido del usuario: las cáscaras no salen de la nada); con una tirada,
+  // el mono va, la pisa y se cae
+  ok(w.ev.disparar('resbalon', w.t) === null && w.ev.peels.length === 0, 'Resbalón: sin cáscaras en el piso no hay resbalón (no aparece ninguna de la nada)');
+  w.ev.peels.push({ x: 200, y: 230, k: 2 });
   const r = w.ev.disparar('resbalon', w.t);
-  ok(w.ev.peels.length === 1 && w.eng.monkeys[r.ids[0]].rate === 0, 'Resbalón: sin cáscaras, aparece una; el mono deja el escritorio (ritmo 0)');
+  ok(r && w.ev.peels.length === 1 && w.eng.monkeys[r.ids[0]].rate === 0, 'Resbalón: con una cáscara tirada, el mono deja el escritorio (ritmo 0)');
   const wk = w.ev.walkers[0], p0 = walkerPos(wk, r.t0), pc = walkerPos(wk, wk.fallAt + 10), pf = walkerPos(wk, r.end - 1);
   ok(pc.estado === 'caido' && Math.hypot(p0.x - pf.x, p0.y - pf.y) < 2, `Resbalón: camina, se cae en la cáscara (${Math.round(pc.x)}, ${Math.round(pc.y)}) y vuelve a su lugar`);
   run(w, r.end + 50);
@@ -295,6 +298,7 @@ const resumen = {};
   const w = mundo(19); run(w, 1000);
   const fin = [];
   for (const name of LISTA) {
+    if (name === 'resbalon') w.ev.addPeel(320, 260, 2, null); // 2026-12-16: sin una cáscara en el piso no hay resbalón
     const inst = w.ev.disparar(name, w.t, name === 'critico' ? { palabra: 'PRUEBA' } : name === 'resbalonJefe' ? { preparar: true } : {}); // F12: sin cáscaras, primero un mono come una banana
     if (!inst) { fin.push(name + ': no arrancó'); continue; }
     // el dormido no tiene fin fijo (lo despierta el jefe) y el bostezo se alarga con cada contagio: se corre hasta que termina

@@ -26,8 +26,12 @@ export const CONF = {
   deco: [
     { id: 'planta', nombre: 'Palmeras en maceta', precio: 3e3, piso: 0.05 },
     { id: 'cafetera', nombre: 'Cafetera', precio: 4e4, piso: 0.07 },
+    // (2026-12-16) el retrato del fundador ya no viene colgado: se compra (y habilita que baje del cuadro: el famoso)
+    { id: 'cuadro', nombre: 'Retrato del fundador', precio: 2e5, piso: 0.06 },
     { id: 'banderines', nombre: 'Banderines', precio: 5e5, piso: 0.08 },
     { id: 'alfombra', nombre: 'Alfombra roja', precio: 6e6, piso: 0.1 },
+    // (2026-12-16, gag) el mono NFT: el adorno más caro de su tramo y el único que no sube el ánimo. Es un JPG.
+    { id: 'nft', nombre: 'Mono NFT (cuadro)', precio: 3e7, piso: 0 },
     { id: 'radio', nombre: 'Radio a válvulas', precio: 8e7, piso: 0.12 },
     { id: 'estanteria', nombre: 'Estantería de libros de caballerías', precio: 3e8, piso: 0.1 },
     { id: 'busto', nombre: 'Busto de Cervantes', precio: 1e9, piso: 0.15 },
@@ -36,6 +40,7 @@ export const CONF = {
   // monos vayan a abrirlos (el evento del casillero). precio·crece^n.
   gabinetes: { total: 12, precio: 500, crece: 3, piso: 0.02 },
   logro: 1.02,
+  platino: 1.1,    // (2026-12-16) el logro de platino (todos los demás): maravedís ×1,1 más
   // Los famosos (2026-12-16, pedido del usuario: easter eggs con poder, difíciles y para siempre: sobreviven al borrador).
   // Cada uno se consigue en la sala (js/granja_sala.js) y queda en p.famosos = { id: t }. Sus poderes tocan solo ritmo o
   // maravedís (regla 1), y la ley los ve porque entran en mult/multHito/multPlata:
@@ -43,7 +48,13 @@ export const CONF = {
   // cesar: cada hito de especie da ×hito (en vez de CONF.hitos.efecto). mono: el frenesí es ×frenesi.
   // jorge: la palabra nueva del álbum paga ×album. adivino: no toca números (avisa cuándo viene la banana dorada).
   famosos: { kong: { cadaS: 300, dura: 15, efecto: 2 }, cesar: { hito: 1.15, minimo: 10 }, mono: { frenesi: 4, rapidoMs: 1000, seguidas: 3 },
-    jorge: { album: 3 }, adivino: { comienzo: 5 } },
+    jorge: { album: 3 }, adivino: { comienzo: 5 },
+    // (2026-12-16) dk: tocar `doradas` bananas doradas; la banana dorada sale con la espera × espera. rafiki: tirar un
+    // borrador; releer da ×releer por letra. harambe: un mono desmayado de tanto molestarlo; ánimo mínimo +piso.
+    // mojo: una huelga; sueldos ×sueldo. platillos: tocarlo a oscuras en un apagón; el ánimo baja `lento` veces más lento.
+    // fundador: comprar su retrato y tocarlo cuando baja del cuadro (cada cadaMin–cadaMax s); maravedís ×plata.
+    dk: { doradas: 20, espera: 0.7 }, rafiki: { releer: 1.03 }, harambe: { piso: 0.1 }, mojo: { sueldo: 0.9 }, platillos: { lento: 2 },
+    fundador: { plata: 1.11, primera: 60, cadaMin: 300, cadaMax: 600 } },
   // Álbum de palabras (2026-12-12): la primera vez que la sala cobra una palabra paga ×x; cada `pagina` palabras
   // nuevas, maravedís ×efecto para siempre.
   album: { x: 2, pagina: 50, efecto: 1.01 },      // (2026-12-12) maravedís ×1,02 por cada logro (js/incremental/logros.js), se multiplican
@@ -111,7 +122,9 @@ export function nuevaPartida() {
 // ---------------- Multiplicadores y tasas ----------------
 const nCompras = (p, k) => p.compras[k] || 0;
 export const precioMono = (p, t) => M.TIPOS[t].precio * Math.pow(M.TIPOS[t].crece, nCompras(p, t));
-export const ritmoPerm = p => Math.pow(CONF.pluma.efecto, p.pluma) * Math.pow(CONF.releer, p.releidas);
+// (2026-12-16) con Rafiki, releer rinde más por letra
+export const releerDe = p => (p?.famosos?.rafiki ? CONF.famosos.rafiki.releer : CONF.releer);
+export const ritmoPerm = p => Math.pow(CONF.pluma.efecto, p.pluma) * Math.pow(releerDe(p), p.releidas);
 export const reclut = p => Math.pow(CONF.silbato.efecto, p.silbato);
 // Reparto: maravedís de precio base por segundo que traen los capataces, y monos por segundo de cada especie.
 export const contratosPorSeg = p => p.capataz * CONF.valor * reclut(p);
@@ -156,14 +169,17 @@ export function premioFiesta(p) {
   return plata;
 }
 export const tieneDeco = (p, id) => (p.deco || []).includes(id);
-export const pisoAnimo = p => Math.min(1, CONF.deco.reduce((a, d) => a + (tieneDeco(p, d.id) ? d.piso : 0), 0) + (p.gabinetes || 0) * CONF.gabinetes.piso);
+export const pisoAnimo = p => Math.min(1, CONF.deco.reduce((a, d) => a + (tieneDeco(p, d.id) ? d.piso : 0), 0) + (p.gabinetes || 0) * CONF.gabinetes.piso +
+  (tieneFamoso(p, 'harambe') ? CONF.famosos.harambe.piso : 0));
 export const animo = p => Math.min(1, Math.max(pisoAnimo(p), p.animo ?? 0));
 export const multAnimo = p => 1 + CONF.animo.efecto * animo(p);
 export function subirAnimo(p, x) { p.animo = Math.min(1, animo(p) + x); return p.animo; }
 export const mult = p => Math.pow(CONF.banana.efecto, p.bananas) * ritmoPerm(p) * frenesi(p) * inspira(p) * multAnimo(p) * kong(p);
 export const paginasAlbum = p => Math.floor((p.albumN || 0) / CONF.album.pagina);
 export const multPlata = p => Math.pow(CONF.imprenta.efecto, p.imprenta) * Math.pow(CONF.logro, Object.keys(p.logros || {}).length) *
-  Math.pow(CONF.album.efecto, paginasAlbum(p));
+  Math.pow(CONF.album.efecto, paginasAlbum(p)) * (p.logros?.platino ? CONF.platino : 1) * (tieneFamoso(p, 'fundador') ? CONF.famosos.fundador.plata : 1);
+// (2026-12-16) Mojo Jojo: el plan malvado baja los sueldos
+export const multSueldo = p => (tieneFamoso(p, 'mojo') ? CONF.famosos.mojo.sueldo : 1);
 // Devuelve true si la palabra es nueva para el álbum (y la anota). p.album: { palabra: segundo de juego }.
 export function anotarAlbum(p, w) { p.album ||= {}; if (p.album[w]) return false; p.album[w] = Math.round(p.t) || 1; p.albumN = (p.albumN || 0) + 1; return true; }
 // Hitos: umbral i (desde 0) = 10, 25, 50, 100, 250, 500, 1000, … (la serie 1 · 2,5 · 5 por diez).
@@ -187,8 +203,8 @@ export const hojas = p => Object.values(p.sec).map(s => {
 
 export function sueldos(p) {
   let s = 0; for (const x of Object.values(p.sec)) s += M.SUELDO(x);
-  return s + p.capataz * CONF.capataz.sueldo + p.capP * CONF.capatazP.sueldo + p.gerente * CONF.gerente.sueldo +
-    p.virrey * CONF.virrey.sueldo;
+  return (s + p.capataz * CONF.capataz.sueldo + p.capP * CONF.capatazP.sueldo + p.gerente * CONF.gerente.sueldo +
+    p.virrey * CONF.virrey.sueldo) * multSueldo(p);
 }
 export function bruto(p) { let s = 0; for (const h of hojas(p)) s += M.plataPorSeg(h); return s * multPlata(p); }
 export const ingreso = p => bruto(p) - sueldos(p);
@@ -200,7 +216,7 @@ export function sueldosDetalle(p) {
   const n = {}, porSeg = {};
   for (const x of Object.values(p.sec)) for (const [t, k] of Object.entries(x.monos)) if (k > 0) { n[t] = (n[t] || 0) + k; porSeg[t] = M.TIPOS[t].sueldo; }
   for (const [k, c] of [['capataz', 'capataz'], ['capP', 'capatazP'], ['gerente', 'gerente'], ['virrey', 'virrey']]) if (p[k] > 0) { n[c] = p[k]; porSeg[c] = CONF[c].sueldo; }
-  return Object.keys(n).map(q => ({ quien: q, n: n[q], jornal: n[q] * porSeg[q] * CONF.jornal })).filter(x => x.jornal > 0).sort((a, b) => b.jornal - a.jornal);
+  return Object.keys(n).map(q => ({ quien: q, n: n[q], jornal: n[q] * porSeg[q] * CONF.jornal * multSueldo(p) })).filter(x => x.jornal > 0).sort((a, b) => b.jornal - a.jornal);
 }
 export const jornalFalta = p => Math.max(0, (p.jornalT ?? 0) - p.t);
 // Paga el jornal. Si no alcanza, se paga lo que hay, el resto se pierde y renuncia el que más cobra (y siguen, de a
@@ -209,7 +225,7 @@ function pagarJornal(p) {
   const monto = p.deuda; p.deuda = 0;
   if (p.plata >= monto) { p.plata -= monto; p.ultimoJornal = { t: p.t, monto, pago: true }; return; }
   p.plata = 0; p.ultimoJornal = { t: p.t, monto, pago: false };
-  if (renunciar(p)) while (ingreso(p) < 0 && renunciar(p));
+  if (renunciar(p)) { p.huelgas = (p.huelgas || 0) + 1; while (ingreso(p) < 0 && renunciar(p)); } // huelgas: para Mojo Jojo y el logro oculto
 }
 // El que más cobra deja la granja (nunca el último chimpancé). Lo anota en p.renuncias (el juego lo pasa a la bitácora).
 const RECLUTADORES = { virrey: 'virrey', gerente: 'gerente', capP: 'capatazP', capataz: 'capataz' };
@@ -314,7 +330,7 @@ export function avanzar(p, dt, rnd) {
   p.sec.palabras.monos.aullador = (p.sec.palabras.monos.aullador || 0) + na;
   // Las palabras pagan ahora; los sueldos se juntan y se pagan en el jornal (cada CONF.jornal s): mismo total, otro
   // momento. ganado (para tirar el borrador) cuenta lo neto, como antes.
-  if (p.animo != null) { const pi = pisoAnimo(p); if (p.animo > pi) p.animo = pi + (p.animo - pi) * Math.exp(-dt / CONF.animo.tau); }
+  if (p.animo != null) { const pi = pisoAnimo(p); if (p.animo > pi) p.animo = pi + (p.animo - pi) * Math.exp(-dt / (CONF.animo.tau * (tieneFamoso(p, 'platillos') ? CONF.famosos.platillos.lento : 1))); }
   const b = bruto(p), s = sueldos(p);
   p.plata += b * dt; p.deuda = (p.deuda || 0) + s * dt; if (b > s) p.ganado += (b - s) * dt;
   for (const fin = p.t + dt; p.jornalT <= fin; p.jornalT += CONF.jornal) pagarJornal(p);
