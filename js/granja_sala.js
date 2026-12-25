@@ -13,7 +13,7 @@
 import { KEYS, KEY_INDEX } from './engine.js';
 import { kindCobrada } from './screen.js';
 import { camino, tiempos, enLugar, enPiso, proy, PARED, MESA, MATAFUEGOS, OBJETOS } from './sala.js';
-import { walkerPos } from './eventos.js';
+import { walkerPos, TALLA } from './eventos.js';
 import { FAMOSO, CURIOSAS } from './incremental/famosos.js';
 import * as M from './incremental/modelo.js';
 import * as G from './incremental/granja.js';
@@ -367,6 +367,12 @@ export class GranjaSala {
   // ---------------- Los famosos (2026-12-16; js/incremental/famosos.js) ----------------
   // Cada cuadro: ¿llega alguno? Los que ya están pasean cada tanto (y King Kong, cada vez que se golpea el pecho).
   _famosos(now) {
+    const pasa = this.eventos.activo('famoso');
+    if (pasa !== this._pasa) { // recién entra uno: las palabras que ya estaban en su camino se van
+      this._pasa = pasa;
+      const cj = pasa ? this._cajasFamoso(now, 2600) : [];
+      for (const c of this.cobros || []) if (cj.some(o => o.x0 < c.x1 && o.x1 > c.x0 && o.y0 < c.y1 && o.y1 > c.y0)) c.d.remove();
+    }
     const p = this.p; if (!p) return;
     const C = G.CONF.famosos, tiene = id => G.tieneFamoso(p, id);
     if (this._espera && now >= this._espera.t) { const q = this._espera; this._espera = null; this._llega(q.id, now); }
@@ -874,17 +880,34 @@ export class GranjaSala {
   // por segundo); las más largas, siempre, con su sonido.
   // Nunca se pisan (2026-12-25): cada uno reserva la franja por la que sube; si está ocupada busca otra cerca, y si no hay
   // lugar no sale (el maravedí se cobra igual). Las «¡NUEVA!» esperan su turno.
-  _lugarCobro(d, x, y) {
+  // Los rectángulos que va a ocupar el famoso que pasea durante los próximos ms (con su globo al llegar): su recorrido se
+  // sabe de antemano (walkerPos), así las palabras esquivan también el camino y no solo dónde está ahora.
+  _cajasFamoso(now, ms) {
+    const inst = this.eventos.activo('famoso'); if (!inst) return [];
+    const out = [], e = TALLA[inst.quien] || 1.1;
+    for (const w of this.eventos.walkers) if (w.inst === inst) for (let dt = 0; dt <= ms; dt += 150) {
+      const t = now + dt; if (t > w.end) break;
+      const q = walkerPos(w, t), a = 7.8 * e * q.k + 1, p = inst.parada, habla = p && t > p.desde && t < p.desde + 2000;
+      out.push({ x0: q.x - (habla ? Math.max(a, 21) : a), x1: q.x + (habla ? Math.max(a, 21) : a), y0: q.y - 18.5 * e * q.k - (habla ? 16 : 0), y1: q.y + 4 });
+    }
+    return out;
+  }
+  _lugarCobro(d, x, y, dura = 0) {
     const w = d.offsetWidth / this._k() + 4, h = d.offsetHeight / this._k(), SUBE = 14;
     const pan = document.querySelector('#panels > .panel:not([hidden])') ? document.getElementById('panels').offsetLeft / this._k() - 2 : 636;
     if (this.stage.querySelector('.granja-hito, .granja-premio')) return null; // hay un cartel de festejo en el medio
     if (x > pan) return null; // el mono quedó detrás del panel abierto
     this.cobros = (this.cobros || []).filter(r => r.d.isConnected);
-    const cx = Math.max(4 + w / 2, Math.min(pan - w / 2, x)), min = 131 + SUBE + h; // por debajo del monitor y de su tecla
-    for (const i of [0, 1, -1, 2, -2, 3, -3]) {
+    const adentro = v => Math.max(4 + w / 2, Math.min(pan - w / 2, v)), min = 131 + SUBE + h; // por debajo del monitor y de su tecla
+    const fam = this._cajasFamoso(performance.now(), dura), xs = [adentro(x)], pisa = (o, r) => o.x0 < r.x1 && o.x1 > r.x0 && o.y0 < r.y1 && o.y1 > r.y0;
+    if (fam.length) { // con un famoso paseando también vale correrse a un costado de él (primero, al más cercano)
+      const izq = adentro(Math.min(...fam.map(o => o.x0)) - w / 2 - 1), der = adentro(Math.max(...fam.map(o => o.x1)) + w / 2 + 1);
+      xs.push(...(Math.abs(izq - x) < Math.abs(der - x) ? [izq, der] : [der, izq]));
+    }
+    for (const cx of xs) for (const i of [0, 1, -1, 2, -2, 3, -3]) {
       const yb = Math.max(min, y) + i * (h + SUBE); if (yb < min || yb > 338) continue;
       const r = { x0: cx - w / 2, x1: cx + w / 2, y0: yb - h - SUBE, y1: yb, d };
-      if (this.cobros.some(o => o.x0 < r.x1 && o.x1 > r.x0 && o.y0 < r.y1 && o.y1 > r.y0)) continue;
+      if (this.cobros.some(o => pisa(o, r)) || fam.some(o => pisa(o, r))) continue;
       this.cobros.push(r); return { x: cx, y: yb };
     }
     return null;
@@ -904,7 +927,7 @@ export class GranjaSala {
     d.textContent = marca ? `¡NUEVA! «${w}» +${fmtNum(monto)}` : (gordo ? w + ' ' : '') + '+' + fmtNum(monto);
     const dura = nueva ? 2600 : gordo ? 2200 : 1100;
     this.stage.append(d);
-    const q = this._lugarCobro(d, s.x, s.y - 14 * s.k);
+    const q = this._lugarCobro(d, s.x, s.y - 14 * s.k, dura);
     if (!q) {
       d.remove();
       if (eraNueva && intento < 6) setTimeout(() => this._verCobro(id, monto, w, performance.now(), true, intento + 1), 500);

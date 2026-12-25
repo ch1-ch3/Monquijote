@@ -4,7 +4,7 @@ import { armarGlobo, escalaGlobo, popGlobo } from './globos.js';
 import { drawText, GW, GH } from './font.js';
 import { PAL } from './paleta.js';
 import { MOLESTAR, BANANA } from './interacciones.js';
-import { CFG as EV, walkerPos, bolloPos, vueloSuper } from './eventos.js';
+import { CFG as EV, walkerPos, TALLA, bolloPos, vueloSuper } from './eventos.js';
 import { ARTE } from './arte.js';
 import { dibujarDecoFondo, PIEZAS, dibujarPieza } from './decoracion.js';
 import { SCR, STRIP } from './screen.js';
@@ -994,7 +994,7 @@ export class Scene {
   _anchor(ev, who, now) {
     const suave = TIT.listo || ARTE.listo;
     if (who === 'jefe') { const b = this.boss; if (!b) return null; const ks = suave ? kSuave(b.y) : b.k; return { x: b.x - 2 * ks, y: b.y - (TIT.listo ? (b.accion === 'cae' ? 9 : 26) : ARTE.listo ? 18 : 15) * ks, k: ks }; } // F12: caído, el globo sale del piso
-    if (typeof who === 'object') { const p = walkerPos(who.walker, now), ks = suave ? kSuave(p.y) : p.k; return { x: p.x - 3 * ks, y: p.y - (TIT.listo ? 22 : 15) * ks, k: ks }; }
+    if (typeof who === 'object') { const p = walkerPos(who.walker, now), ks = suave ? kSuave(p.y) : p.k; return { x: p.x - 3 * ks, y: p.y - (TIT.listo ? Math.max(22, 18.5 * (TALLA[who.walker.recluta] || 0)) : 15) * ks, k: ks }; } // los grandes (Kong): el globo arriba de la cabeza
     const s = this.slots[who], h = this._cabeza(who);
     if (h) return { x: h.x - 3 * s.k, y: h.y - h.r * 0.9, k: s.k }; // F10 (D46): arriba de la cabeza del títere
     return { x: s.x + 3 * s.k, y: s.y + (this.drawn[who] === 'dormir' ? 4 : 1) * s.k, k: s.k };

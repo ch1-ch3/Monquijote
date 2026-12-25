@@ -241,6 +241,8 @@ export function curvaGritadera(g, t) {
   return 0;
 }
 
+// Cuánto ocupa cada famoso (1 = un mono de la sala), con el sombrero o los brazos en alto: para que nada lo tape.
+export const TALLA = { kong: 2, dk: 1.6, cesar: 1.35, mono: 1.15, jorge: 1.05, adivino: 1.1, rafiki: 1.15, mojo: 1.15, platillos: 0.85, fundador: 1.15 };
 // Posición de un mono que camina (resbalón): pies en (x, y). Puro, para la escena y las pruebas.
 export function walkerPos(w, now) {
   if (w.rescate || w.barre || w.recluta) return rescatePos(w, now);
