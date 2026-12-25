@@ -328,7 +328,29 @@ export const AYUDAS = {
       'Aparece cuando tenés 5 mayordomos.',
     ],
   },
-  // La ley (pizarra de la sala): un «?» por término, también en «Ver la cuenta completa».
+  // La ley (pizarra de la sala): un «?» por término, también en «Ver las cuentas».
+  escalera: {
+    mono: { esp: 'chimpance', anim: 'pantalla#0', variar: true },
+    titulo: 'Por qué tarda tanto',
+    corto: 'Acertar una letra es fácil. Acertar 24 seguidas, casi imposible.',
+    puntos: () => [
+      `Hay ${N} teclas: al azar, una letra sale bien 1 de cada ${N} veces.`,
+      `Dos seguidas, 1 de cada ${N * N}. No se suma: se <b>multiplica</b>, letra por letra.`,
+      'Si una sale mal, se pierde todo lo anterior y hay que empezar de nuevo.',
+      'En las barras, cada tramo igual de largo es multiplicar la espera, no sumarle.',
+    ],
+  },
+  acercar: {
+    mono: { esp: 'macaco', anim: 'teclear', variar: true },
+    titulo: 'Qué acerca la frase',
+    corto: 'Hay dos caminos: probar más veces o acertar más seguido.',
+    puntos: () => [
+      '<b>Más monos o más rápido</b>: prueban más veces. El doble de intentos es la mitad de espera.',
+      `<b>Más puntería</b> (macacos con cartel, orangutanes): si cada letra sale el doble de seguido, son 24 veces «el doble»: 2×2×2… = ${(2 ** 24).toLocaleString('es-AR')}.`,
+      'Esa cuenta vale si mejoran todos los monos; si mejoran algunos, ayuda menos.',
+      'Lo que ya esperaste no cuenta: el azar no se acuerda. Puede salir ahora o tardar el doble.',
+    ],
+  },
   acertar: {
     mono: { esp: 'chimpance', anim: 'pantalla#0', variar: true },
     titulo: 'Acertar las letras',
@@ -355,7 +377,7 @@ export const AYUDAS = {
     corto: 'Lo que tus compras ya acercaron la frase, en un dibujo.',
     puntos: () => [
       'A la izquierda, la espera al empezar la partida; a la derecha, el libro: 1 día.',
-      'Cada marquita es dividir la espera por 10.',
+      'Cada paso es dividir la espera por 10.',
       'Cuando una compra baja la espera, el mono da pasos hacia el libro.',
     ],
   },

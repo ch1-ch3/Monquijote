@@ -2,7 +2,7 @@
 // esperado. Antes la pizarra calculaba con los 100 de la sala (3,46e15 años) y la tienda con la granja (10^2,6 años).
 // Se compara la pizarra (LawPanel.resumen con this.granja) con el antes → después de compra.js, que es lo que muestra
 // la tienda, en varias partidas y compras. Sin granja, la pizarra sigue con el motor de la sala.
-import { LawPanel, TARGET, fmtSeg, comparacion, avance, LIBRO_LG, inicioGranjaLg } from '../js/law.js';
+import { LawPanel, TARGET, fmtSeg, comparacion, avance, LIBRO_LG, inicioGranjaLg, tiempoClaro, enCorto, conCeros } from '../js/law.js';
 import * as G from '../js/incremental/granja.js';
 import { efectoCompra } from '../js/incremental/compra.js';
 import { fmtEsperaLg } from '../js/incremental/formato.js';
@@ -58,6 +58,17 @@ const LA = Math.log10(365.25 * 86400);
 ok(comparacion(Math.log10(1.38e10 * 2) + LA) === '2,0 veces la edad del universo (13.800 millones de años)', 'comparación: el doble de la edad del universo');
 ok(comparacion(Math.log10(842) + LA, 2026).startsWith('2,0 veces los 421 años del Quijote'), 'comparación: 842 años = 2 veces el Quijote (en 2026)');
 ok(comparacion(Math.log10(5400 * 3)).startsWith('3,0 partidos de fútbol'), 'comparación: 4 h 30 min = 3 partidos de fútbol');
+
+// (2026-12-25) la historia de arriba: los tiempos en palabras y la escalera de la frase
+const claro = [[1.2, '16 años'], [4, '10.000 años'], [6, '1 millón de años'], [9, 'mil millones de años'], [12, '1 billón de años'], [15, 'mil billones de años'], [28.9, '29 cifras de años']];
+for (const [lg, txt] of claro) ok(tiempoClaro(lg + LA) === txt, `en palabras: 10^${lg} años = «${tiempoClaro(lg + LA)}»`);
+ok(conCeros(28.9 + LA).replace(/<wbr>/g, '') === '79.000.000.000.000.000.000.000.000.000 años', 'con todos sus ceros: 10^28,9 años tiene 29 cifras');
+ok(enCorto(2 ** 24) === '17 millones', 'el doble de puntería en 24 letras: 2^24 = 17 millones');
+for (const [nombre, p] of Object.entries(partidas)) {
+  const r = pizarra(p).resumen(), e = Array.from({ length: G.L }, (_, i) => r.esperaDe(i + 1));
+  ok(igual(e[G.L - 1], r.lgSeg) && e.every((x, i) => !i || x >= e[i - 1] - 1e-9), `${nombre}: la escalera sube letra a letra y termina en el tiempo de la frase`);
+}
+ok(igual(sinGranja.esperaDe(24), sinGranja.lgSeg), 'sin granja: la escalera también termina en el tiempo de la frase');
 
 console.log(fallas ? `\n${fallas} fallas` : '\nTodo OK');
 process.exit(fallas ? 1 : 0);

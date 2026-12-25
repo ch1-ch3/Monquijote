@@ -73,7 +73,21 @@ b, strong { font-weight: normal; }
 #panel-ley .law-bars { background: rgba(0, 0, 0, .18); border: var(--u) dashed rgba(238, 242, 232, .5); }
 #panel-ley .panel-body a { color: #9fd0ff; }
 #panel-ley .panel-body { scrollbar-color: #a8743f #2b4a3e; }
-/* La ley en 4 partes: titular grande, el mejor intento, la cuenta en una línea y el camino del mono */
+/* La ley, contada (2026-12-25): cuánto falta, por qué (la escalera), qué la acerca y el camino; las cuentas, plegadas */
+.ley-hora { color: var(--tenue); margin-top: calc(var(--u) * 2); } .ley-hora b, .ley-idea b { color: var(--resalta); font-weight: normal; }
+.ley-idea { color: var(--tinta); }
+.ley-escalera { margin-top: calc(var(--u) * 5); }
+.ley-escalera .esc { display: grid; grid-template-columns: 1fr auto; column-gap: 1ch; padding: calc(var(--u) * 2) 0; color: var(--tinta); }
+.ley-escalera .q { white-space: nowrap; } .ley-escalera .q s { text-decoration: none; opacity: .4; }
+.ley-escalera .c { text-align: right; }
+.ley-escalera i { grid-column: 1 / -1; display: block; height: calc(var(--u) * 4); background: #9ab8a4; }
+.ley-escalera .ya .q::after { content: ' ✓'; } .ley-escalera .ya .q, .ley-escalera .ya .c { color: #9ff0b5; } .ley-escalera .ya i { background: #6fcf8d; }
+.ley-escalera .esc:last-child .c, .ley-escalera .esc:last-child .q { color: var(--resalta); } .ley-escalera .esc:last-child i { background: var(--resalta); }
+.ley-palancas { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 6); margin: calc(var(--u) * 3) 0 calc(var(--u) * 5); }
+.ley-palancas .cc { text-align: center; padding: calc(var(--u) * 5) calc(var(--u) * 4); background: rgba(0, 0, 0, .18); border: var(--u) dashed rgba(238, 242, 232, .4); border-radius: calc(var(--u) * 2); }
+.ley-palancas span, .ley-palancas em { display: block; font-style: normal; } .ley-palancas b { font-weight: normal; }
+.ley-palancas em { color: var(--tinta); font-size: calc(var(--fs) * 1.25); line-height: calc(var(--lh) * 1.25); }
+.ley-palancas .res { border: var(--u) solid var(--resalta); } .ley-palancas .res em { color: var(--resalta); }
 #panel-ley .law-top .law-sec:first-of-type { margin-top: calc(var(--u) * 10); }
 .ley-titular { font-size: calc(var(--fs) * 2); line-height: calc(var(--lh) * 2); color: var(--tinta); }
 .ley-titular .ley-frase { display: block; color: var(--resalta); }
@@ -98,6 +112,12 @@ b, strong { font-weight: normal; }
 .ley-escala { display: flex; justify-content: space-between; gap: 1ch; color: var(--tenue); }
 .ley-falta { text-align: center; font-size: calc(var(--fs) * 1.5); line-height: calc(var(--lh) * 1.5); margin-top: calc(var(--u) * 2); }
 .ley-tec { margin-top: calc(var(--u) * 8); }
+.ley-hora b, .ley-escala span { white-space: nowrap; }
+#stage.celu .ley-frase { font-size: calc(var(--fs) * 1.4); white-space: nowrap; }
+#stage.celu .ley-teclado .tecla { width: 2.3ch; margin: 0 var(--u); }
+#stage.celu .ley-titular { font-size: calc(var(--fs) * 1.6); line-height: calc(var(--lh) * 1.6); }
+#stage.celu .ley-compara { font-size: inherit; line-height: inherit; } #stage.celu .ley-falta { font-size: calc(var(--fs) * 1.25); line-height: calc(var(--lh) * 1.25); }
+#stage.celu .ley-palancas em { font-size: inherit; line-height: inherit; }
 /* el teclado: 33 teclas cuadradas. Dos cosas distintas, dos lenguajes: el BORDE y la letra en amarillo dicen «es de la
    frase» (fijo, no cambia nunca); el RELLENO azul dice «cuánto más seguido que al azar la teclean» (--a, de 0 = apagada a 1) */
 .ley-teclado { text-align: center; line-height: calc(var(--lh) + var(--u) * 6); margin-bottom: calc(var(--u) * 2); }

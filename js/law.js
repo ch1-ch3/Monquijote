@@ -84,6 +84,31 @@ export function enPalabras(lgA) {
   const m = Math.pow(10, lgA - u[0]);
   return `≈ ${m >= 10 ? Math.round(m) : coma(m.toFixed(1)).replace(/,0$/, '')} ${u[1]}`;
 }
+// (2026-12-25, pedido del usuario: más simple, pero que se entienda lo profundo) El tiempo dicho para cualquiera, sin
+// potencias: «10.000 años», «4 billones de años», «29 cifras de años». El exacto está en «Ver las cuentas».
+export function tiempoClaro(lgSeg) {
+  if (!isFinite(lgSeg)) return 'nunca';
+  const lgA = lgSeg - LG_ANIO;
+  if (lgSeg < 0) return 'menos de 1 s';
+  if (lgA < 1) return fmtSeg(lgSeg).replace(/^1 años/, '1 año');
+  if (lgA < 6) { const u = Math.pow(10, Math.max(0, Math.floor(lgA) - 1)); return `${(Math.round(Math.pow(10, lgA) / u) * u).toLocaleString('es-AR')} años`; }
+  if (lgA < 24) { const t = enPalabras(lgA).slice(2); return `${t.replace(/^1 (mil )?(\D+?)ones/, (_, m, u) => m ? `mil ${u}ones` : `1 ${u}ón`)} de años`; }
+  return `${Math.floor(lgA) + 1} cifras de años`;
+}
+// El número entero, con todos sus ceros (2 cifras de verdad): «79.000.000.000… años». Se puede partir en los puntos.
+export function conCeros(lgSeg) {
+  const lgA = lgSeg - LG_ANIO, e = Math.floor(lgA), m = Math.floor(Math.pow(10, lgA - e) * 10 + 1e-9);
+  return `${(String(m) + '0'.repeat(e - 1)).replace(/\B(?=(\d{3})+$)/g, '.<wbr>')} años`;
+}
+// «16 millones», «88 millones», «1.500»: un número grande dicho corto (para «1 en N» y «÷ N»).
+export function enCorto(x) {
+  const lg = lg10(x); if (lg < 6) return Math.round(x).toLocaleString('es-AR');
+  if (lg >= 24) return `un número de ${Math.floor(lg) + 1} cifras`;
+  return enPalabras(lg).slice(2).replace(/^1 (mil )?(\D+?)ones/, (_, m, u) => m ? `mil ${u}ones` : `1 ${u}ón`);
+}
+// Los escalones de «¿Por qué tanto?»: la frase cortada donde termina cada palabra.
+const ESCALONES = t => [...t].map((c, i) => i + 1).filter(k => k === t.length || t[k] === ' ');
+
 // El chiste del «1 en 10^X»: contra qué cosa grande se compara. Exacta: veces = 10^(X − lo comparado).
 const LG_QUINI = lg10(9366819); // Quini 6: 6 números de 46, 1 en 9.366.819
 export function chance(lgUno) {
@@ -114,11 +139,27 @@ export class LawPanel {
     // F5: fórmulas en líneas separadas y alineadas (columna de nombre + valor). Abrir y cerrar es cosa de paneles.js.
     const F = (k, v, cls = '') => `<div class="law-row f2 ${cls}"><span class="k">${k}</span><span class="v">${v}</span></div>`;
     const A = (id, que) => botonAyuda(id, que);
-    // Arriba, las 4 partes; todo lo demás, sin perder nada, en «Ver la cuenta completa».
+    // Arriba, las 4 partes; todo lo demás, sin perder nada, en «Ver las cuentas».
     root.innerHTML = `
       <div class="law-top">
-        <div class="ley-titular"><span class="ley-frase">${target}</span><span class="ley-sale" data-f="sale"></span>${A('espera', 'se espera en')}</div>
+        <div class="ley-titular"><span class="ley-frase">${target}</span><span class="ley-sale" data-f="sale"></span>${A('espera', 'cuánto falta')}</div>
         <div class="ley-compara" data-f="compara"></div>
+        <div class="ley-hora" data-f="hora"></div>
+        <div class="law-sec">¿Por qué tanto?${A('escalera', 'por qué tarda tanto')}</div>
+        <div class="ley-idea" data-f="idea"></div>
+        <div class="ley-escalera">${ESCALONES(target).map(k => `<div class="esc" data-k="${k}"><span class="q"></span><span class="c"></span><i></i></div>`).join('')}</div>
+        <div class="law-sec">¿Qué la acerca?${A('acercar', 'qué acerca la frase')}</div>
+        <div class="ley-palancas">
+          <div class="cc"><span>el doble de <b>monos</b></span><em>espera ÷ 2</em></div>
+          <div class="cc res"><span>el doble de <b>puntería</b></span><em>espera ÷ ${enCorto(Math.pow(2, target.length))}</em></div>
+        </div>
+        <div class="ley-idea">La puntería ayuda en cada una de las ${target.length} letras a la vez: por eso rinde tanto.</div>
+        <div class="law-sec">El camino del mono${A('camino', 'el camino del mono')}</div>
+        <canvas class="ley-camino" width="200" height="32"></canvas>
+        <div class="ley-escala"><span>inicio</span><span class="law-dim">cada paso: espera ÷ 10</span><span>1 día</span></div>
+        <div class="ley-falta" data-f="pasos"></div>
+      </div>
+      <details class="law-full"><summary>Ver las cuentas</summary>
         <div class="law-sec">El mejor intento${A('mejor', 'el mejor intento')}</div>
         <div class="ley-mejor" data-f="mejorFrase"></div>
         <div class="law-dim" data-f="mejorQuien"></div>
@@ -131,13 +172,7 @@ export class LawPanel {
           <div class="cc res"><b data-f="cuentaT"></b><span data-f="cuentaN">de espera</span></div>
         </div>
         <div class="ley-chiste" data-f="chiste"></div>
-        <div class="law-sec">El camino del mono${A('camino', 'el camino del mono')}</div>
-        <canvas class="ley-camino" width="200" height="32"></canvas>
-        <div class="ley-escala"><span data-f="desde"></span><span class="law-dim">cada marca: 10 veces menos</span><span>1 día</span></div>
-        <div class="ley-falta">faltan <b data-f="faltan"></b></div>
         <div class="ley-tec"><div class="ley-teclado">${KEYS.map((ch, i) => `${i && i % 11 === 0 ? '<br>' : ''}<span class="tecla${new Set(target).has(ch) ? ' frase' : ''}">${ch === ' ' ? '_' : ch}</span>`).join('')}</div><div class="law-dim">amarillas: letras de la frase · más azul: más tecleada${A('teclado', 'el teclado iluminado')}</div></div>
-      </div>
-      <details class="law-full"><summary>Ver la cuenta completa</summary>
       <div class="law-body">
         <div data-f="granjaSec"></div>
         <div class="law-sec">La pantalla de la sala</div>
@@ -193,12 +228,12 @@ export class LawPanel {
       const g = leyGranja(p), q = M.qMacacos(p.sec.plata?.monos.macaco || 0);
       return { modo: 'granja', p, ...g, unoEnLg: g.lgSeg + lg10(g.intentosSeg), best: p.mejor, escrita: p.mejor >= L,
         tEscrita: p.linea, tMejor: p.mejor > 0 ? p.hitos[p.mejor] : null, lgIni: inicioGranjaLg(),
-        teclas: KEYS.map(ch => M.pTecla(ch, q, null)) };
+        teclas: KEYS.map(ch => M.pTecla(ch, q, null)), esperaDe: k => -G.lgTasa(p, k) };
     }
     const v = this.compute(now), x = this.extra ? this.extra() : null, best = x ? x.best : 0;
     return { modo: 'sala', v, lgSeg: v.lgEta, intentosSeg: v.rate, unoEnLg: v.lgEta + lg10(v.rate), best, escrita: best >= L,
       autores: x ? x.autores : [], lgIni: esperaLetrasLg(this.target, v.st.N) - lg10(this.engine.totalBaseRate ?? v.rate0),
-      teclas: v.st.pEff };
+      teclas: v.st.pEff, esperaDe: k => esperaLetrasLg(this.target.slice(0, k), v.st.N, ch => lg10(v.st.pEff[KEY_INDEX.get(ch)])) - lg10(v.rate) };
   }
 
   _top(now) {
@@ -206,10 +241,10 @@ export class LawPanel {
     const set = (el, html) => { if (el._h !== html) { el.innerHTML = html; el._h = html; } }; // no pisar un «?» que se está tocando
     if (r.escrita) {
       set(f.sale, r.modo === 'granja' && r.tEscrita != null ? `¡ya salió! (a los ${fmtDur(r.tEscrita)} de partida)` : '¡ya salió!');
-      set(f.compara, `y volvería a salir en ${t}`);
+      set(f.compara, `y volvería a salir en ${tiempoClaro(r.lgSeg)}`);
     } else {
-      set(f.sale, isFinite(r.lgSeg) ? `sale en ${t}` : 'no sale nunca');
-      set(f.compara, isFinite(r.lgSeg) ? `o sea, ${comparacion(r.lgSeg).replace(/ \([^)]*\)$/, '')}` : !(r.intentosSeg > 0) ? 'todavía no hay monos tecleando: comprá el primero' : comparacion(r.lgSeg));
+      set(f.sale, isFinite(r.lgSeg) ? `faltan ${tiempoClaro(r.lgSeg)}` : 'no sale nunca');
+      set(f.compara, isFinite(r.lgSeg) ? r.lgSeg - LG_ANIO >= 24 ? conCeros(r.lgSeg) : `o sea, ${comparacion(r.lgSeg).replace(/ \([^)]*\)$/, '')}` : !(r.intentosSeg > 0) ? 'todavía no hay monos tecleando: comprá el primero' : comparacion(r.lgSeg));
     }
     // el mejor intento: acertadas en amarillo, el resto en gris (los espacios que faltan, como «·»)
     const fr = [...this.target].map((ch, i) => i < r.best ? `<span class="si">${ch}</span>` : `<span class="no">${ch === ' ' ? '·' : ch}</span>`).join('');
@@ -228,13 +263,33 @@ export class LawPanel {
     set(f.cuentaT, vacio ? '—' : isFinite(r.lgSeg) ? t : 'nunca');
     set(f.cuentaN, !vacio && isFinite(r.lgSeg) && r.lgSeg - LG_ANIO >= 6 ? `de espera: ${enPalabras(r.lgSeg - LG_ANIO)}` : 'de espera');
     set(f.chiste, isFinite(r.unoEnLg) ? chance(r.unoEnLg) : '');
-    set(f.desde, fmtSeg(r.lgIni));
-    set(f.faltan, r.escrita ? 'nada: ¡ya salió!' : isFinite(r.lgSeg) ? t : 'para siempre');
+    this._historia(r, set);
     this._granjaSec(r);
     this._teclado(r.teclas);
   }
 
-  // Modo granja, dentro de «Ver la cuenta completa»: lo de la tienda (λ, Índice Cervantes…) y la nota de que lo de
+  // La historia de arriba: la chance en la próxima hora, la escalera (cuánto tarda cada pedazo de la frase) y los pasos.
+  _historia(r, set) {
+    const f = this.f, L = this.target.length, vale = r.intentosSeg > 0 && isFinite(r.lgSeg);
+    // λ·3600 = apariciones esperadas en una hora; chance = 1 − e^(−λ·3600)
+    const lgH = lg10(3600) - r.lgSeg, ch = lgH > -8 ? -Math.expm1(-Math.pow(10, lgH)) : Math.pow(10, Math.max(lgH, -300));
+    set(f.hora, !vale || r.escrita ? '' : ch > 0.5 ? `Es un promedio: hay ${Math.min(99, Math.round(ch * 100))} % de chance de que salga en la próxima hora` : `Es un promedio. ¿Y si sale en la próxima hora? <b>${ch < 1e-24 ? 'casi imposible' : `1 en ${enCorto(1 / ch)}`}</b>`);
+    const ks = [...this.root.querySelectorAll('.ley-escalera .esc')], esp = ks.map(e => vale ? r.esperaDe(+e.dataset.k) : Infinity);
+    const porLetra = vale ? Math.pow(10, (r.lgSeg - r.esperaDe(1)) / (L - 1)) : KEYS.length;
+    set(f.idea, `Hay que acertar ${L} letras seguidas, al azar. Cada letra más hace la espera unas <b>${Math.round(porLetra)} veces</b> más larga.`);
+    const a = Math.min(0, esp[0]), b = Math.max(a + 1, esp[esp.length - 1]);
+    ks.forEach((e, i) => {
+      const k = +e.dataset.k, prev = i ? +ks[i - 1].dataset.k : 0, [q, c, barra] = e.children;
+      set(q, `${i ? `<s>${prev > 8 ? '…' : this.target.slice(0, prev)}</s>` : ''}${this.target.slice(prev, k)}`);
+      set(c, !vale ? '—' : k <= r.best && esp[i] < 0 ? 'a cada rato' : tiempoClaro(esp[i]));
+      e.classList.toggle('ya', k <= r.best);
+      const w = vale && isFinite(esp[i]) ? `${(4 + 96 * (esp[i] - a) / (b - a)).toFixed(1)}%` : '0%'; if (barra._w !== w) { barra.style.width = w; barra._w = w; }
+    });
+    const dados = Math.max(0, Math.floor(r.lgIni - r.lgSeg + 1e-9)), quedan = Math.max(0, Math.ceil(r.lgSeg - LIBRO_LG - 1e-9)), pl = (n, s) => `<b>${n}</b> ${s}${n === 1 ? '' : 's'}`;
+    set(f.pasos, r.escrita ? '¡Llegó: la frase ya salió!' : !vale ? 'Todavía no arrancó' : `Ya dio ${pl(dados, 'paso')}. ${quedan ? `Le ${quedan === 1 ? 'falta' : 'faltan'} <b>${quedan}</b>.` : '¡Llegó al libro!'}`);
+  }
+
+  // Modo granja, dentro de «Ver las cuentas»: lo de la tienda (λ, Índice Cervantes…) y la nota de que lo de
   // abajo es la pantalla de la sala (los 100 que se ven), no la granja entera.
   _granjaSec(r) {
     const f = this.f;
