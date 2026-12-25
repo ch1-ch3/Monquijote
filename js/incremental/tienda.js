@@ -619,13 +619,19 @@ export function medallaURL(ok, nivel = 'oro') {
 // Los avisos salen de a uno (2026-12-16, pedido del usuario: nada encima de otra cosa): si llegan varios juntos esperan
 // en fila, cada uno a la vista 3 s; con muchos en fila van más rápido (hasta 1,4 s cada uno).
 const COLAS = new WeakMap();
+// (2026-12-25) mientras pasea un famoso, los logros esperan en la fila; el aviso de que llegó el famoso sale igual.
+let esperar = () => false;
+export const logrosEsperan = fn => { esperar = fn; };
 export function avisoLogro(donde, l) {
   const c = COLAS.get(donde) || { fila: [], activo: false }; COLAS.set(donde, c);
   c.fila.push(l); if (!c.activo) siguienteLogro(donde, c);
 }
 function siguienteLogro(donde, c) {
-  const l = c.fila.shift(); if (!l) { c.activo = false; return; }
+  if (!c.fila.length) { c.activo = false; return; }
   c.activo = true;
+  const i = esperar() ? c.fila.findIndex(x => x.famoso) : 0;
+  if (i < 0) { setTimeout(() => siguienteLogro(donde, c), 400); return; }
+  const [l] = c.fila.splice(i, 1);
   const ms = Math.max(1400, 3000 - c.fila.length * 400);
   const d = document.createElement('div'); d.className = 'aviso-logro'; d.setAttribute('role', 'status');
   d.style.animationDuration = `.45s, .4s`; d.style.animationDelay = `0s, ${(ms - 400) / 1000}s`;

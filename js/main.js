@@ -21,7 +21,7 @@ import { PanelPrueba, modoPrueba } from './prueba.js';
 import { botonPantalla } from './pantalla.js';
 import { Medidor } from './medidor.js';
 import { VistaGrande } from './vista.js';
-import { montarTienda, leerGuardado, avisoLogro } from './incremental/tienda.js';
+import { montarTienda, leerGuardado, avisoLogro, logrosEsperan } from './incremental/tienda.js';
 import { GranjaSala } from './granja_sala.js';
 import { iniciarMedicion } from './medir.js';
 iniciarMedicion();
@@ -196,6 +196,7 @@ function abrirGranja(animar) {
   granja.alFiesta = plata => { tienda.guardar(); tienda.dibujar(); tienda.anotar?.(`¡Fiesta! Premio: ${fmtNumFiesta(plata)} maravedís y ritmo ×${tienda.G.CONF.fiesta.inspira} por ${tienda.G.CONF.fiesta.inspiraS} s.`); };
   granja.alAlbum = pag => tienda.anotar?.(`Álbum: página ${pag} completa. Maravedís ×${String(tienda.G.CONF.album.efecto).replace('.', ',')} más.`, 'gag');
   granja.jefe = tools.jefe;
+  logrosEsperan(() => !!eventos.activo('famoso'));
   // Los famosos (2026-12-16): el aviso de arriba (como un logro, con su poder), el diario y la galería
   granja.alFamoso = f => { avisoLogro(stage, { id: f.id, nombre: f.nombre, desc: f.poder(), famoso: true }); tienda.anotar?.(`¡Llegó ${f.nombre}! ${f.poder()}`); if (f.gag) tienda.anotar?.(f.gag, 'gag'); tienda.guardar(); tienda.dibujar(); };
   granja.alHito = (t, n) => { tienda.anotar?.(`¡Hito! ${fmtNumFiesta(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}: teclean ×${String(tienda.G.efectoHito(tienda.p ?? {})).replace('.', ',')}.`); tienda.dibujar(); };
