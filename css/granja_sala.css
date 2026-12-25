@@ -153,8 +153,8 @@
   transition: opacity .35s, transform .35s ease-in; }
 .granja-pizarra.fuera { opacity: 0; transform: translateY(calc(var(--u) * -12)) rotate(-4deg); pointer-events: none; }
 .granja-pizarra.cuelga { animation: pizarraCuelga 1.1s cubic-bezier(.3, 1.5, .5, 1); }
-@keyframes pizarraCuelga { 0% { transform: translateY(calc(var(--u) * -14)) rotate(-9deg); opacity: 0; } 30% { opacity: 1; } 55% { transform: rotate(5deg); }
-  75% { transform: rotate(-2deg); } 100% { transform: none; } }
+@keyframes pizarraCuelga { 0% { transform: translateY(calc(var(--u) * -4)) rotate(-3deg); opacity: 0; } 30% { opacity: 1; } 55% { transform: rotate(2deg); }
+  75% { transform: rotate(-1deg); } 100% { transform: none; } }
 .granja-pizarra .clavo { position: absolute; left: 50%; top: calc(var(--u) * -14); width: calc(var(--u) * 4); height: calc(var(--u) * 4); margin-left: calc(var(--u) * -2);
   background: #c9ced6; box-shadow: 0 var(--u) 0 #6a7080; border-radius: 50%; }
 .granja-pizarra .clavo::before, .granja-pizarra .clavo::after { content: ''; position: absolute; top: calc(var(--u) * 3); width: var(--u); height: calc(var(--u) * 14);
@@ -243,7 +243,7 @@
 
 /* Logros (2026-12-12): medallas en grilla; la nueva late; el aviso entra por la derecha */
 #logrosGrid { display: flex; flex-wrap: wrap; gap: .3em; }
-.medalla { position: relative; display: inline-block; width: 1.6em; height: 2em; cursor: help; background: var(--med) center / contain no-repeat; image-rendering: pixelated; }
+.medalla { position: relative; display: inline-block; width: 1.6em; height: 2em; cursor: pointer; background: var(--med) center / contain no-repeat; image-rendering: pixelated; }
 .medalla.ok { filter: drop-shadow(0 0 .25em rgba(255, 210, 58, .7)); }
 .medalla.nueva { animation: salta .6s cubic-bezier(.3, 1.6, .5, 1) 3; }
 .aviso-logro { position: fixed; right: 1em; top: 1em; z-index: 50; display: flex; gap: .6em; align-items: center; padding: .5em .9em;
@@ -381,3 +381,22 @@
 .juguete-platillos canvas { display: block; width: calc(var(--k) * var(--e) * 14px); height: calc(var(--k) * var(--e) * 18.7px); image-rendering: pixelated; }
 .juguete-platillos.tomado { animation: doradaTomada .5s ease-out forwards; pointer-events: none; filter: none; }
 @keyframes platillosTiembla { 50% { transform: translate(-50%, -100%) rotate(5deg) scaleX(.92); } }
+
+/* ---------------- Menos texto y nada encimado (2026-12-25, pedido del usuario) ---------------- */
+.granja-afuera { transition: visibility 0s .4s; } /* vuelve recién cuando la pizarrita se fue */
+.con-pizarra .granja-afuera { visibility: hidden; transition: none; } /* la pizarrita ocupa su lugar y dice el mismo número */
+.granja-pizarra [data-k="afuera"] { color: #f4e4bc; }
+#granja #tinta-caja[hidden] { display: none; }
+#granja #caja { gap: calc(var(--u) * 2) calc(var(--u) * 14); }
+#granja #hoja { position: relative; padding: calc(var(--u) * 3) calc(var(--u) * 7); }
+#granja #festejo { position: absolute; right: calc(var(--u) * 7); top: calc(var(--u) * 3); min-height: 0; background: #1e2632; }
+#granja .compra .efecto { display: flex; flex-wrap: wrap; gap: 0 calc(var(--u) * 12); }
+#granja .compra .desc { color: var(--tinta); }
+/* lo que todavía no alcanza: se lee igual, solo el precio se apaga */
+#granja .compra:disabled { opacity: 1; background: #1a212c; border-style: dashed; }
+#granja .compra:disabled .nom { color: var(--tinta); } #granja .compra:disabled .desc { color: var(--tenue); }
+#granja .compra:disabled .precio { color: var(--tenue); }
+#granja .borr-r { display: grid; grid-template-columns: 4em 1fr; }
+/* con un panel abierto, los carteles de festejo van en el medio de la sala que se ve, no detrás del panel */
+#stage:has(#panels > .panel:not([hidden])) :is(.granja-hito, .granja-premio) { left: calc((var(--k) * 636px - var(--u) * 500) / 2); }
+#stage.celu:has(#panels > .panel:not([hidden])) :is(.granja-hito, .granja-premio) { left: calc((var(--k) * 632px - var(--u) * 444) / 2); }

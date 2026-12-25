@@ -102,7 +102,7 @@ footer { margin-top: 10px; display: flex; gap: 12px; align-items: center; flex-w
 
 /* Logros (2026-12-12): medallas en grilla; la nueva late; el aviso entra por la derecha */
 #logrosGrid { display: flex; flex-wrap: wrap; gap: .3em; }
-.medalla { position: relative; display: inline-block; width: 1.6em; height: 2em; cursor: help; background: var(--med) center / contain no-repeat; image-rendering: pixelated; }
+.medalla { position: relative; display: inline-block; width: 1.6em; height: 2em; cursor: pointer; background: var(--med) center / contain no-repeat; image-rendering: pixelated; }
 .medalla.ok { filter: drop-shadow(0 0 .25em rgba(255, 210, 58, .7)); }
 .medalla.nueva { animation: salta .6s cubic-bezier(.3, 1.6, .5, 1) 3; }
 .aviso-logro { position: fixed; right: 1em; top: 1em; z-index: 50; display: flex; gap: .6em; align-items: center; padding: .5em .9em;

@@ -70,21 +70,21 @@ export class BitacoraPanel {
 // Créditos y ayuda.
 export function creditos(root) {
   root.innerHTML = `
-    <div class="law-sec">Cómo se usa</div>
+    <div class="solo-pc"><div class="law-sec">Cómo se usa</div>
     <div class="law-row f2"><span class="k">Mouse</span><span class="v">sobre una letra: qué mono la tecleó (pausa la pantalla)</span></div>
     <div class="law-row f2"><span class="k">1 / 2 / 3</span><span class="v">molestar · banana · llamar al jefe</span></div>
     <div class="law-row f2"><span class="k">Velocidad</span><span class="v">½x a 3x, en la barra de abajo</span></div>
     <div class="law-row f2"><span class="k">Esc</span><span class="v">soltar la herramienta o cerrar el panel</span></div>
     <div class="law-row f2"><span class="k">M</span><span class="v">silenciar el sonido (después de activarlo abajo)</span></div>
-    <div class="law-row f2"><span class="k">D</span><span class="v">modo debug (fps y frecuencias)</span></div>
+    <div class="law-row f2"><span class="k">D</span><span class="v">modo debug (fps y frecuencias)</span></div></div>
     <div class="law-sec">Créditos</div>
     <div class="law-row"><b>Fuente:</b> Px437 IBM VGA 8x16, de «The Ultimate Oldschool PC Font Pack», por VileR
       (<a href="https://int10h.org/oldschool-pc-fonts/" target="_blank" rel="noopener">int10h.org</a>).
       Licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>
       (<a href="assets/fonts/LICENSE.TXT" target="_blank">texto</a>).</div>
-    <div class="law-row"><b>Sonidos</b> (recortados, normalizados y pasados a Opus; detalle en
+    <details class="law-mate"><summary>Sonidos: quién los hizo</summary><div class="law-row">(recortados, normalizados y pasados a Opus; detalle en
       <a href="assets/sonidos/CREDITOS.md" target="_blank">assets/sonidos/CREDITOS.md</a>):</div>
-    ${CREDITOS.map(([uso, obra, autor, lic, url]) => `<div class="law-row f2 snd-cred"><span class="k">${uso}</span><span class="v">«${obra}», ${autor} · <a href="${url}" target="_blank" rel="noopener">${lic}</a></span></div>`).join('')}
+    ${CREDITOS.map(([uso, obra, autor, lic, url]) => `<div class="law-row f2 snd-cred"><span class="k">${uso}</span><span class="v">«${obra}», ${autor} · <a href="${url}" target="_blank" rel="noopener">${lic}</a></span></div>`).join('')}</details>
     <div class="law-row"><b>Paleta:</b> tomada de la imagen de referencia del proyecto.</div>
     <div class="law-row"><b>Récord real:</b> Monkey Shakespeare Simulator (2005), 30 caracteres. <b>Paignton Zoo</b> (2003): seis macacos, cinco páginas, casi todo S.</div>
     <div class="law-row law-dim">Monkijote · el teorema del mono infinito, con monos de verdad (bueno, de píxeles).</div>`;

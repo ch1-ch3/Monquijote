@@ -51,16 +51,16 @@ export const AYUDAS = {
   },
   jornal: {
     mono: { esp: 'chimpance', anim: 'atento', variar: true },
-    titulo: 'Jornal',
+    titulo: 'Sueldos',
     corto: `Cada ${G.CONF.jornal / 60} minutos se paga, todo junto, el sueldo de cada mono y de cada reclutador.`,
     puntos: () => [
-      `Cada uno tiene su sueldo: lo dice su compra («Sueldo: ${fmtCorto(M.TIPOS.chimpance.sueldo * G.CONF.jornal)} cada ${G.CONF.jornal / 60} min» el chimpancé).`,
-      'Lo que debés se va juntando («van 8 de 14») y el reloj de la pared se pinta de rojo.',
+      `Cada uno tiene su sueldo: lo dice su «?» (el chimpancé, ${fmtCorto(M.TIPOS.chimpance.sueldo * G.CONF.jornal)}).`,
+      'Arriba dice cuánto toca pagar y cuándo; mientras tanto, el reloj de la pared se pinta de rojo.',
       'Cuando se llena, suena y se paga. Si no alcanza, renuncia el que más cobra.',
     ],
     ahora: p => { const d = G.sueldosDetalle(p), tot = d.reduce((a, x) => a + x.jornal, 0);
       return d.map(x => `${fmtCorto(Math.floor(x.n))} ${nomDe(x.quien, x.n)}: ${fmtCorto(x.jornal)}`).join(' · ') +
-        `. Total del jornal: ${fmtCorto(tot)}. Ya van ${fmtCorto(p.deuda || 0)}, faltan ${Math.ceil(G.jornalFalta(p))} s.`; },
+        `. Total: ${fmtCorto(tot)}. Ya van ${fmtCorto(p.deuda || 0)}, faltan ${Math.ceil(G.jornalFalta(p))} s.`; },
   },
   lambda: {
     mono: { esp: 'chimpance', anim: 'atento', variar: true },
@@ -265,7 +265,7 @@ export const AYUDAS = {
     puntos: () => [
       `El que mira el cartel tira solo a las ${SIM} teclas de la frase (sin saber el orden).`,
       `1 macaco: lo mira el 35 % · 5 macacos: el ${n(100 * M.qMacacos(5))} %. Pasados los 10, casi no suma.`,
-      `De yapa sube la plata, hasta ×${c2(M.plataPorLetra(M.qMacacos(40), null) / M.plataPorLetra(0, null))}.`,
+      `De yapa sube la plata, hasta ×${c2(M.plataPorLetra(M.qMacacos(40), null) / M.plataPorLetra(0, null))}. Comparte precio con el otro macaco.`,
     ],
   },
   macacoPalabras: {
@@ -273,8 +273,8 @@ export const AYUDAS = {
     titulo: 'Macaco (palabras)',
     corto: 'Cuelga un cartel para los aulladores: gritan mejor.',
     puntos: () => [
-      'El aullador que mira el cartel grita solo palabras hechas con letras de la frase.',
-      `Son ${fmtNum(M.FILTRADO.length)} palabras de las ${fmtNum(M.VOCAB.length)} que saben gritar.`,
+      `El aullador que lo mira grita solo palabras con letras de la frase: ${fmtNum(M.FILTRADO.length)} de ${fmtNum(M.VOCAB.length)}.`,
+      'Comparte precio con el otro macaco: comprar uno encarece al otro.',
       `1 macaco: lo mira el 35 % · 5 macacos: el ${n(100 * M.qMacacos(5))} %. Pasados los 10, casi no suma.`,
     ],
   },
@@ -443,7 +443,7 @@ export const AYUDAS = {
 for (const k of ['chimpance', 'mandril', 'capuchino', 'macaco', 'macacoPalabras', 'aullador', 'capataz', 'capatazP', 'gerente', 'virrey']) {
   const a = AYUDAS[k]; if (!a) continue;
   const porSeg = () => M.TIPOS[k === 'macacoPalabras' ? 'macaco' : k]?.sueldo ?? G.CONF[k].sueldo, antes = a.puntos;
-  a.puntos = p => [...antes(p), `Sueldo: <b>${fmtCorto(porSeg() * G.CONF.jornal)}</b> maravedís cada ${G.CONF.jornal / 60} minutos (se paga en el jornal).`];
+  a.puntos = p => [...antes(p), `Sueldo: <b>${fmtCorto(porSeg() * G.CONF.jornal)}</b> maravedís cada ${G.CONF.jornal / 60} minutos.`];
 }
 
 // El cuerpo del panfleto en HTML (la frase, los puntos y el recuadro «Ahora»). Sin p, sin recuadro.
@@ -454,10 +454,10 @@ export function cuerpo(id, p) {
 }
 
 // Abre el panfleto `id` (o el cartel de primera vez con ese id, de nuevo). p: la partida, para el recuadro «Ahora».
-export function mostrarAyuda(id, p) {
+export function mostrarAyuda(id, p, extra = '') { // extra: HTML al final (la tarjeta de la tienda: qué cambia si comprás)
   const a = AYUDAS[id];
   if (!a) return CARTELES[id] ? mostrarCartel(id, { forzar: true }) : false;
-  return !!abrirPergamino({ titulo: a.titulo, html: cuerpo(id, p), globo: null, boton: 'Entendido', clase: 'panfleto', demora: 450, mono: a.mono });
+  return !!abrirPergamino({ titulo: a.titulo, html: cuerpo(id, p) + extra, globo: null, boton: 'Entendido', clase: 'panfleto', demora: 450, mono: a.mono });
 }
 // El botón: <button class="ayuda" data-ayuda="id">?</button> (juego.js escucha los clics de todos).
 export const botonAyuda = (id, que = '') => `<button type="button" class="ayuda" data-ayuda="${id}" aria-label="Qué es${que ? ' ' + que : ''}">?</button>`;

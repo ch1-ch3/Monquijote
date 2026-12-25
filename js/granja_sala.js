@@ -18,7 +18,7 @@ import { FAMOSO, CURIOSAS } from './incremental/famosos.js';
 import * as M from './incremental/modelo.js';
 import * as G from './incremental/granja.js';
 import { repartir, ESPECIES_SALA, LUGARES } from './incremental/asientos.js';
-import { fmtEntero, fmtNum } from './incremental/formato.js';
+import { fmtEntero, fmtNum, fmtCorto } from './incremental/formato.js';
 import { botonAyuda } from './incremental/ayudas.js';
 import { mostrarCartel } from './incremental/cartel.js';
 
@@ -155,7 +155,7 @@ function carita(cv, m) {
 
 // Los famosos, con su sonido de mono al llegar (sin palabras: regla de los globos).
 const GLOBO_FAMOSO = { kong: '¡UUH! ¡UUH!', cesar: '¡UUAH!', mono: '¡IIAH!', jorge: '¿UH? ¿UH?', adivino: '¡HM… HM!',
-  dk: '¡UH-UH! ¡UH-UH!', rafiki: '¡ASANTE… UH!', harambe: '…HMM.', mojo: '¡MUAJAJÁ!', platillos: '¡CLANG! ¡CLANG!', fundador: '¡MMM… UH!' };
+  dk: '¡UH-UH! ¡UH-UH!', rafiki: '¡ASANTE… UH!', mojo: '¡MUAJAJÁ!', platillos: '¡CLANG! ¡CLANG!', fundador: '¡MMM… UH!' };
 // Las cosas de la sala que Jorge el Curioso quiere que toques: dónde están en el mundo (js/sala.js y js/scene.js) y un
 // radio para el clic (en unidades del mundo).
 let CURIOSAS_MUNDO = null;
@@ -374,12 +374,11 @@ export class GranjaSala {
       this._tFam = now;
       if (!tiene('adivino') && p.mejor >= C.adivino.comienzo) this._llega('adivino', now);
       if (!tiene('cesar') && ESPECIES_SALA.every(t => G.cuantosEsp(p, t) >= C.cesar.minimo)) this._llega('cesar', now);
-      // (2026-12-16) los nuevos: Donkey Kong (bananas doradas tocadas), Rafiki (primer borrador), Mojo Jojo (una huelga),
-      // Harambe (un mono que se desmayó de tanto molestarlo; llega cuando ya está en el piso)
+      // (2026-12-16) los nuevos: Donkey Kong (bananas doradas tocadas), Rafiki (primer borrador), Mojo Jojo (una huelga)
+      // (2026-12-17, pedido del usuario) Harambe, fuera
       if (!tiene('dk') && (p.doradas || 0) >= C.dk.doradas) this._llega('dk', now);
       if (!tiene('rafiki') && (p.borradores?.length || 0) >= 1) this._llega('rafiki', now);
       if (!tiene('mojo') && (p.huelgas || 0) >= 1) this._llega('mojo', now);
-      if (!tiene('harambe') && this.eventos.activo('desmayo')?.via === 'molestar') this._llega('harambe', now + 2500);
       // King Kong: con la sala llena, en plena fiesta y con frenesí, aparece (una vez por fiesta) y hay que tocarlo
       const F = this.fiestaEn;
       if (!tiene('kong') && F && !F.kong && G.frenesiFalta(p) > 0 && this.lug.every(L => L.estado === 'sentado')) {
@@ -491,19 +490,24 @@ export class GranjaSala {
     if (p && G.tieneFamoso(p, 'adivino') && !this.dor && this.proxDor) items.push({ k: 'adivino', html: `<span class="t">DORADA EN</span>${botonAyuda('famosos', 'los famosos')}`, s: Math.max(0, (this.proxDor - now) / 1000), tot: C.dorada.cadaMax });
     if (p && G.inspiraFalta(p) > 0) items.push({ k: 'inspira', html: `<span class="t">INSPIRADOS</span> <b>×${C.fiesta.inspira}</b>${botonAyuda('fiesta', 'la fiesta')}`, s: G.inspiraFalta(p), tot: C.fiesta.inspiraS });
     let c = this.cartelF;
-    if (!items.length) { if (c && !c.classList.contains('fuera')) { c.classList.add('fuera'); this.stage.classList.remove('frenesi'); c._k = ''; } return; }
+    if (!items.length) { if (c && !c.classList.contains('fuera')) { c.classList.add('fuera'); this.stage.classList.remove('frenesi', 'con-pizarra'); c._k = ''; } return; }
     if (!c) { c = this.cartelF = document.createElement('div'); c.className = 'granja-pizarra fuera'; c.setAttribute('role', 'status'); c.innerHTML = '<i class="clavo"></i><div class="lineas"></div>'; this.stage.append(c); }
+    // Un solo cartel en la pared (2026-12-25, pedido del usuario: nada tapa a nada): mientras está la pizarrita, la tabla de
+    // «la granja de afuera» se descuelga y su número pasa a ser un renglón más, si hay lugar (entran 4).
+    items.length = Math.min(items.length, 4);
+    if (this._afuera > 0 && items.length < 4) items.push({ k: 'afuera', html: `<span class="t">AFUERA</span>${botonAyuda('afuera', 'la granja de afuera')}`, txt: fmtCorto(this._afuera) });
+    this.stage.classList.add('con-pizarra');
     const k = items.map(x => x.k).join(), L = c.querySelector('.lineas');
     if (c._k !== k) {
       const viejas = new Set((c._k || '').split(','));
-      c._k = k; L.innerHTML = items.map(x => `<div data-k="${x.k}" class="${viejas.has(x.k) ? '' : 'nueva'}"><div class="r">${x.html} <span class="s"></span></div><i class="raya"></i></div>`).join('');
+      c._k = k; L.innerHTML = items.map(x => `<div data-k="${x.k}" class="${viejas.has(x.k) ? '' : 'nueva'}"><div class="r">${x.html} <span class="s"></span></div>${x.txt ? '' : '<i class="raya"></i>'}</div>`).join('');
     }
     if (c.classList.contains('fuera')) { c.classList.remove('fuera'); c.classList.remove('cuelga'); void c.offsetWidth; c.classList.add('cuelga'); }
     this.stage.classList.toggle('frenesi', items.some(x => x.k === 'frenesi'));
     for (const x of items) {
-      const d = L.querySelector(`[data-k="${x.k}"]`), t = `${Math.ceil(x.s)} s`, e = d.querySelector('.s'), w = (Math.min(1, x.s / x.tot) * 100).toFixed(1) + '%';
+      const d = L.querySelector(`[data-k="${x.k}"]`), t = x.txt ?? `${Math.ceil(x.s)} s`, e = d.querySelector('.s'), w = (Math.min(1, x.s / x.tot) * 100).toFixed(1) + '%';
       if (e.textContent !== t) e.textContent = t;
-      if (d._w !== w) { d._w = w; d.querySelector('.raya').style.width = w; }
+      if (!x.txt && d._w !== w) { d._w = w; d.querySelector('.raya').style.width = w; }
     }
   }
 
@@ -868,7 +872,26 @@ export class GranjaSala {
   }
   // El «+N» que sube del mono que cerró la palabra. Las de 2 letras, de a una cada tanto (con muchos monos son varias
   // por segundo); las más largas, siempre, con su sonido.
-  _verCobro(id, monto, w, now, nueva = false) {
+  // Nunca se pisan (2026-12-25): cada uno reserva la franja por la que sube; si está ocupada busca otra cerca, y si no hay
+  // lugar no sale (el maravedí se cobra igual). Las «¡NUEVA!» esperan su turno.
+  _lugarCobro(d, x, y) {
+    const w = d.offsetWidth / this._k() + 4, h = d.offsetHeight / this._k(), SUBE = 14;
+    const pan = document.querySelector('#panels > .panel:not([hidden])') ? document.getElementById('panels').offsetLeft / this._k() - 2 : 636;
+    if (this.stage.querySelector('.granja-hito, .granja-premio')) return null; // hay un cartel de festejo en el medio
+    if (x > pan) return null; // el mono quedó detrás del panel abierto
+    this.cobros = (this.cobros || []).filter(r => r.d.isConnected);
+    const cx = Math.max(4 + w / 2, Math.min(pan - w / 2, x)), min = 131 + SUBE + h; // por debajo del monitor y de su tecla
+    for (const i of [0, 1, -1, 2, -2, 3, -3]) {
+      const yb = Math.max(min, y) + i * (h + SUBE); if (yb < min || yb > 338) continue;
+      const r = { x0: cx - w / 2, x1: cx + w / 2, y0: yb - h - SUBE, y1: yb, d };
+      if (this.cobros.some(o => o.x0 < r.x1 && o.x1 > r.x0 && o.y0 < r.y1 && o.y1 > r.y0)) continue;
+      this.cobros.push(r); return { x: cx, y: yb };
+    }
+    return null;
+  }
+  _k() { return +this.stage.style.getPropertyValue('--k') || 1; }
+  _verCobro(id, monto, w, now, nueva = false, intento = 0) {
+    const eraNueva = nueva;
     // las nuevas se ven grandes mientras haya pocas en pantalla; si salen muchas juntas (al principio), más chicas, pero
     // siempre con su «¡NUEVA! «PALABRA» +N» (pedido del usuario, 2026-12-16)
     const marca = nueva;
@@ -878,9 +901,17 @@ export class GranjaSala {
     this._tVer = now;
     const s = this.scene.center(id), d = document.createElement('div');
     d.className = 'granja-cobro' + (nueva ? ' gordo nueva' : gordo ? ' gordo' : marca ? ' medio nueva-chica' : w.length === 3 ? ' medio' : '');
-    d.style.left = `calc(var(--k) * ${s.x.toFixed(1)}px)`; d.style.top = `calc(var(--k) * ${(s.y - 14 * s.k).toFixed(1)}px)`;
     d.textContent = marca ? `¡NUEVA! «${w}» +${fmtNum(monto)}` : (gordo ? w + ' ' : '') + '+' + fmtNum(monto);
-    this.stage.append(d); setTimeout(() => d.remove(), nueva ? 2600 : gordo ? 2200 : 1100);
+    const dura = nueva ? 2600 : gordo ? 2200 : 1100;
+    this.stage.append(d);
+    const q = this._lugarCobro(d, s.x, s.y - 14 * s.k);
+    if (!q) {
+      d.remove();
+      if (eraNueva && intento < 6) setTimeout(() => this._verCobro(id, monto, w, performance.now(), true, intento + 1), 500);
+      return;
+    }
+    d.style.left = `calc(var(--k) * ${q.x.toFixed(1)}px)`; d.style.top = `calc(var(--k) * ${q.y.toFixed(1)}px)`;
+    setTimeout(() => d.remove(), dura);
     if (nueva) { this.cue('palabraNueva', id); this._tSon = now; return; }
     if (w.length >= 3 && now - (this._tSon || 0) > COBRO.sonidoMs) { this._tSon = now; this.cue(gordo ? 'palabraGrande' : 'palabra', id); }
   }

@@ -76,7 +76,7 @@ export class PanelPrueba {
   }
   abrir(on, guardar = true) {
     this.box.classList.toggle('pr-cerrado', !on);
-    this.bTit.textContent = (on ? '▾ ' : '▸ ') + 'Probar eventos'; this.bTit.setAttribute('aria-expanded', String(on));
+    this.bTit.textContent = (on ? '▾ ' : '▸ ') + 'Pruebas'; this.bTit.setAttribute('aria-expanded', String(on));
     if (guardar) try { localStorage.setItem('rm.prueba.abierto', on ? '1' : '0'); } catch { /* sin almacenamiento */ }
   }
   render() {

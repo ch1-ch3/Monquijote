@@ -20,8 +20,8 @@ export const HTML = `
   <h1>MONKIJOTE <small>la granja</small></h1>
   <div id="caja">
     <div><span class="etq">Maravedís <button type="button" class="ayuda" data-ayuda="maravedis" aria-label="Qué son los maravedís">?</button></span> <b id="plata">0</b> <span id="ingreso" class="tenue"></span></div>
-    <div><span class="etq">Tinta</span> <b id="tinta">0</b></div>
-    <div id="jornal-fila" class="ancho"><span class="etq">Jornal <button type="button" class="ayuda" data-ayuda="jornal" aria-label="Qué es el jornal">?</button></span> <span id="jornal" class="tenue"></span><details id="sueldosBox"><summary>quién cobra</summary><div id="sueldos" class="tenue"></div></details></div>
+    <div id="tinta-caja"><span class="etq">Tinta</span> <b id="tinta">0</b></div>
+    <div id="jornal-fila" class="ancho"><span class="etq">Sueldos <button type="button" class="ayuda" data-ayuda="jornal" aria-label="Qué es el jornal">?</button></span> <span id="jornal" class="tenue"></span><details id="sueldosBox"><summary>quién</summary><div id="sueldos" class="tenue"></div></details></div>
   </div>
 </header>
 <section id="hoja" aria-label="Mejor comienzo">
@@ -46,7 +46,7 @@ export const HTML = `
     </section>
   </section>
   <section id="derecha">
-    <section id="ley" aria-label="La ley" data-pestana="borrador"><h2>La ley</h2><div id="leyTexto"></div></section>
+    <section id="ley" aria-label="La ley" data-pestana="borrador"><h2>Cuánto falta</h2><div id="leyTexto"></div></section>
     <section id="borrador" aria-label="Borrador" data-pestana="borrador">
       <h2>Borrador <button type="button" class="ayuda" data-ayuda="borrador" aria-label="Qué es el borrador">?</button></h2>
       <div id="borrTexto"></div>
@@ -187,27 +187,25 @@ export function montarTienda(root, ganchos = {}) {
   }
 
   // ---------------- Tienda ----------------
-  const DESC_DECO = id => { if (id === 'gabinete') return `Cuatro casilleros más contra la pared: los monos guardan sus cosas (y a veces sacan algo). Ánimo mínimo +${Math.round(G.CONF.gabinetes.piso * 100)} %.`;
-    if (id === 'nft') return 'Un mono aburrido, en un cuadro carísimo. No sube el ánimo de nadie: es un JPG. Pero es tuyo (más o menos).';
-    if (id === 'cuadro') return `El retrato del mono que fundó la granja, en la pared. Ánimo mínimo +${Math.round(G.CONF.deco.find(x => x.id === 'cuadro').piso * 100)} %. Dicen que a veces el marco queda vacío…`;
-    const d = G.CONF.deco.find(x => x.id === id); return `Adorno para la sala, para siempre: ánimo mínimo +${Math.round(d.piso * 100)} % (con ánimo lleno teclean ×${1 + G.CONF.animo.efecto}).`; };
+  // (2026-12-25, pedido del usuario: «hay mucho texto y no lo entiendo rápido») cada tarjeta: UNA frase de qué hace y qué
+  // gana si lo comprás. Los números finos, el sueldo y el antes → después completo están en su «?».
+  const DESC_DECO = id => { const piso = x => `Ánimo mínimo +${Math.round(x * 100)} %.`;
+    if (id === 'gabinete') return `Más casilleros. ${piso(G.CONF.gabinetes.piso)}`;
+    if (id === 'nft') return 'Es un JPG carísimo. No sirve para nada, pero es tuyo.';
+    const d = G.CONF.deco.find(x => x.id === id);
+    return id === 'cuadro' ? `${piso(d.piso)} Dicen que a veces el marco queda vacío…` : `Monos más contentos. ${piso(d.piso)}`; };
   const DESC = {
-    capataz: () => G.CONF.reparto ? `trae contratos por ${coma(String(G.CONF.valor))} maravedís de precio base por segundo (van según el Reparto)`
-      : `contrata ${coma(String(G.CONF.capataz.tasa))} chimpancés por segundo`,
-    capatazP: () => `contrata ${G.CONF.capatazP.tasa * 3600 < 1 ? coma((G.CONF.capatazP.tasa * 3600).toFixed(2)) : Math.round(G.CONF.capatazP.tasa * 3600)} aulladores por hora`,
-    gerente: () => `contrata ${coma(String(G.CONF.gerente.tasa))} capataces por segundo (el que manda en la hacienda)`,
-    virrey: () => `contrata ${coma(String(G.CONF.virrey.tasa))} mayordomos por segundo. El rey no puede estar en todas partes.`,
-    banana: () => `ritmo ×${coma(String(G.CONF.banana.efecto))} a todos los monos`,
-  };
-  // Poderes que dependen de CONF (D66): el texto sale de los mismos números que usa la cuenta.
-  const PODER = {
-    mandril: () => G.CONF.jefeFila ? `Jefe de fila: 4 veces más rápido, y acelera a todo su sector (cuantos más, más).` : null,
-    capuchino: () => G.CONF.capuExp != null ? `Economista: sube los maravedís de su sector (cuantos más, más). No toca la probabilidad.` : null,
-    // el mismo mono en dos sectores: cada tarjeta dice a quién le muestra el cartel (el precio es uno solo)
-    macaco: op => (op.sec === 'palabras'
-      ? 'Cultura: muestra el cartel a los aulladores. A veces lo miran, y ahí gritan solo palabras hechas con letras de la frase.'
-      : 'Cultura: muestra el cartel a los que teclean letra por letra. A veces lo miran, y ahí aprietan solo teclas de la frase.') +
-      ' Los dos macacos comparten precio: comprar uno encarece al otro.',
+    chimpance: () => 'Teclea letras al azar.',
+    mandril: () => `Teclea ×${M.TIPOS.mandril.ritmo}${G.CONF.jefeFila ? ' y apura a su sector' : ''}.`,
+    capuchino: () => 'Su sector gana más plata.',
+    macaco: op => (op.sec === 'palabras' ? 'Les muestra la frase a los aulladores.' : 'Les muestra la frase a los que teclean.'),
+    aullador: () => 'Grita palabras enteras.',
+    orangutan: () => 'Teclea parecido al castellano.',
+    capataz: () => (G.CONF.reparto ? 'Te trae monos solo. Vos elegís cuáles.' : 'Te trae chimpancés solo.'),
+    capatazP: () => 'Te trae aulladores solo.',
+    gerente: () => 'Te trae capataces solo.',
+    virrey: () => 'Te trae mayordomos solo.',
+    banana: () => `Todos teclean ×${coma(String(G.CONF.banana.efecto))}.`,
   };
   function cuantos(op) {
     if (op.tipo) return p.sec[op.sec].monos[op.tipo] || 0;
@@ -223,33 +221,36 @@ export function montarTienda(root, ganchos = {}) {
     const ahora = performance.now();
     if (ahora - efectos.t > 1000) efectos = { t: ahora, v: new Map() };
     let h = efectos.v.get(op.id);
-    if (h == null) {
-      const ef = efectoCompra(p, op), cs = ef.cambios.slice(0, 3);
-      h = cs.map(c => {
-        let txt = c.txt;
-        // la línea casi no se mueve con una compra chica: «10^12,57744 → 10^12,57743» es ruido; se dice el cambio en %
-        // (exacto: el tiempo esperado cambia en 10^(−Δ) con Δ el cambio del log de la tasa).
-        if (c.clave === 'linea' && c.antes !== c.despues && Math.abs(c.despues - c.antes) < 0.01) {
-          const pct = (Math.pow(10, c.antes - c.despues) - 1) * 100;
-          // menos de 0,1 % no dice nada («−0,000033 %»): se lee «casi igual»
-          if (Math.abs(pct) < 0.1) return '<span class="igual">línea: casi igual</span>';
-          txt = `línea: ${pct < 0 ? '−' : '+'}${coma(Math.abs(pct).toPrecision(2))} %`;
-        } else if (c.clave === 'linea' && c.antes === c.despues) txt = 'línea: igual';
-        return `<span class="${c.clave === 'linea' && c.antes === c.despues ? 'igual' : c.mejora ? 'mejora' : 'peor'}">${txt}</span>`;
-      }).join(' · ');
-      efectos.v.set(op.id, h);
-    }
+    if (h == null) efectos.v.set(op.id, h = resumen(efectoCompra(p, op).cambios));
     return h;
   }
+  // Lo que ganás, en criollo: la plata por segundo y cuánto más rápido sale la próxima letra (con la línea entera
+  // escrita hasta la última letra, la línea). Mismos números que la ley, sin el antes → después.
+  function resumen(cambios) {
+    const de = k => cambios.find(c => c.clave === k), out = [];
+    const chip = (bien, txt) => out.push(`<span class="${bien ? 'mejora' : 'peor'}">${txt}</span>`);
+    const $$ = de('ingreso'), fr = de('proximo') ?? de('linea');
+    if ($$) { const d = $$.despues - $$.antes; chip(d > 0, `Plata ${d > 0 ? '+' : '−'}${fmtCorto(Math.abs(d))}/s`); }
+    if (fr && isFinite(fr.antes) && isFinite(fr.despues)) {
+      const x = Math.pow(10, fr.despues - fr.antes), pct = (x - 1) * 100, que = fr.clave === 'proximo' ? 'Próxima letra' : 'Frase';
+      if (x >= 2) chip(true, `${que} ×${fmtCorto(x)} más rápida`);
+      else if (Math.abs(pct) >= 0.1) chip(pct > 0, `${que} ${coma(String(+Math.abs(pct).toPrecision(2)))} % más ${pct > 0 ? 'rápida' : 'lenta'}`);
+    }
+    for (const c of cambios) if (['capataces', 'mayordomos'].includes(c.clave)) chip(c.mejora, `${c.etq[0].toUpperCase()}${c.etq.slice(1)}: ${c.txt.split(' → ').pop()}`);
+    const ct = de('contratos'); if (ct) chip(ct.mejora, ct.antes > 0 ? `Llegan ${Math.round(Math.abs(ct.despues / ct.antes - 1) * 100)} % ${ct.mejora ? 'más' : 'menos'} monos` : 'Empiezan a llegar monos');
+    return out.join('');
+  }
+  // El antes → después completo, para el «?» de la tarjeta.
+  const detalle = op => efectoCompra(p, op).cambios.map(c => `<li class="${c.antes === c.despues ? 'igual' : c.mejora ? 'mejora' : 'peor'}">${c.txt}</li>`).join('');
   // Las tarjetas van por sector (la hoja donde trabaja lo que se compra); lo que sirve a los dos, aparte. Con el Reparto
   // el capataz trae monos de letras y aulladores: es de toda la granja.
   // (2026-12-16, pedido del usuario: «me pierdo»): cada sector con su color, su dibujito en pixel art y una línea que
   // dice para qué es. El color pinta el título y el borde de las tarjetas de ese sector.
   const GRUPOS = {
-    letras: ['Sector de letras', 'secPlata', 'Monos que teclean letra por letra.'],
-    palabras: ['Sector de palabras', 'secPalabras', 'Monos que gritan palabras enteras.'],
-    granja: ['Para toda la granja', null, 'Sirve a los dos sectores a la vez.'],
-    oficina: ['La oficina', 'deco', 'Adornos de la sala: monos más contentos.'],
+    letras: ['Letras', 'secPlata', 'Escriben letra por letra.'],
+    palabras: ['Palabras', 'secPalabras', 'Gritan palabras enteras.'],
+    granja: ['Toda la granja', null, 'Ayuda a letras y a palabras.'],
+    oficina: ['La oficina', 'deco', 'Con más ánimo, teclean más rápido.'],
   };
   const grupoDe = op => op.deco ? 'oficina' : op.sec ? (op.sec === 'palabras' ? 'palabras' : 'letras')
     : op.id === 'capatazP' ? 'palabras' : op.id === 'capataz' && !G.CONF.reparto ? 'letras' : 'granja';
@@ -272,7 +273,7 @@ export function montarTienda(root, ganchos = {}) {
         b.innerHTML = '<span class="nom"></span><span class="precio"></span><span class="desc"></span><span class="hito"></span><span class="efecto"></span>';
         if (op.id === 'banana') { b.classList.add('con-ico'); b.style.setProperty('--ico', `url(${lienzoBanana(16, 12).toDataURL()})`); }
         // el «?» va al costado (un botón no puede ir dentro de otro): la fila lleva los dos
-        const fila = document.createElement('div'); fila.className = 'compraFila';
+        const fila = document.createElement('div'); fila.className = 'compraFila'; fila.dataset.op = op.id;
         fila.innerHTML = botonAyuda(op.tipo === 'macaco' && op.sec === 'palabras' ? 'macacoPalabras' : op.deco ? 'deco' : op.tipo || op.id, op.nombre); fila.prepend(b); b.fila = fila;
         b.addEventListener('click', () => {
           const o = G.opciones(p).find(x => x.id === op.id);
@@ -288,21 +289,20 @@ export function montarTienda(root, ganchos = {}) {
         cajas.get(grupoDe(op)).appendChild(fila); botones.set(op.id, b);
       }
       b.fila.hidden = false;
-      b.querySelector('.nom').textContent = op.deco ? op.nombre : `${op.nombre} · ${fmtCorto(cuantos(op))}`;
+      b.querySelector('.nom').textContent = op.deco ? op.nombre : `${op.tipo === 'macaco' ? 'Macaco' : op.nombre} · ${fmtCorto(cuantos(op))}`;
       b.querySelector('.precio').textContent = fmtCorto(op.precio);
-      const su = op.tipo ? M.TIPOS[op.tipo].sueldo : G.CONF[op.id]?.sueldo;
-      const d = (op.tipo ? (PODER[op.tipo]?.(op) ?? M.TIPOS[op.tipo].poder) : op.deco ? DESC_DECO(op.deco) : DESC[op.id]?.() ?? '') + (su ? ` Sueldo: ${fmtCorto(su * G.CONF.jornal)} cada ${G.CONF.jornal / 60} min.` : '');
+      const d = op.deco ? DESC_DECO(op.deco) : DESC[op.tipo || op.id]?.(op) ?? '';
       const desc = b.querySelector('.desc'); if (desc.textContent !== d) desc.textContent = d;
       // Hitos (2026-12-12): la barrita hasta el próximo umbral de la especie y lo que ya da
       const hi = b.querySelector('.hito');
       if (op.tipo && G.CONF.hitos.efecto !== 1 && G.CONF.hitos.especies.includes(op.tipo)) {
         const n = G.cuantosEsp(p, op.tipo), i = G.hitosDe(p, op.tipo), sig = G.umbralHito(i), ant = i ? G.umbralHito(i - 1) : 0;
-        const pct = Math.max(0, Math.min(100, (n - ant) / (sig - ant) * 100)).toFixed(1), ya = G.multHito(p, op.tipo);
-        const hh = `<i style="width:${pct}%"></i><span>Hito ${fmtCorto(Math.floor(n))}/${fmtCorto(sig)} → ritmo ×${coma(String(G.efectoHito(p)))}${ya > 1 ? ` · ya ×${fmtCorto(ya)}` : ''}</span>`;
+        const pct = Math.max(0, Math.min(100, (n - ant) / (sig - ant) * 100)).toFixed(1);
+        const hh = `<i style="width:${pct}%"></i><span>${fmtCorto(Math.floor(n))} de ${fmtCorto(sig)} → ×${coma(String(G.efectoHito(p)))}</span>`;
         if (hi._h !== hh) { hi.innerHTML = hh; hi._h = hh; }
       } else if (hi._h) { hi.innerHTML = ''; hi._h = ''; }
       const ef = b.querySelector('.efecto'), h = vistaPrevia(op);
-      if (ef._h !== h) { ef.innerHTML = h ? `Si lo comprás: ${h}` : ''; ef._h = h; }
+      if (ef._h !== h) { ef.innerHTML = h; ef._h = h; }
       b.disabled = op.precio > p.plata;
     }
     const vivos = new Set(ops.map(o => o.id));
@@ -325,16 +325,16 @@ export function montarTienda(root, ganchos = {}) {
     const caja = $('reparto'), ver = verReparto();
     caja.hidden = !ver; if (!ver) return;
     if (!$('repFilas').firstChild) armarReparto();
-    const v = G.contratosPorSeg(p), trae = G.traePorSeg(p), tot = G.REPARTIBLES.reduce((a, t) => a + (p.rep[t] || 0), 0);
-    $('repResumen').innerHTML = `Tus ${fmtCorto(p.capataz)} capataces traen contratos por <b>${fmtCorto(v)}</b> maravedís de precio base por segundo.` +
-      (tot ? '' : ' <span class="aviso">Con todo en cero, los contratos se pierden.</span>');
+    const trae = G.traePorSeg(p), tot = G.REPARTIBLES.reduce((a, t) => a + (p.rep[t] || 0), 0);
+    $('repResumen').innerHTML = `Elegí qué monos traen tus ${fmtCorto(p.capataz)} capataces.` +
+      (tot ? '' : ' <span class="aviso">Con todo en cero, no traen a nadie.</span>');
     for (const fila of $('repFilas').children) {
       const t = fila.dataset.t, w = p.rep[t] || 0, r = trae[t] || 0, inp = fila.querySelector('input');
       if (document.activeElement !== inp) inp.value = w;
       fila.querySelector('.peso').textContent = w;
       const falta = r > 0 ? (1 - ((p.repFrac || {})[t] || 0)) / r : Infinity;
       fila.querySelector('.trae').textContent = r <= 0 ? 'no trae ninguno' :
-        `${tot ? Math.round(100 * w / tot) : 0} % · ${r * 3600 >= 1 ? fmtCorto(r * 3600) + ' por hora' : 'uno cada ' + fmtT(1 / r)} · el próximo en ${fmtT(falta)}`;
+        `${r * 3600 >= 1 ? fmtCorto(r * 3600) + ' por hora' : 'uno cada ' + fmtT(1 / r)} · próximo en ${fmtT(falta)}`;
     }
     if (!gags.cartelReparto) { gags.cartelReparto = true; mostrarCartel('reparto'); }
   }
@@ -347,11 +347,11 @@ export function montarTienda(root, ganchos = {}) {
     const f = (a, b) => `<div class="fila"><span>${a}</span><b>${b}</b></div>`;
     const ic = G.indiceCervantes(p);
     const html =
-      (p.mejor < G.L ? f(`Próximo comienzo «${M.LINEA.slice(0, k)}»${botonAyuda('espera', 'se espera en')}`, `se espera en ${fmtEsperaLg(lgK)}`) +
+      (p.mejor < G.L ? f(`Próxima letra${botonAyuda('espera', 'se espera en')}`, `en ${fmtEsperaLg(lgK)}`) +
         '' : f('La línea', '¡escrita!')) +
-      f(`La línea entera${botonAyuda('espera', 'se espera en')}`, `se espera en ${fmtEsperaLg(lgL)}`) +
+      f(`La frase entera`, `en ${fmtEsperaLg(lgL)}`) +
       // las tasas y los índices, plegados (como «Para matemáticos» en la pizarra); abierto o cerrado se conserva al redibujar
-      `<details class="law-mate"${leyAbierta ? ' open' : ''}><summary>Para matemáticos: tasas e índices</summary>` +
+      `<details class="law-mate"${leyAbierta ? ' open' : ''}><summary>Para matemáticos</summary>` +
       (p.mejor < G.L ? f(`Próximo comienzo: tasa λ${botonAyuda('lambda', 'la tasa λ')}`, `${fmtLg(lgK)} por segundo`) : '') +
       f(`La línea entera: tasa λ${botonAyuda('lambda', 'la tasa λ')}`, `${fmtLg(lgL)} por segundo`) +
       f(`Letras por segundo${botonAyuda('letras', 'letras por segundo')}`, fmtNum(R)) +
@@ -363,19 +363,14 @@ export function montarTienda(root, ganchos = {}) {
   }
 
   // ---------------- Borrador ----------------
-  const NOMBRE_ORD = ['primer', 'segundo', 'tercer', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo', 'noveno', 'décimo'];
   function dibujarBorrador() {
-    const req = G.requisito(p), lg = p.ganado > 0 ? Math.log10(p.ganado) : 0, n = p.borradores.length;
-    const ord = NOMBRE_ORD[n] ?? `${n + 1}.º`;
-    // (2026-12-16, pedido del usuario: que se entienda a largo plazo) en tres renglones: cuándo, qué se pierde y qué se
-    // gana, con el número de hoy (releer con el mejor comienzo de ahora) para que se vea por qué conviene.
-    const hoy = Math.pow(G.releerDe(p), p.mejor), ya = p.releidas ? Math.pow(G.releerDe(p), p.releidas) : 1;
-    const txt = `<div>Para tirar el ${ord} borrador hay que ganar <b>${fmtCorto(Math.pow(10, req))}</b> maravedís en él. Llevás <b>${fmtCorto(p.ganado)}</b>.</div>` +
-      `<ul class="borr-puntos"><li><b>Perdés</b> maravedís, monos, bananas y reclutadores.</li>` +
-      `<li><b>Te quedás</b> con el mejor comienzo, los logros, los famosos, los adornos y <b>1 tinta</b> para mejoras que no se pierden nunca.</li>` +
-      `<li><b>La granja nueva arranca más rápido</b>: al releer, cada letra del mejor comienzo da ritmo ×${coma(String(G.releerDe(p)))}. ` +
-      `Hoy serían ${p.mejor} letras: <b>×${coma(hoy.toFixed(2))}</b>${p.releidas ? ` (ya tenés ×${coma(ya.toFixed(2))})` : ''}.</li></ul>` +
-      `<div class="tenue">Conviene cuando la granja ya crece muy lento. Cada borrador pide 10 veces más que el anterior.</div>`;
+    const req = G.requisito(p), lg = p.ganado > 0 ? Math.log10(p.ganado) : 0;
+    // (2026-12-25) tres renglones y la barra; el porqué y el cuándo, en su «?».
+    const hoy = Math.pow(G.releerDe(p), p.mejor);
+    const txt = `<div>Empezás de nuevo, pero más fuerte.</div>` +
+      `<div class="borr-r"><span class="mal">Perdés</span><span>la plata, los monos y las bananas</span></div>` +
+      `<div class="borr-r"><span class="bien">Ganás</span><span><b>1 tinta</b> y ritmo <b>×${coma(hoy.toFixed(2))}</b></span></div>` +
+      `<div class="fila"><span>Ganado</span><b>${fmtCorto(p.ganado)} de ${fmtCorto(Math.pow(10, req))}</b></div>`;
     if ($('borrTexto').dataset.html !== txt) { $('borrTexto').innerHTML = txt; $('borrTexto').dataset.html = txt; }
     $('borrBarra').style.width = `${Math.min(100, 100 * lg / req)}%`;
     { const ok = G.puedeTirar(p); $('tirar').disabled = !ok; if (ok && !$('tirar')._ok) avisarPestana('borrador'); $('tirar')._ok = ok;
@@ -391,7 +386,9 @@ export function montarTienda(root, ganchos = {}) {
   // en la sala escucha el documento entero: la sala también tiene sus «?» (la granja de afuera).
   document.addEventListener('click', e => {
     const b = e.target.closest('.ayuda[data-ayuda]'); if (!b) return;
-    e.preventDefault(); e.stopPropagation(); mostrarAyuda(b.dataset.ayuda, p);
+    e.preventDefault(); e.stopPropagation(); // el «?» de una tarjeta suma qué cambia con esa compra, con todos los números
+    const id = b.closest('.compraFila')?.dataset.op, op = id && G.opciones(p).find(x => x.id === id), li = op && detalle(op);
+    mostrarAyuda(b.dataset.ayuda, p, li ? `<div class="ahora"><b>Si comprás uno</b><ul class="cambios">${li}</ul></div>` : '');
   });
   $('tirar').addEventListener('click', () => {
     if (!G.puedeTirar(p)) return;
@@ -439,13 +436,13 @@ export function montarTienda(root, ganchos = {}) {
   function dibujar() {
     $('plata').textContent = fmtCorto(p.plata);
     const ing = G.ingreso(p);
-    $('ingreso').textContent = `≈${ing >= 0 ? '+' : ''}${fmtCorto(ing)}/s`; $('ingreso').title = 'En promedio: las palabras pagan a saltos y los sueldos se pagan juntos en el jornal';
+    $('ingreso').textContent = `${ing >= 0 ? '+' : ''}${fmtCorto(ing)}/s`; $('ingreso').title = 'En promedio: las palabras pagan a saltos y los sueldos se pagan juntos en el jornal';
     $('ingreso').className = ing >= 0 ? 'tenue' : 'mal';
-    $('tinta').textContent = fmtCorto(p.tinta);
+    $('tinta').textContent = fmtCorto(p.tinta); $('tinta-caja').hidden = !(p.tinta > 0 || p.borradores.length); // antes del primer borrador no dice nada
     const j = $('jornal');
-    if (j) { // «en 3:42: van 8,3 de 14» (lo juntado crece hasta el total; en rojo si hoy no alcanzaría) y quién cobra cuánto
+    if (j) { // «14 en 3:42» (en rojo si hoy no alcanzaría) y quién cobra cuánto
       const f = Math.ceil(G.jornalFalta(p)), monto = G.jornalProx(p);
-      j.textContent = `en ${Math.floor(f / 60)}:${String(f % 60).padStart(2, '0')}: van ${fmtCorto(p.deuda || 0)} de ${fmtCorto(monto)}`;
+      j.textContent = `${fmtCorto(monto)} en ${Math.floor(f / 60)}:${String(f % 60).padStart(2, '0')}`;
       j.className = p.plata < monto ? 'mal' : 'tenue';
       const txt = 'Sueldos por jornal: ' + G.sueldosDetalle(p).map(x => `${fmtCorto(Math.floor(x.n))} ${nombreDe(x.quien, x.n)} ${fmtCorto(x.jornal)}`).join(' · ');
       if ($('sueldos').textContent !== txt) $('sueldos').textContent = txt;
@@ -501,7 +498,7 @@ export function montarTienda(root, ganchos = {}) {
     $('logrosRes').innerHTML = `${cuantosLogros(p)} de ${LOGROS.length} · ${Object.entries(por).map(([k, n]) => `<span class="niv ${k}">${n} ${k}</span>`).join(' ')} · maravedís ×${coma(multLogros(p).toFixed(2))}`
       + (ultimo ? ` <button type="button" class="ultimo-logro" data-logro="${ultimo.id}">último: «${ultimo.nombre}»</button>` : '');
     g.innerHTML = LOGROS.map(l => { const ok = !!p.logros?.[l.id], ve = ok || !l.oculto;
-      return `<button type="button" class="medalla ${l.nivel}${ok ? ' ok' : ''}${l.id === nuevo ? ' nueva' : ''}" data-logro="${l.id}" style="--med:url(${medallaURL(ok, l.nivel)})" title="${ve ? l.nombre : '???'}${ok ? '' : ' (todavía no)'}" aria-label="${ve ? l.nombre : 'Logro oculto'}"></button>`; }).join('');
+      return `<button type="button" class="medalla ${l.nivel}${ok ? ' ok' : ''}${l.id === nuevo ? ' nueva' : ''}" data-logro="${l.id}" style="--med:url(${medallaURL(ok, l.nivel)})" aria-label="${ve ? l.nombre : 'Logro oculto'}"></button>`; }).join('');
   }
   root.querySelector('#logros')?.addEventListener('click', e => { const b = e.target.closest('[data-logro]'); if (b) mostrarLogro(LOGROS.find(l => l.id === b.dataset.logro), p); });
   root.querySelector('#famososGrid')?.addEventListener('click', e => { const b = e.target.closest('[data-famoso]'); if (b) mostrarFamoso(FAMOSO[b.dataset.famoso], p); });

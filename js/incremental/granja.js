@@ -50,10 +50,10 @@ export const CONF = {
   famosos: { kong: { cadaS: 300, dura: 15, efecto: 2 }, cesar: { hito: 1.15, minimo: 10 }, mono: { frenesi: 4, rapidoMs: 1000, seguidas: 3 },
     jorge: { album: 3 }, adivino: { comienzo: 5 },
     // (2026-12-16) dk: tocar `doradas` bananas doradas; la banana dorada sale con la espera × espera. rafiki: tirar un
-    // borrador; releer da ×releer por letra. harambe: un mono desmayado de tanto molestarlo; ánimo mínimo +piso.
+    // borrador; releer da ×releer por letra. (Harambe, fuera: 2026-12-17.)
     // mojo: una huelga; sueldos ×sueldo. platillos: tocarlo a oscuras en un apagón; el ánimo baja `lento` veces más lento.
     // fundador: comprar su retrato y tocarlo cuando baja del cuadro (cada cadaMin–cadaMax s); maravedís ×plata.
-    dk: { doradas: 20, espera: 0.7 }, rafiki: { releer: 1.03 }, harambe: { piso: 0.1 }, mojo: { sueldo: 0.9 }, platillos: { lento: 2 },
+    dk: { doradas: 20, espera: 0.7 }, rafiki: { releer: 1.03 }, mojo: { sueldo: 0.9 }, platillos: { lento: 2 },
     fundador: { plata: 1.11, primera: 60, cadaMin: 300, cadaMax: 600 } },
   // Álbum de palabras (2026-12-12): la primera vez que la sala cobra una palabra paga ×x; cada `pagina` palabras
   // nuevas, maravedís ×efecto para siempre.
@@ -169,8 +169,7 @@ export function premioFiesta(p) {
   return plata;
 }
 export const tieneDeco = (p, id) => (p.deco || []).includes(id);
-export const pisoAnimo = p => Math.min(1, CONF.deco.reduce((a, d) => a + (tieneDeco(p, d.id) ? d.piso : 0), 0) + (p.gabinetes || 0) * CONF.gabinetes.piso +
-  (tieneFamoso(p, 'harambe') ? CONF.famosos.harambe.piso : 0));
+export const pisoAnimo = p => Math.min(1, CONF.deco.reduce((a, d) => a + (tieneDeco(p, d.id) ? d.piso : 0), 0) + (p.gabinetes || 0) * CONF.gabinetes.piso);
 export const animo = p => Math.min(1, Math.max(pisoAnimo(p), p.animo ?? 0));
 export const multAnimo = p => 1 + CONF.animo.efecto * animo(p);
 export function subirAnimo(p, x) { p.animo = Math.min(1, animo(p) + x); return p.animo; }

@@ -87,3 +87,26 @@
 .gloriosa .pergamino .entendido.final { width: auto; padding: 6px 14px; background: linear-gradient(#b8301c, #7a1f12); box-shadow: 0 0 0 2px #ffd23a, 0 0 14px #ffc93a;
   animation: retoLate 1.1s ease-in-out infinite; }
 @keyframes retoLate { 50% { transform: scale(1.07); box-shadow: 0 0 0 2px #ffd23a, 0 0 22px #ffc93a; } }
+
+/* El detalle de la compra dentro del «?» de su tarjeta */
+.pergamino .cambios { list-style: none; margin: 2px 0 0; padding: 0; }
+.pergamino .cambios .mejora { color: #1f6b33; } .pergamino .cambios .peor { color: #9a2414; }
+
+/* Celu acostado (2026-12-25, pedido del usuario: «el lugar para leer está muy chico»): el pie pasa a ser una columna a la
+   derecha y el texto usa todo el alto. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .pergamino { flex-direction: row; width: min(700px, calc(100vw - 32px)); height: calc(100vh - 28px); height: calc(100dvh - 28px); }
+  .pergamino .texto { padding: 16px 18px 14px 24px; }
+  .pergamino h2, .gloriosa .pergamino h2 { font-size: 27px; line-height: 29px; margin-bottom: 2px; }
+  .pergamino hr { margin: 5px 0 8px; }
+  .pergamino .corto { font-size: 22px; line-height: 24px; margin-bottom: 8px; }
+  .pergamino .pie { width: 150px; height: auto; margin: 14px 0; padding: 0 10px; display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between; gap: 4px; border-top: 0; border-left: 2px dashed #8a6534; }
+  .escribano { width: 134px; height: 110px; flex: none; }
+  .escribano .globo { left: 70px; }
+  .sello { width: 84px; height: 84px; margin: 0; flex: 0 1 auto; min-height: 0; }
+  .pergamino .entendido { width: 126px; padding: 9px 0; margin: 0; }
+  .gloriosa .pergamino .entendido.final { width: 130px; padding: 9px 4px; }
+  .pergamino .hojas { position: static; order: 2; }
+  .pergamino .entendido { order: 3; }
+}

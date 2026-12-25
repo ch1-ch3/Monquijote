@@ -64,16 +64,23 @@ export const KONG = { ...ESPECIES.chimpance, nombre: 'King Kong', pelo: '#2b2729
 // - César: chimpancé de pelo oscuro, mirada seria y (por el otro César) una corona de laurel.
 // (2026-12-16, pedido del usuario: que se reconozca al toque) sin la corona de laurel (no es el de Roma): la pintura de
 // guerra blanca en la frente y las mejillas, como en las películas.
-export const CESAR = { ...ESPECIES.chimpance, nombre: 'César', pelo: '#3a281c', cara: '#bf9277', hocico: '#cc9f84', barbita: null, pintura: '#f4f1e8', escala: 1.1, mechones: [] };
+// (2026-12-17, pedido del usuario: «la pintura de batalla como en la foto») cara gris clara y una raya roja de la frente
+// a la nariz; quedan las marcas blancas en las mejillas.
+// (2026-12-17, pedido del usuario, con una foto de referencia) pelo gris carbón largo que le enmarca la cara (patillas y
+// barba), cara gris con el ceño siempre fruncido y ojos verdosos; solo la raya roja (sin la pintura blanca).
+export const CESAR = { ...ESPECIES.chimpance, nombre: 'César', pelo: '#2b2b30', cara: '#8e8984', hocico: '#9c9792', oreja: '#6a6662', barbita: null, pinturaR: '#a8332a', escala: 1.1,
+  mechones: [], mano: '#5c5856', melena: '#3b3a40', barba: '#46454b', ojoBlanco: '#a9b892', serio: true, metralleta: true }; // (2026-12-17) con su metralleta
 // - Mono: langur dorado de cara negra, cola larga y parada (el maestro de kung fu).
 // (2026-12-16) cara clara, como el de la película, no negra
 export const MONO = { ...ESPECIES.chimpance, nombre: 'Mono', pelo: '#c9a160', cara: '#e6c79a', hocico: '#efd6ae', oreja: '#c9a160', mano: '#8a6a44',
-  barbita: null, orejaR: 1.3, hocicoL: 1.8, R: 5.6, cola: 'arriba', mechones: [[-1.6, -5.2, 0, -0.4, -6.6, 0, 0.7]] };
+  barbita: null, orejaR: 1.3, hocicoL: 1.8, R: 5.6, cola: 'arriba', palo: '#8a5a2b', mechones: [[-1.6, -5.2, 0, -0.4, -6.6, 0, 0.7]] }; // palo: su bastón (2026-12-17)
 // - Jorge el Curioso: monito marrón chico (×0,85), cara clara y grande, orejas grandes; sin cola.
 // (2026-12-16, pedido del usuario: «es más chico en la realidad») bastante más chico que los demás (×0,62) y con la
 // cabeza grande de monito de dibujito, la cara clara que le llega hasta arriba de los ojos y orejas redondas.
 export const JORGE = { ...ESPECIES.chimpance, nombre: 'Jorge el Curioso', pelo: '#7a4a28', cara: '#f0cfa4', hocico: '#f6dcb6', oreja: '#eac69c', mano: '#eac69c',
-  barbita: null, orejaR: 3.1, hocicoL: 1.7, R: 7.0, sinCola: true, escala: 0.62, mechones: [] };
+  barbita: null, orejaR: 3.1, hocicoL: 1.7, R: 7.0, caraF: 1.9, sinCola: true, escala: 0.62, mechones: [], sombrero: '#f2cf3a' };
+// (2026-12-17, pedido del usuario) el sombrero amarillo grande, con la cinta negra; caraF: con la cabeza tan grande, la
+// cara quedaba adentro del cráneo y de frente se veía todo marrón.
 // - El mono adivino de Maese Pedro (Quijote, II, 25): capuchino con un gorro rojo de feria.
 export const ADIVINO = { ...ESPECIES.capuchino, nombre: 'Mono adivino', gorro: '#b8302a', pecho: '#ead2a6', escala: 0.95 };
 // Los nuevos (2026-12-16, pedido del usuario), con lo que los hace reconocibles a este tamaño:
@@ -82,11 +89,15 @@ export const DK = { ...ESPECIES.chimpance, nombre: 'Donkey Kong', pelo: '#6e3b1c
   barbita: null, orejaR: 1.5, hocicoL: 2.6, R: 6.4, sinCola: true, escala: 1.5, grueso: 1.35, corbataSola: '#d42a2a', mechones: [[-1.2, -5.6, 0, 1.6, -7.4, 0, 1.15]] };
 // - Rafiki: mandril viejo, canoso, de barba larga y blanca, con su vara de calabazas.
 export const RAFIKI = { ...ESPECIES.mandril, nombre: 'Rafiki', pelo: '#a89f8a', barba: '#efeae0', melena: '#ddd6c8', vara: true, cola: 'arriba', mechones: [] };
-// - Harambe: gorila de espalda plateada, grande y tranquilo.
-export const HARAMBE = { ...KONG, nombre: 'Harambe', pelo: '#2f2c30', plateado: '#b4b4bc', pecho: '#4d4950', escala: 1.6, grueso: 1.4 };
 // - Mojo Jojo: mono verde de capa violeta y el casco blanco con el cerebro al aire.
-export const MOJO = { ...ESPECIES.chimpance, nombre: 'Mojo Jojo', pelo: '#3f7f3a', cara: '#a3d98c', hocico: '#b6e3a0', oreja: '#a3d98c', mano: '#a3d98c',
-  barbita: null, mechones: [], capa: '#5a2a8a', casco: true, escala: 0.95 };
+// (2026-12-17, pedido del usuario, con la imagen de referencia) bajito y ancho, de cabeza grande; la cara verde lima con
+// la melena negra que la enmarca y los ojos rosados; el traje azul índigo con las hombreras en punta, la pechera blanca,
+// guantes y botas blancos; la capa violeta de cuello alto; el casco blanco alto con rayas violetas onduladas y la banda
+// gris con lunares.
+export const MOJO = { ...ESPECIES.chimpance, nombre: 'Mojo Jojo', pelo: '#1b1a22', cara: '#a9d84c', hocico: '#bde46c', oreja: '#a9d84c', mano: '#f4f2ee',
+  barbita: null, mechones: [], melena: '#1b1a22', ojoBlanco: '#f3a9c6', R: 6.3, caraF: 1.2, caraG: 1.25, orejaR: 2.3, orejaZ: 1.28, orejaX: 0.4, guantes: true,
+  traje: '#33348a', traje2: '#25266b', camisa: '#f4f2ee', corbata: null, sinRayas: true, pantalon: '#f4f2ee', zapato: '#f4f2ee', boton: '#33348a',
+  hombreras: true, brazosPelo: true, sinCola: true, capa: '#8d3f8f', capa2: '#4b2a72', casco: true, escala: 0.82, grueso: 1.6, piernas: 0.72 };
 // - El mono de los platillos: el juguete de cuerda que da miedo: chiquito, chaleco y fez rojos, la cara pálida con la
 //   sonrisa fija y los platillos dorados.
 export const PLATILLOS = { ...ESPECIES.chimpance, nombre: 'Mono de los platillos', pelo: '#8a5a32', cara: '#f3e2c4', hocico: '#f7ead2', oreja: '#f3e2c4', mano: '#f3e2c4',
@@ -95,7 +106,7 @@ export const PLATILLOS = { ...ESPECIES.chimpance, nombre: 'Mono de los platillos
 //   anteojos y moñito de cordón negro (un guiño a cierto coronel de las presas fritas).
 export const FUNDADOR = { ...JEFE, nombre: 'El fundador', traje: '#f1efe8', traje2: '#d6d2c6', camisa: '#ffffff', corbata: null, cordon: '#1a1a1a', sinRayas: true,
   pelo: '#d8d5ce', barbita: '#ffffff', bigote: '#ffffff', anteojos: true, zapato: '#f1efe8', boton: '#b9b3a2', escala: 1.04 };
-export const FAMOSOS3D = { kong: KONG, cesar: CESAR, mono: MONO, jorge: JORGE, adivino: ADIVINO, dk: DK, rafiki: RAFIKI, harambe: HARAMBE, mojo: MOJO, platillos: PLATILLOS, fundador: FUNDADOR };
+export const FAMOSOS3D = { kong: KONG, cesar: CESAR, mono: MONO, jorge: JORGE, adivino: ADIVINO, dk: DK, rafiki: RAFIKI, mojo: MOJO, platillos: PLATILLOS, fundador: FUNDADOR };
 const FIGURAS = { jefe: JEFE, medico: MEDICO, barrendero: BARRENDERO, capataz: CAPATAZ, mayordomo: MAYORDOMO, virrey: VIRREY, guardia: GUARDIA, ...FAMOSOS3D };
 export const RECLUTADORES = ['capataz', 'mayordomo', 'virrey'];
 const BASTON = '#3b2414';
@@ -245,8 +256,19 @@ const cap = (a, b, r) => ({ t: 'cap', a, b, r });
 const esf = (c, r) => ({ t: 'eli', c, e: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], r: [r, r, r] });
 const eli = (c, e, r) => ({ t: 'eli', c, e, r });
 const caja = (c, e, h) => ({ t: 'caja', c, e, h });
+const cil = (a, b, r) => ({ t: 'cil', a, b, r }); // (2026-12-17) cilindro de tapas planas (el casco de Mojo)
 
 function choque(f, O, D) { // devuelve { t, n } o null
+  if (f.t === 'cil') { // cilindro con tapas planas (iq)
+    const ba = sb(f.b, f.a), oc = sb(O, f.a), baba = dt(ba, ba), bard = dt(ba, D), baoc = dt(ba, oc);
+    const k2 = baba - bard * bard, k1 = baba * dt(oc, D) - baoc * bard, k0 = baba * dt(oc, oc) - baoc * baoc - f.r * f.r * baba;
+    let h = k1 * k1 - k2 * k0; if (h < 0) return null; h = Math.sqrt(h);
+    let t = (-k1 - h) / (k2 || 1e-9); const y = baoc + t * bard;
+    if (y > 0 && y < baba) return { t, n: nz(sb(ad(oc, mu(D, t)), mu(ba, y / baba))) };
+    t = ((y < 0 ? 0 : baba) - baoc) / (bard || 1e-9);
+    if (Math.abs(k1 + k2 * t) < h) return { t, n: nz(mu(ba, y < 0 ? -1 : 1)) };
+    return null;
+  }
   if (f.t === 'cap') {
     const u = sb(f.b, f.a), w = sb(O, f.a), c = dt(u, u) || 1e-9, b = dt(D, u), d = dt(D, w), e = dt(u, w);
     const den = c - b * b; let tc = den > 1e-9 ? (e - b * d) / den : 0; tc = Math.max(0, Math.min(1, tc));
@@ -275,7 +297,7 @@ function choque(f, O, D) { // devuelve { t, n } o null
 // caja que entra en la pantalla: proyección de sus puntos (para no recorrer toda la celda con cada parte)
 function cajaPantalla(f, cam) {
   let pts;
-  if (f.t === 'cap') { const r = f.r; pts = [f.a, f.b].flatMap(p => [ad(p, [r, r, r]), ad(p, [-r, -r, -r]), ad(p, [r, -r, r]), ad(p, [-r, r, -r]), ad(p, [r, r, -r]), ad(p, [-r, -r, r])]); }
+  if (f.t === 'cap' || f.t === 'cil') { const r = f.r; pts = [f.a, f.b].flatMap(p => [ad(p, [r, r, r]), ad(p, [-r, -r, -r]), ad(p, [r, -r, r]), ad(p, [-r, r, -r]), ad(p, [r, r, -r]), ad(p, [-r, -r, r])]); }
   else if (f.t === 'eli') { const m = Math.max(...f.r); pts = [-1, 1].flatMap(a => [-1, 1].flatMap(b => [-1, 1].map(c => ad(f.c, [a * m, b * m, c * m])))); }
   else pts = [-1, 1].flatMap(a => [-1, 1].flatMap(b => [-1, 1].map(c => ad(ad(ad(f.c, mu(f.e[0], a * f.h[0])), mu(f.e[1], b * f.h[1])), mu(f.e[2], c * f.h[2])))));
   const xs = pts.map(p => dt(p, cam.R)), ys = pts.map(p => -dt(p, cam.U));
@@ -621,17 +643,23 @@ function pose(nombre, t, estilo) {
     case 'cpuno': { // César: de brazos cruzados, serio; cada tanto levanta el puño y grita («¡juntos, fuertes!», sin palabras)
       const m = t % 3200; p.escritorio = false; p.silla = null; p.cadera = [20, 23.4]; p.pieA = [19.4, 40]; p.pieF = [21, 40]; p.pieLat = [-2.6, 2.6];
       p.cuello = [20.6, 12.2]; p.cabezaD = [1.6, -5.3]; p.inclina = -0.12; p.ojos = (t % 2900) < 140 ? 'cerrados' : 'enojados';
-      if (m < 1800) { p.manoA = [24.6, 18.6]; p.manoF = [24.8, 18]; p.lat = [2.4, -2.4]; }
-      else { const u = Math.min(1, (m - 1800) / 250); p.manoA = [24.6, 18.6]; p.lat = [2.4, 4 + u * 1]; p.manoF = [22 - u * 0.4, 14 - u * 13]; p.inclina = -0.3; p.boca = m > 1950 && m < 2800 ? 'grito' : 'cerrada'; }
+      if (m < 1800) { p.manoA = [24.6, 18.6]; p.manoF = [24.8, 18]; p.lat = [2.4, -2.4]; p.arma = { a: 0.75 }; } // la metralleta cruzada en el pecho
+      else { const u = Math.min(1, (m - 1800) / 250); p.manoA = [24.6, 18.6]; p.lat = [2.4, 4 + u * 1]; p.manoF = [22 - u * 0.4, 14 - u * 13]; p.inclina = -0.3; p.boca = m > 1950 && m < 2800 ? 'grito' : 'cerrada'; p.arma = { a: 0.75 - u * 0.65 }; } // y la levanta en alto
       break; }
-    case 'kungfu': { // Mono: en guardia de caballo, golpe con una mano, con la otra, la grulla (en un pie, brazos de alas) y el saludo
-      const k = Math.floor(t / 600) % 4, u = (t % 600) / 600, e = Math.min(1, u * 3); p.escritorio = false; p.silla = null;
+    case 'kungfu': { // Mono: en guardia de caballo, con su bastón (2026-12-17, pedido del usuario: «que haga algo con el
+      // mismo»): estocada con el bastón, golpe con la otra mano (el bastón parado), la grulla con el bastón sobre la cabeza,
+      // lo hace girar a un costado (una vuelta entera) y el saludo con el bastón clavado al lado. 5 partes de 600 ms.
+      // La mano del bastón va siempre bien afuera (lat ≥ 5,5): así el palo no le atraviesa el cuerpo.
+      const k = Math.floor(t / 600) % 5, u = (t % 600) / 600, e = Math.min(1, u * 3); p.escritorio = false; p.silla = null;
       p.cadera = [20, 26]; p.pieA = [20, 40]; p.pieF = [20, 40]; p.pieLat = [-5.4, 5.4]; p.cuello = [20.6, 14.8]; p.cabezaD = [1.6, -5.3]; p.inclina = -0.1; p.ojos = 'enojados';
-      if (k < 2) { const d = k === 0 ? 1 : -1, ade = [21.4 + e * 12, 16.6], cin = [21, 24.6];
-        p.manoF = d > 0 ? ade : cin; p.manoA = d > 0 ? cin : ade; p.lat = d > 0 ? [-4.6, 1.6] : [-1.6, 4.6]; p.abreA = d > 0 ? -1 : 0; p.abreF = d > 0 ? 0 : 1; p.boca = e > 0.9 ? 'abierta' : 'cerrada'; }
+      if (k === 0) { p.manoF = [22 + e * 8, 19]; p.manoA = [21, 24.6]; p.lat = [-4.6, 5]; p.abreA = -1; p.palo = { a: Math.PI / 2, arriba: 5 + e * 5, abajo: 1.5 };
+        p.boca = e > 0.9 ? 'abierta' : 'cerrada'; }
+      else if (k === 1) { p.manoA = [21.4 + e * 12, 16.6]; p.manoF = [24, 23]; p.lat = [-1.6, 6]; p.abreF = 1; p.palo = { a: 0, arriba: 8, abajo: 7 }; p.boca = e > 0.9 ? 'abierta' : 'cerrada'; }
       else if (k === 2) { p.cadera = [20, 23.4]; p.pieLat = [-2, 2.4]; p.pieF = [25, 32]; p.pieDir = [[2.6, 0.6], [1.6, 1.6]];
-        p.cuello = [20.6, 12.2]; p.manoA = [20.4, 9]; p.manoF = [20.4, 9]; p.lat = [-9.6, 9.6]; p.abreA = -1; p.abreF = 1; p.inclina = -0.2; p.ojos = 'apretados'; }
-      else { p.cadera = [20, 23.4]; p.pieLat = [-2, 2]; p.cuello = [21.4, 12.6]; p.inclina = 0.25; p.manoA = [27, 16.8]; p.manoF = [27.2, 16.2]; p.lat = [-0.5, 0.5]; p.ojos = 'cerrados'; }
+        p.cuello = [20.6, 12.2]; p.manoA = [20.4, 2.4]; p.manoF = [20.4, 2.4]; p.lat = [-6.6, 6.6]; p.inclina = -0.2; p.ojos = 'apretados'; p.palo = { entre: true }; }
+      else if (k === 3) { p.manoF = [24, 18]; p.manoA = [21, 24.6]; p.lat = [-4.6, 7]; p.palo = { a: u * Math.PI * 2, arriba: 6.5, abajo: 6.5 }; p.boca = 'abierta'; }
+      else { p.cadera = [20, 23.4]; p.pieLat = [-2, 2]; p.cuello = [21.4, 12.6]; p.inclina = 0.25; p.manoA = [26, 18]; p.manoF = [22, 22]; p.lat = [-0.5, 6.5]; p.ojos = 'cerrados';
+        p.palo = { a: 0, arriba: 8, abajo: 11.5 }; }
       break; }
     case 'curioso': { // Jorge el Curioso: mira a un lado y al otro con la cabeza ladeada, se rasca la cabeza y se queda pensando
       const m = t % 3600; p.escritorio = false; p.silla = null; p.cadera = [20, 23.4]; p.pieA = [19.6, 40]; p.pieF = [21, 40];
@@ -659,10 +687,12 @@ function pose(nombre, t, estilo) {
       p.cuello = [20.6, 12.2]; p.cabezaD = [1.6, -5.3]; p.inclina = s ? -0.12 : 0.04; p.boca = 'dientes'; p.ojos = 'abiertos';
       p.manoA = [25.6, 15.8]; p.manoF = [25.6, 15.8]; p.lat = s ? [-1.1, 1.1] : [-6.4, 6.4]; p.abreA = -1; p.abreF = 1; break; }
     case 'mojo': { // Mojo Jojo: se frota las manos tramando un plan y después levanta los puños con una risa malvada
-      const m = t % 3600; p.escritorio = false; p.silla = null; p.cadera = [20, 23.4]; p.pieA = [19.2, 40]; p.pieF = [21.2, 40]; p.pieLat = [-2.6, 2.6];
-      p.cuello = [20.6, 12.2]; p.cabezaD = [1.6, -5.3]; p.ojos = 'enojados';
-      if (m < 2000) { const s = f2(110); p.manoA = [25, 17 + s * 0.5]; p.manoF = [25.4, 16.6 - s * 0.5]; p.lat = [-0.9, 0.9]; p.inclina = 0.15; p.boca = 'dientes'; }
-      else { p.manoA = [22, 4]; p.manoF = [22, 4]; p.lat = [-6.5, 6.5]; p.abreA = -1; p.abreF = 1; p.inclina = -0.4; p.boca = 'grito'; }
+      const m = t % 3600; p.escritorio = false; p.silla = null; p.cadera = [20, 25.4]; p.pieA = [19.2, 40]; p.pieF = [21.2, 40]; p.pieLat = [-3.4, 3.4]; // petiso: rodillas flojas
+      p.cuello = [20.6, 14.2]; p.cabezaD = [1.6, -5.3]; p.ojos = 'enojados';
+      // (2026-12-17) primero trama, como en la imagen: una mano en el mentón y la otra en la cintura, la cabeza ladeada
+      if (m < 1600) { p.manoF = [25.6, 13.2]; p.lat = [-4.4, 1]; p.dedo = true; p.manoA = [21.6, 25.6]; p.abreA = -1; p.inclina = 0.12; p.gira = 0.25; p.boca = 'cerrada'; }
+      else if (m < 2400) { const s = f2(110); p.manoA = [25, 19 + s * 0.5]; p.manoF = [25.4, 18.6 - s * 0.5]; p.lat = [-0.9, 0.9]; p.inclina = 0.15; p.boca = 'dientes'; }
+      else { p.manoA = [22, 6]; p.manoF = [22, 6]; p.lat = [-6.5, 6.5]; p.abreA = -1; p.abreF = 1; p.inclina = -0.4; p.boca = 'grito'; }
       break; }
     case 'coronel': { // el fundador: derecho, se acomoda los anteojos y levanta el índice (la receta es secreta)
       const m = t % 4000; p.escritorio = false; p.silla = null; p.cadera = [20, 23.4]; p.pieA = [19.2, 40]; p.pieF = [21.4, 40];
@@ -670,12 +700,6 @@ function pose(nombre, t, estilo) {
       if (m < 1500) { p.manoF = [24.6, 17.8]; p.lat = [-4.2, 1.8]; }
       else if (m < 2400) { p.manoF = [24.4, 8.6]; p.lat = [-4.2, 1.6]; p.inclina = 0.1; }
       else { p.manoF = [23.8, 3.2]; p.lat = [-4.2, 3.2]; p.dedo = true; p.boca = 'abierta'; p.inclina = -0.15; }
-      break; }
-    case 'harambe': { // Harambe: tranquilo y atento, mira a lo lejos con la mano de visera y saluda despacio
-      const m = t % 4400; p.escritorio = false; p.silla = null; p.cadera = [20, 24.2]; p.pieA = [19.6, 40]; p.pieF = [20.6, 40]; p.pieLat = [-3.2, 3.2];
-      p.cuello = [20.8, 13]; p.cabezaD = [1.6, -5.2]; p.manoA = [21, 27.4]; p.lat = [-5.4, 5];
-      if (m < 2200) { p.manoF = [24, 7.6]; p.lat = [-5.4, 2.6]; p.gira = Math.sin(t / 700) * 0.5; }
-      else { const s = Math.sin((m - 2200) / 260); p.manoF = [22 + s, 4]; p.lat = [-5.4, 7]; p.abreF = 1; }
       break; }
     case 'vacio': p.mono = false; break;
     // ---- el jefe: siempre de pie, derecho, serio ----
@@ -890,7 +914,12 @@ function piezasRotas(r, hw, variante = 0) {
 const MADERA = '#d9dde3', MADERA2 = '#aab3bf', PATA = '#8c96a3', SILLA = '#8f9bad', SILLA2 = '#646f80', TECLA = '#363e4c', TECLAS = '#8f9cb2', MONITOR = '#b9c1cc', PANTALLA = '#6fae8a';
 export function puesto(esp, nombre, t, o = {}) {
   const { mira = 1, giro = 0, x = 0, z = 0, mesa = true, conMono = true } = o;
-  const E = FIGURAS[esp] || ESPECIES[esp], P = pose(nombre, t, o.estilo), hay = conMono && P.mono !== false;
+  const E = FIGURAS[esp] || ESPECIES[esp], P = pose(nombre, t, o.estilo), hay = conMono && P.mono !== false; P.tt = t; // tt: la capa flamea con el reloj
+  if (E.serio && (P.ojos === 'abiertos' || P.ojos == null)) P.ojos = 'enojados'; // César: el ceño siempre fruncido
+  if (E.piernas && P.silla == null) { // (2026-12-17) piernas más cortas: todo lo de la cintura para arriba baja lo que se acortaron
+    const b = (1 - E.piernas) * 17.2, baja = k => { if (Array.isArray(P[k])) P[k] = [P[k][0], P[k][1] + b]; };
+    for (const k of ['cadera', 'cuello', 'manoA', 'manoF']) baja(k);
+  }
   const g = o.ang != null ? o.ang * Math.PI / 180 : (mira > 0 ? 0 : Math.PI) + (giro * Math.PI / 180) * mira; // ang: hacia dónde mira, en grados (90 = hacia la cámara)
   let F = [Math.cos(g), 0, Math.sin(g)];                         // hacia donde mira
   let S = nz(cr(F, Y)); if (S[2] < 0) S = mu(S, -1);              // costado que da a la cámara (ahí van los brazos y piernas "de adelante")
@@ -982,7 +1011,7 @@ export function puesto(esp, nombre, t, o = {}) {
     const pant = E.pantalon ? rampa(E.pantalon, [8, 8, 20]) : null, pant2 = E.pantalon ? rampa(mix(hx(E.pantalon), [8, 8, 20], 0.12), [8, 8, 20]) : null;
     for (const [lado, pie, c0] of [[-1, P.pieA, saco2], [1, P.pieF, E.traje ? saco2 : pelo]]) {
       const c = pant ? (lado > 0 ? pant : pant2) : c0;
-      const h = D2(P.cadera, (P.ladeo || 0) + lado * 1.9), pf = D2(pie, P.pieLat ? P.pieLat[lado > 0 ? 1 : 0] : lado * 2.1), r = ik3(h, pf, 7.8, 9.4, ad(F, mu(Y, 0.3)));
+      const h = D2(P.cadera, (P.ladeo || 0) + lado * 1.9), pf = D2(pie, P.pieLat ? P.pieLat[lado > 0 ? 1 : 0] : lado * 2.1), r = ik3(h, pf, 7.8 * (E.piernas || 1), 9.4 * (E.piernas || 1), ad(F, mu(Y, 0.3))); // piernas: más cortas (Mojo)
       parte('pierna' + lado, c, cap(h, r.codo, 2.35 * (E.grueso || 1)), pant ? {} : tela);
       if (E.botas) { const d = sb(r.fin, r.codo); parte('pierna' + lado, zap, cap(ad(r.codo, mu(d, -0.08)), r.fin, 2.05)); parte('pierna' + lado, zap, cap(ad(r.codo, mu(d, -0.1)), ad(r.codo, mu(d, 0.06)), 2.3)); } // bota alta con la caña doblada
       else parte('pierna' + lado, c, cap(r.codo, r.fin, (E.traje ? 1.95 : 1.7) * (E.grueso || 1)), pant ? {} : tela);
@@ -1045,25 +1074,28 @@ export function puesto(esp, nombre, t, o = {}) {
     if (E.trasero) parte('torso', rampa(E.trasero), eli(ad(cad, ad(mu(F, -3.1), mu(Y, 0.6))), ejes, [1.4, 2, 2.6]));
     // brazos
     const manos = {}, codos = {};
-    for (const [lado, m, abre, c] of [[-1, P.manoA, P.abreA, saco2], [1, P.manoF, P.abreF, saco]]) {
+    // brazosPelo (Mojo, 2026-12-17): con traje, pero los brazos de pelo (la tela es solo el torso y las hombreras)
+    const telaB = E.brazosPelo ? { pelo: true } : tela;
+    for (const [lado, m, abre, c] of E.brazosPelo ? [[-1, P.manoA, P.abreA, atras], [1, P.manoF, P.abreF, pelo]] : [[-1, P.manoA, P.abreA, saco2], [1, P.manoF, P.abreF, saco]]) {
       const hombro = ad(cue, ad(mu(S, lado * 3.1), mu(Y, -1.8)));
       let fin = D2(m, P.lat ? P.lat[lado > 0 ? 1 : 0] : lado * (P.juntas != null ? 0.6 + P.juntas * 0.6 : 3.2));
       const pista = abre ? ad(mu(S, lado * 1.2), mu(Y, -0.3)) : ad(mu(Y, -1), mu(S, lado * 0.5));
       const r = ik3(hombro, fin, BRAZO[0], BRAZO[1], pista);
-      parte('brazo' + lado, c, cap(hombro, r.codo, (E.traje ? 2 : 1.8) * (E.grueso || 1)), tela);
+      parte('brazo' + lado, c, cap(hombro, r.codo, (E.traje && !E.brazosPelo ? 2 : 1.8) * (E.grueso || 1)), telaB);
       if (E.arremangado) { // la manga enrollada arriba del codo y el antebrazo con su pelo
         const d = nz(sb(r.codo, hombro)); parte('brazo' + lado, c, cap(ad(r.codo, mu(d, -1.6)), ad(r.codo, mu(d, -0.4)), 2.25));
         parte('brazo' + lado, lado > 0 ? pelo : atras, cap(r.codo, r.fin, 1.45), { pelo: true });
-      } else parte('brazo' + lado, c, cap(r.codo, r.fin, (E.traje ? 1.75 : 1.55) * (E.grueso || 1)), tela);
+      } else parte('brazo' + lado, c, cap(r.codo, r.fin, (E.traje && !E.brazosPelo ? 1.75 : 1.55) * (E.grueso || 1)), telaB);
       if (E.charreteras) { // charretera dorada en el hombro, con flecos que cuelgan hacia afuera
         const ch = rampa(E.charreteras, [90, 60, 10]), q = ad(hombro, ad(mu(Y, 1.1), mu(S, lado * 0.5)));
         parte('charretera', ch, eli(q, ejes, [1.7, 0.6, 1.6]));
         for (const f of [-1.1, 0, 1.1]) { const a = ad(q, ad(mu(F, f), mu(S, lado * 1.35))); parte('charretera', ch, cap(a, ad(a, ad(mu(Y, -1.3), mu(S, lado * 0.3))), 0.36)); }
       }
       if (E.punos) { const d = nz(sb(r.codo, r.fin)), pu = ad(r.fin, mu(d, 2.1)); parte('puno' + lado, rampa(E.galon, [90, 60, 10]), cap(pu, ad(pu, mu(d, 1.1)), 1.62)); } // puño de galón dorado
-      if (E.traje && !E.enterizo && !E.arremangado) { const pu = ad(r.fin, mu(nz(sb(r.codo, r.fin)), 1.5)); parte('puno' + lado, rampa(E.camisa), cap(pu, ad(pu, mu(nz(sb(r.codo, r.fin)), 0.5)), 1.5)); } // puño de la camisa
+      if (E.traje && !E.enterizo && !E.arremangado && !E.guantes) { const pu = ad(r.fin, mu(nz(sb(r.codo, r.fin)), 1.5)); parte('puno' + lado, rampa(E.camisa), cap(pu, ad(pu, mu(nz(sb(r.codo, r.fin)), 0.5)), 1.5)); } // puño de la camisa
       if (E.franja) { const d = sb(r.fin, r.codo), a = ad(r.codo, mu(d, 0.5)); parte('franja' + lado, rampa(E.franja), cap(a, ad(a, mu(nz(d), 0.6)), 1.8)); } // reflectiva en el antebrazo
       parte('mano' + lado, mano, esf(r.fin, 1.55 * (E.grueso || 1))); manos[lado] = r.fin; codos[lado] = r.codo;
+      if (E.guantes) { const d = nz(sb(r.codo, r.fin)), pu = ad(r.fin, mu(d, 0.6)); parte('mano' + lado, mano, esf(r.fin, 1.85 * (E.grueso || 1))); parte('mano' + lado, mano, cil(pu, ad(pu, mu(d, 2.2)), 1.75 * (E.grueso || 1))); } // guante: la boca ancha
       if (P.dedo && lado > 0) { const d = nz(sb(r.fin, r.codo)); parte('mano' + lado, mano, cap(r.fin, ad(r.fin, mu(d, 2.6)), 0.55)); } // el índice que señala
       if (E.flecos) for (const [a, b] of [[hombro, r.codo], [r.codo, r.fin]]) for (const k of [0.45, 0.8]) {
         const q = ad(a, mu(sb(b, a), k)); parte('brazo' + lado, c, cap(q, ad(q, ad(mu(Y, -1.8), ad(mu(S, lado * 0.4), mu(F, -0.4)))), 0.7), { pelo: true });
@@ -1123,10 +1155,10 @@ export function puesto(esp, nombre, t, o = {}) {
     if (E.copete) parte('cabeza', rampa(E.gorro), cap(hp(0.6, -5.2), hp(-2.2, -5.3), 1));
     if (E.melena) parte('cabeza', rampa(E.melena), eli(hp(0.8, 0.9), he, [1.6, R * 1.12, R * 1.2]), { pelo: true });
     for (const [a, b, c, d, e, f, r] of E.mechones || []) parte('cabeza', pelo, cap(hp(a, b, c), hp(d, e, f), r), { pelo: true });
-    if (E.orejaR) for (const l of [-1, 1]) parte('oreja', oreja, eli(hp(-1, -0.2, l * R * 0.92), he, [E.orejaR, E.orejaR, 0.7]));
+    if (E.orejaR) for (const l of [-1, 1]) parte('oreja', oreja, eli(hp(E.orejaX ?? -1, -0.2, l * R * (E.orejaZ || 0.92)), he, [E.orejaR, E.orejaR, 0.7])); // orejaZ/X: Mojo, que asomen de la melena
     if (E.mejillas) for (const l of [-1, 1]) parte('cara', rampa(E.mejillas), eli(hp(1.4, 0.9, l * 3), he, [1.4, 4.3, 1.6]));
     const hf = (dx, dy, dz = 0) => hp(dx + (E.caraF || 0), dy, dz);
-    parte('cara', cara, eli(hf(2.6, 0.5), he, [3.2, 3.9, 3.7]));
+    parte('cara', cara, eli(hf(2.6, 0.5 + (E.caraG ? 0.6 : 0)), he, [3.2, 3.9 * (E.caraG || 1), 3.7 * (E.caraG || 1)])); // caraG: cara más grande (Mojo)
     if (E.mejilla) for (const l of [-1, 1]) parte('cara', rampa(E.mejilla), eli(hf(1.2, 2.4, l * 2.6), he, [1.8, 1.4, 1.2]));
     const hl = E.hocicoL, abre = P.abre ?? ({ grito: 1.6, bostezo: 1.5, abierta: 0.7, dientes: 0.4 }[P.boca] || 0);
     parte('cara', hoc, eli(hf(3.4 + hl * 0.55, 2.3), he, [hl, 1.9, 2.4]));
@@ -1147,7 +1179,7 @@ export function puesto(esp, nombre, t, o = {}) {
       else if (P.ojos === 'enojados') {
         // ceño fruncido: ojos entrecerrados (el párpado de arriba baja), cejas gruesas y oscuras en V que se juntan
         // y bajan hasta tocar el ojo, y dos arrugas verticales entre las cejas
-        parte('cara', rampa([244, 240, 230]), eli(ad(o, mu(aD, 0.18)), he, [0.75, 0.5, 0.85]), { plano: true });
+        parte('cara', rampa(E.ojoBlanco || [244, 240, 230]), eli(ad(o, mu(aD, 0.18)), he, [0.75, 0.5, 0.85]), { plano: true });
         parte('cara', rampa(negro), esf(ad(o, ad(ad(mu(aF, 0.42), mu(aD, 0.15)), mu(Sh, l * 0.1))), 0.45), { plano: true });
         const cn = mix(ceja, negro, 0.55);
         // (las puntas van bien adelante: si no, quedan dentro del cráneo y solo se ve la mitad)
@@ -1155,7 +1187,7 @@ export function puesto(esp, nombre, t, o = {}) {
         parte('cara', rampa(cn), cap(hf(5, -1.5, l * 0.32), hf(4.9, -2.6, l * 0.45), 0.22), { plano: true });
       }
       else {
-        parte('cara', rampa([244, 240, 230]), eli(o, he, [0.75, 0.75, 0.85]), { plano: true });
+        parte('cara', rampa(E.ojoBlanco || [244, 240, 230]), eli(o, he, [0.75, 0.75, 0.85]), { plano: true });
         parte('cara', rampa(negro), esf(ad(o, ad(mu(aF, 0.42), mu(Sh, l * 0.1))), 0.52), { plano: true });
         const cj = P.ojos === 'tristes' ? [-2.3, -1.6] : [-1.95, -1.95];
         parte('cara', rampa(ceja), cap(hf(4.3, cj[0], l * 0.7), hf(4.1, cj[1], l * 2.6), 0.42), { plano: true });
@@ -1186,20 +1218,70 @@ export function puesto(esp, nombre, t, o = {}) {
     }
     if (E.cordon) { // el fundador: moñito de cordón negro en el cuello de la camisa
       const cd = rampa(E.cordon, [10, 10, 10]);
-      for (const l of [-1, 1]) parte('cordon', cd, esf(fr3(3.7, -0.9, l * 0.55), 0.42), { plano: true });
-      for (const l of [-1, 1]) parte('cordon', cd, cap(fr3(3.75, -0.9, l * 0.2), fr3(3.85, -2.6, l * 0.4), 0.16), { plano: true });
+      // (2026-12-17, pedido del usuario: «como el coronel») el moño de cordón más grande, con las dos puntas largas
+      for (const l of [-1, 1]) parte('cordon', cd, eli(fr3(3.75, -0.9, l * 0.85), ejes, [0.4, 0.55, 0.8]), { plano: true });
+      parte('cordon', cd, esf(fr3(3.8, -0.9), 0.4), { plano: true });
+      for (const l of [-1, 1]) parte('cordon', cd, cap(fr3(3.8, -0.9, l * 0.2), fr3(3.95, -4.2, l * 0.55), 0.22), { plano: true });
     }
-    if (E.plateado) { // Harambe: la espalda plateada (de los hombros a la cintura) y un poco en la nuca
-      const pl = rampa(E.plateado, [30, 30, 40]), med = mu(ad(cue, cad), 0.5);
-      parte('torso', pl, eli(ad(med, mu(F, -2.9 * gr)), ejes, [1.6 * gr, 5.2, 3.1 * gr]), { pelo: true });
+    if (E.hombreras) for (const l of [-1, 1]) { // Mojo Jojo: hombreras grandes en punta (2026-12-17: que se entiendan, no
+      // palitos): una pieza ancha y chata sobre el hombro que se afina hacia afuera hasta la punta, un poco hacia arriba
+      const hb = ad(cue, ad(mu(S, l * 2.6 * gr), mu(Y, -1.2))), hc = rampa(E.traje, [8, 8, 20]), out = mu(S, l);
+      parte('hombrera', hc, eli(hb, ejes, [2.9, 1.25, 2.6]));
+      for (let k = 0; k < 5; k++) { const u = k / 4, c = ad(hb, ad(mu(out, 1.2 + u * 4.2), mu(Y, 0.2 + u * u * 1.8)));
+        parte('hombrera', hc, eli(c, ejes, [2.6 * (1 - u * 0.8), 1.0 * (1 - u * 0.55), 1.2])); }
     }
-    if (E.capa) { // Mojo Jojo: la capa violeta que cae por la espalda, con el cuello alto
-      const cp = rampa(E.capa, [20, 8, 30]), med = mu(ad(cue, cad), 0.5);
-      parte('capa', cp, eli(ad(med, ad(mu(F, -3.3), mu(Y, -2.2))), ejes, [1.1, 8.4, 4.8]));
-      for (const l of [-1, 1]) parte('capa', cp, cap(ad(cue, ad(mu(S, l * 3.2), mu(F, -1))), ad(cue, ad(ad(mu(S, l * 2.6), mu(F, -1.4)), mu(Y, 2.6))), 0.7));
+    if (E.capa) { // Mojo Jojo: la capa (2026-12-17, pedido del usuario: «que flamee», no un óvalo). Una tela de parches
+      // que cuelga de los hombros hasta los tobillos, se abre hacia abajo y ondea con el reloj (más cuanto más abajo)
+      const cp = rampa(E.capa, [20, 8, 30]), T = P.tt || 0, N = 9, M = 7, largo = 17, w0 = 2.6 * gr, w1 = 6.4 * gr, atr = 3.5 * gr + 0.9; // atr: detrás del torso y de los brazos
+      const pt = (j, k) => { const v = j / N, c = (k / (M - 1)) * 2 - 1, ond = Math.sin(T / 170 + c * 2.6 + j * 0.9) * v ** 1.4;
+        return ad(cue, ad(ad(mu(S, c * (w0 + (w1 - w0) * v) + Math.sin(T / 260 + j * 0.5) * v * 1.4), mu(F, -atr - v * 3.4 - ond * 1.8 - (1 - c * c) * 0.6)), mu(Y, 0.6 - v * largo))); };
+      for (let j = 0; j < N; j++) for (let k = 0; k < M - 1; k++) {
+        const a = pt(j, k), b = pt(j, k + 1), c = pt(j + 1, k), d = pt(j + 1, k + 1), cen = mu(ad(ad(a, b), ad(c, d)), 0.25);
+        const ux = mu(ad(sb(b, a), sb(d, c)), 0.5), uy = mu(ad(sb(c, a), sb(d, b)), 0.5), nn = nz(cr(ux, uy));
+        parte('capa', cp, eli(cen, [nz(ux), nz(uy), nn], [Math.hypot(...ux) * 0.9, Math.hypot(...uy) * 0.9, 0.45]));
+      }
+      for (const l of [-1, 1]) parte('capa', cp, cap(ad(cue, ad(mu(S, l * 2.4 * gr), mu(F, -atr + 0.4))), ad(cue, ad(ad(mu(S, l * 3.6 * gr), mu(F, -atr - 0.4)), mu(Y, 4.2))), 0.7)); // el cuello alto
     }
     if (E.platillos) for (const l of [-1, 1]) if (manos[l]) // los platillos dorados en cada mano
-      parte('platillo', rampa('#e2b23c', [90, 60, 10]), eli(ad(manos[l], mu(S, l * 0.7)), ejes, [2.5, 2.5, 0.35]));
+      parte('platillo', rampa('#e2b23c', [90, 60, 10]), eli(ad(manos[l], mu(S, l * 1.1)), ejes, [4.4, 4.4, 0.45])); // (2026-12-17) más grandes
+    if (E.palo && manos[1]) { // (2026-12-17) Mono: su bastón de madera, en la mano de adelante. P.palo: { a: ángulo desde la
+      // vertical hacia adelante, arriba/abajo: cuánto sale de la mano }; entre: de una mano a la otra (sobre la cabeza)
+      const q = P.palo || {}, md = rampa(E.palo, [30, 15, 5]), pu = rampa('#4a2e16');
+      let T, B;
+      if (q.entre && manos[-1]) { const d = nz(sb(manos[1], manos[-1])); T = ad(manos[1], mu(d, 6)); B = ad(manos[-1], mu(d, -6)); }
+      else { const a = q.a || 0, d = ad(mu(Y, Math.cos(a)), mu(F, Math.sin(a))); T = ad(manos[1], mu(d, (q.arriba ?? 9) * 1.4)); B = ad(manos[1], mu(d, -(q.abajo ?? 13) * 1.4)); } // (2026-12-17) más largo
+      parte('vara', md, cap(T, B, 0.9));
+      const u = nz(sb(T, B)); parte('vara', pu, cap(T, ad(T, mu(u, -1.7)), 1.02)); parte('vara', pu, cap(B, ad(B, mu(u, 1.7)), 1.02));
+    }
+    if (E.sombrero) { // (2026-12-17) Jorge: el sombrero amarillo grande de copa alta, con la cinta negra y el ala ancha
+      const sb2 = rampa(E.sombrero, [90, 60, 10]);
+      // (2026-12-17, pedido del usuario: «no parece natural puesto») calzado en la cabeza: la copa cubre la coronilla
+      // (no flota arriba), el ala baja a la altura de la frente y va un poco corrida hacia atrás para que se vea la cara
+      parte('sombrero', sb2, eli(hp(-1.3, -R * 0.6), he, [R * 1.35, 0.42, R * 1.3]));
+      parte('sombrero', sb2, eli(hp(-0.7, -R * 0.85), he, [R * 0.86, R * 0.42, R * 0.88]));
+      parte('sombrero', sb2, cap(hp(-0.8, -R * 0.9), hp(-1, -R * 1.45), R * 0.72));
+      parte('sombrero', sb2, eli(hp(-1, -R * 1.45), he, [R * 0.72, 0.9, R * 0.72]));
+      parte('sombrero', rampa('#1b1b22'), eli(hp(-0.75, -R * 0.82), he, [R * 0.9, 0.75, R * 0.92]));
+    }
+    if (E.metralleta && manos[1]) { // (2026-12-17) César: la metralleta en la mano de adelante. P.arma: { a: ángulo del caño
+      // desde la vertical hacia adelante }; sin pose propia (caminando), apuntando abajo y adelante
+      const h = manos[1], a = P.arma?.a ?? 2.3, d = ad(mu(Y, Math.cos(a)), mu(F, Math.sin(a))), up = nz(cr(S, d)), ej = [d, up, S];
+      const k = 1.45, ac = rampa('#2b2d33', [30, 30, 40]), md = rampa('#6b4524', [30, 15, 5]), at = (x, y) => ad(h, ad(mu(d, x * k), mu(up, y * k)));
+      const cj = (c, hh) => caja(c, ej, hh.map(v => v * k));
+      // (2026-12-17, pedido del usuario: «una AK-47») lo que la hace reconocible: madera en la culata, la empuñadura y el
+      // guardamanos, el tubo de gases arriba del caño, la mira adelante y el cargador curvo («banana»)
+      const curvo = (x, y, ang, hh) => { const dd = ad(mu(d, Math.cos(ang)), mu(up, Math.sin(ang))), uu = nz(cr(S, dd)); return caja(at(x, y), [dd, uu, S], hh.map(v => v * k)); };
+      parte('arma', ac, cj(at(0.9, 0.3), [2.4, 0.8, 0.5]));                 // el cajón de acero
+      parte('arma', md, cj(at(4.4, 0.25), [1.4, 0.62, 0.52]));              // el guardamanos de madera
+      parte('arma', ac, cap(at(3.2, 1.15), at(6.4, 1.15), 0.22 * k));       // el tubo de gases, arriba
+      parte('arma', ac, cap(at(5.6, 0.35), at(9.2, 0.35), 0.22 * k));       // el caño
+      parte('arma', ac, cj(at(8.6, 0.95), [0.14, 0.5, 0.14]));              // la mira de adelante
+      parte('arma', ac, curvo(2.0, -1.3, -1.45, [0.95, 0.5, 0.38]));       // el cargador curvo: tres tramos que se van
+      parte('arma', ac, curvo(2.35, -2.9, -1.2, [0.95, 0.5, 0.38]));       //   inclinando hacia adelante
+      parte('arma', ac, curvo(2.95, -4.3, -0.95, [0.9, 0.5, 0.38]));
+      parte('arma', md, cj(at(-0.5, -1.0), [0.42, 1.0, 0.36]));             // la empuñadura de madera
+      parte('arma', md, curvo(-3.1, -0.3, 0.22, [1.7, 0.62, 0.42]));        // la culata de madera, que baja un poco
+    }
     if (E.vara && manos[-1]) { // Rafiki: la vara larga en la mano de atrás, con dos calabazas colgando arriba
       const h = manos[-1], vr = rampa('#7a5230', [30, 15, 5]), cz = rampa('#c9a25a', [40, 25, 5]);
       parte('vara', vr, cap(ad(h, mu(Y, 9.5)), ad(h, mu(Y, -18)), 0.45));
@@ -1210,21 +1292,34 @@ export function puesto(esp, nombre, t, o = {}) {
       parte('pintura', pn, cap(hf(4.35, -3.6), hf(4.55, -1.7), 0.3), { plano: true });
       for (const l of [-1, 1]) parte('pintura', pn, cap(hf(4.1, 0.2, l * 2.2), hf(3.9, 1.7, l * 2.5), 0.26), { plano: true });
     }
+    if (E.pinturaR) parte('pintura', rampa(E.pinturaR, [40, 10, 10]), cap(hf(4.0, -4.6), hf(4.75, 1.3), 0.46), { plano: true }); // César: la raya roja
     if (E.bigote) parte('cara', rampa(E.bigote, [60, 60, 60]), cap(hf(3.5 + hl * 1.25, 2.55, -1.4), hf(3.5 + hl * 1.25, 2.55, 1.4), 0.42), { plano: true });
     if (E.anteojos) { // el fundador: anteojos de marco negro (arriba y abajo del ojo) con el puente
       const an = rampa('#1e1e24', [10, 10, 10]);
-      for (const l of [-1, 1]) for (const u of [-1.65, 0.15]) parte('anteojos', an, cap(hf(4.8, u, l * 0.75), hf(4.65, u, l * 2.55), 0.17), { plano: true });
-      parte('anteojos', an, cap(hf(4.85, -0.9, -0.75), hf(4.85, -0.9, 0.75), 0.15), { plano: true });
+      // (2026-12-17) marco grueso, que se vea a este tamaño: arriba, abajo y los costados de cada lente, y el puente
+      for (const l of [-1, 1]) { for (const u of [-1.8, 0.3]) parte('anteojos', an, cap(hf(4.85, u, l * 0.6), hf(4.65, u, l * 2.7), 0.3), { plano: true });
+        for (const z of [0.6, 2.7]) parte('anteojos', an, cap(hf(4.8, -1.8, l * z), hf(4.8, 0.3, l * z), 0.26), { plano: true }); }
+      parte('anteojos', an, cap(hf(4.9, -1, -0.6), hf(4.9, -1, 0.6), 0.24), { plano: true });
     }
     if (E.fez) { // el mono de juguete: el fez rojo con su borla negra
       const fz = rampa(E.fez, [20, 8, 10]);
       parte('fez', fz, cap(hp(-0.4, -4.6), hp(-0.4, -6.4), 2.3));
       parte('fez', rampa('#1b1b22'), cap(hp(-0.4, -8.7), hp(-2.6, -6.4, 1.4), 0.32));
     }
-    if (E.casco) { // Mojo Jojo: el casco blanco con la banda y el cerebro rosado que asoma arriba
-      parte('casco', rampa('#f4f2ee', [40, 40, 50]), eli(hp(-0.3, -2.9), he, [R * 1.04, 1.4, R * 1.06]));
-      parte('casco', rampa('#f29aae', [60, 20, 30]), eli(hp(-0.6, -5.2), he, [R * 0.92, 3.4, R * 0.92]));
-      for (const z of [-1.4, 1.4]) parte('casco', rampa('#c9667e'), cap(hp(1.6, -7.2, z), hp(-2.6, -7.4, z), 0.22), { plano: true });
+    if (E.casco) { // Mojo Jojo: el casco (2026-12-17, con la imagen de referencia): un tubo blanco liso y alto (cilindro de
+      // verdad), la banda gris de abajo con los lunares violetas adelante y las rayas violetas en U (bajan adelante)
+      const blanco = rampa('#f4f2ee', [40, 40, 50]), vio = rampa('#8d6cb8', [20, 10, 40]), rc = R * 0.84, a0 = -R * 0.72, a1 = -R * 2.15;
+      parte('casco', rampa('#a9a8b6', [30, 30, 40]), cil(hp(-0.4, a0 + 0.4), hp(-0.45, a0 - 1.9), R * 0.94));
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; parte('casco', rampa('#a24f9c', [40, 10, 40]), esf(hp(-0.4 + Math.cos(a) * R * 0.94, a0 - 0.75, Math.sin(a) * R * 0.94), 0.75), { plano: true }); }
+      parte('casco', blanco, cil(hp(-0.45, a0 - 1.8), hp(-0.6, a1), rc));
+      parte('casco', blanco, eli(hp(-0.6, a1), he, [rc, rc * 0.62, rc])); // la punta redondeada
+      // las rayas dan la vuelta entera (se ven igual al girar): bajan adelante y suben atrás, como aros inclinados
+      // (2026-12-17, con la foto del casco) arcos anidados como un arco iris: altos en el medio de adelante (y de atrás) y
+      // bajan hacia los costados; así se lee igual de frente y de espaldas, y de costado bajan hacia los dos lados
+      for (const y0 of [a0 - 4.6, a0 - 6.9, a0 - 9.2]) for (let i = 0; i < 36; i++) {
+        const a = (i / 36) * Math.PI * 2, b = ((i + 1) / 36) * Math.PI * 2, w = x => y0 + (1 - Math.abs(Math.cos(x))) ** 0.8 * 4.4, rr = rc + 0.06;
+        parte('casco', vio, cap(hp(-0.5 + Math.cos(a) * rr, w(a), Math.sin(a) * rr), hp(-0.5 + Math.cos(b) * rr, w(b), Math.sin(b) * rr), 0.62), { plano: true });
+      }
     }
     if (P.banana && manos[1]) {
       const B = P.banana, h = manos[1], amar = rampa('#f2cf3a', [90, 60, 10]), pulpa = rampa('#f3ead0', [70, 50, 20]), punta = rampa('#5a3a1c');
