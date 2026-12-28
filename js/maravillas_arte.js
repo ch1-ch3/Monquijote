@@ -101,3 +101,28 @@ export function dibujarLibro(cv, n = 1) {
   for (let i = 0; i < n; i++) R(c, 31 - n * 2 + i * 4, 58, 3, 3, ORO);
   pixelar(c, 60, 76);
 }
+// El estante de los libros publicados (2026-12-28): un mueble bajo con seis lugares. hay: las ediciones que ya están (los
+// otros lugares quedan marcados en la madera). borde: el color del contorno (dorado con el mouse encima).
+export const ESTANTE = { w: 80, h: 61, lw: 17, lh: 19, lugar: n => [8 + ((n - 1) % 3) * 22, n > 3 ? 35 : 11] };
+export function dibujarEstante(cv, hay, borde = null) {
+  const { w, h, lw, lh, lugar } = ESTANTE, B = '#2a2433', ORO = '#ffd23a'; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const c = cv.getContext('2d', { willReadFrequently: true }); c.clearRect(0, 0, w, h);
+  for (const x of [3, 67]) { R(c, x, 56, 5, 4, '#5c3a1c'); R(c, x, 56, 2, 4, '#7a4a26'); }
+  P(c, [[1, 6], [74, 6], [78, 1], [5, 1]], '#b07a42'); P(c, [[74, 6], [78, 1], [78, 52], [74, 57]], '#4e301a'); // el techo y el costado
+  R(c, 1, 5, 73, 52, '#8a5a2e'); R(c, 1, 5, 73, 1, '#c08a50'); R(c, 1, 5, 1, 52, '#a8713a'); R(c, 72, 6, 2, 51, '#6b4322'); R(c, 1, 56, 73, 1, '#6b4322');
+  for (const y of [8, 33]) { R(c, 4, y, 67, y === 8 ? 22 : 21, '#33210f'); R(c, 4, y, 67, 2, '#24160a'); R(c, 4, y, 1, 21, '#24160a'); }
+  R(c, 4, 30, 67, 1, '#c08a50');
+  for (let n = 1; n <= 6; n++) {
+    const [x, y] = lugar(n), [a, b] = TAPA[n - 1];
+    if (!hay.includes(n)) { R(c, x + 1, y + 1, lw - 2, lh - 1, '#442d18'); R(c, x + 2, y + 2, lw - 4, lh - 2, '#3b2613'); continue; }
+    R(c, x, y, lw, lh, B); R(c, x + 1, y + 1, lw - 2, lh - 2, a); R(c, x + 1, y + 1, 2, lh - 2, b); R(c, x + 3, y + 1, 1, lh - 2, '#c08a1e');
+    R(c, x + lw - 3, y + 2, 2, lh - 3, '#e6dcc0'); R(c, x + lw - 3, y + 4, 2, 1, '#b7a985'); R(c, x + lw - 3, y + 8, 2, 1, '#b7a985'); R(c, x + lw - 3, y + 12, 2, 1, '#b7a985');
+    R(c, x + 5, y + 3, 8, 1, ORO); R(c, x + 6, y + 5, 6, 1, ORO); // el título
+    R(c, x + 6, y + 7, 6, 8, ORO); R(c, x + 5, y + 8, 8, 6, ORO); R(c, x + 6, y + 8, 6, 6, '#7a4a26'); R(c, x + 7, y + 10, 4, 4, '#e8c39a'); R(c, x + 7, y + 10, 1, 1, B); R(c, x + 10, y + 10, 1, 1, B); R(c, x + 8, y + 12, 2, 1, B); // el mono del escudo
+    R(c, x + 5, y + 16, 8, 1, ORO);
+  }
+  pixelar(c, w, h);
+  if (borde) { const im = c.getImageData(0, 0, w, h), d = im.data, v = (x, y) => x < 0 || y < 0 || x >= w || y >= h || !d[(y * w + x) * 4 + 3], q = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!v(x, y) && (v(x - 1, y) || v(x + 1, y) || v(x, y - 1) || v(x, y + 1))) q.push([x, y]);
+    for (const [x, y] of q) R(c, x, y, 1, 1, borde); }
+}

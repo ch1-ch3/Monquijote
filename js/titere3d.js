@@ -335,7 +335,10 @@ const BRAZO = [7.5, 7.3];
 // Se pide con 'aplaudir#2' o con la opción { estilo: 2 } de puesto().
 export const ESTILOS = { aplaudir: 4, gritar: 4, pantalla: 3, jcomer: 2 };
 // Poses del jefe (de pie, sin silla ni mesa). La dirección (de frente, de espaldas, de costado) la da jefe(..., { dir }).
-export const JPOSES = ['jcaminar', 'jparado', 'reta', 'llevar', 'jcomer#0', 'jcomer#1', 'jteclado', 'jdar', 'jcaido', 'jlevanta', 'jruge'];
+export const JPOSES = ['jcaminar', 'jparado', 'reta', 'llevar', 'jcomer#0', 'jcomer#1', 'jteclado', 'jdar', 'jcaido', 'jlevanta', 'jruge', 'jhojea', 'jsaca', 'jpila'];
+// El final del Quijote (2026-12-28): cuánto duran hojear el libro y sacar la pila de hojas del maletín, y cuándo la apoya.
+const PILA_HOJAS = 9; // paquetes de hojas en la pila
+export const JHOJEA_MS = 5200, JSACA_MS = 2800, JSACA_APOYA = 2200;
 export const JLEVANTA_MS = 900, JRUGE_SUBE_MS = 280; // F12: lo que tarda en levantarse del piso y en subir los brazos para rugir
 function pose(nombre, t, estilo) {
   const [base, est] = nombre.split('#'); nombre = base; estilo = estilo ?? (+est || 0); const estS = est ?? '';
@@ -824,6 +827,27 @@ function pose(nombre, t, estilo) {
       p.escritorio = false; p.silla = null; p.cadera = [20, 23.4]; p.pieA = [17.6, 40]; p.pieF = [22.8, 40]; p.cuello = [20.4 - e * 0.6, 12.2 - e * 0.3]; p.cabezaD = [1.2, -5.5];
       p.inclina = -0.08 - e * 0.14; p.manoA = q([24.2, 17.4], [20.2, 3.4 + s * 0.7]); p.manoF = q([24.4, 17.8], [21, 3.2 - s * 0.7]); p.lat = [-1.7 - e * 8.3, 1.7 + e * 8.3];
       p.ojos = 'enojados'; p.boca = e > 0.4 ? 'grito' : 'dientes'; p.cola = 'arriba'; p.maletinPiso = [47, 2.5]; break; }
+    // El final del Quijote (2026-12-28): hojea el libro terminado, con el maletín en el piso. Da vuelta una hoja despacio,
+    // otra, después muchas de golpe, y termina asintiendo con la cabeza.
+    case 'jhojea': { const m = Math.min(JHOJEA_MS - 1, t), H = [[700, 600], [1700, 500], [2700, 180], [2900, 180], [3100, 180], [3300, 180], [3500, 180], [3700, 180]];
+      const h = H.find(([a, d]) => m >= a && m < a + d), u = h ? (m - h[0]) / h[1] : 0, si = m > 4100 ? Math.max(0, Math.sin((m - 4100) / 550 * Math.PI * 2)) : 0;
+      p.escritorio = false; p.silla = null; p.cadera = [20, 23.4]; p.pieA = [18.8, 40]; p.pieF = [21.8, 40]; p.cuello = [20.8, 12.3]; p.cabezaD = [2.4, -4.7 + si * 1.1];
+      p.inclina = 0.3 + si * 0.3; p.gira = h ? 0 : ((m % 900) / 900 - 0.5) * 0.24;
+      p.libro = { en: [29.2, 19], hoja: h ? u : null, tapa: '#3a2a6e' }; p.manoA = [28.2, 19.6]; p.manoF = [28.2, 19.6]; p.lat = [-4.4, 4.4];
+      if (h) { p.manoF = [28.8, 18.6 - Math.sin(u * Math.PI) * 3]; p.lat = [-4.4, 4.2 - u * 6]; }
+      p.ojos = m > 4100 ? (si > 0.3 ? 'cerrados' : 'abiertos') : (m % 1900) < 130 ? 'cerrados' : 'abiertos'; p.boca = m > 2700 && m < 3900 ? 'abierta' : 'cerrada'; p.maletinPiso = [15, -5.5]; break; }
+    // Se agacha al maletín y saca una pila de hojas en blanco más alta que él; hace fuerza, tambalea y la apoya adelante.
+    case 'jsaca': { const ss = (a, b) => { const x = Math.max(0, Math.min(1, (t - a) / (b - a))); return x * x * (3 - 2 * x); }, mz = (a, b, e) => a.map((x, i) => x + (b[i] - x) * e);
+      const baja = ss(0, 450), sube = ss(750, 1350), deja = ss(1750, JSACA_APOYA), suelta = ss(JSACA_APOYA + 60, JSACA_MS - 150), dob = Math.max(baja * (1 - sube), deja * (1 - suelta));
+      const tam = t > 750 && t < 1750 ? Math.sin(t / 90) * 0.8 : 0;
+      p.escritorio = false; p.silla = null; p.cadera = [20 - dob * 2.2, 23.4 + dob * 4]; p.pieA = [18.4, 40]; p.pieF = [21.8, 40]; p.cuello = [20.6 + dob * 5 + tam * 0.5, 12.2 + dob * 8]; p.cabezaD = [1.9, -5.1];
+      p.inclina = dob * 0.35; p.lat = [-4.6, 4.6]; p.maletinPiso = [15, -5.5];
+      const abajo = [32.5, 36.6], arriba = [29, 24];
+      if (t < 750) { p.manoA = p.manoF = mz([24.2, 17.4], [28.5, 35.5], baja); if (t > 450) p.lat = [-3 + Math.sin(t / 45), 3 + Math.sin(t / 45)]; }
+      else { const en = mz(mz([28.5, 35.5], arriba, sube), abajo, deja); en[0] += tam * 0.6; p.manoA = p.manoF = suelta > 0 ? mz(abajo, [24.2, 17.4], suelta) : en;
+        if (t < JSACA_APOYA) p.resmas = { en: [en[0], en[1] + deja * 4.4], n: Math.max(1, Math.round(PILA_HOJAS * sube)), tam }; }
+      p.ojos = t > 750 && t < JSACA_APOYA ? 'apretados' : 'abiertos'; p.boca = t > 750 && t < JSACA_APOYA ? 'dientes' : 'cerrada'; break; }
+    case 'jpila': p.escritorio = false; p.silla = null; p.mono = false; p.resmas = { en: [32.5, 41], n: PILA_HOJAS }; break; // la pila sola, donde la dejó
     case 'reta': { // reta a un mono: se inclina hacia él, lo señala con el brazo estirado y le grita; la otra mano en la cintura
       const s = f2(450); p.escritorio = false; p.silla = null; p.cadera = [20, 23.4]; p.pieA = [18.4, 40]; p.pieF = [22.4, 40];
       p.cuello = [22.2, 12.6]; p.cabezaD = [2, -5.1]; p.inclina = -0.05; p.gira = -0.1;
@@ -1006,6 +1030,11 @@ export function puesto(esp, nombre, t, o = {}) {
     const pie = [(P.pieA[0] + P.pieF[0]) / 2, Math.max(P.pieA[1], P.pieF[1])], antes = D2(pie);
     F = nz(ad(mu(F, Math.cos(P.cuerpo)), mu(S, Math.sin(P.cuerpo)))); S = nz(cr(F, Y)); if (S[2] < 0) S = mu(S, -1); ejes = [F, Y, S];
     base = ad(base, sb(antes, D2(pie)));
+  }
+  if (P.resmas) { // la pila de hojas en blanco que el jefe saca del maletín: paquetes un poco corridos, con su faja azul
+    const { en, n, tam = 0 } = P.resmas, b0 = ad(D2(en), mu(F, 1.2));
+    for (let i = 0; i < n; i++) { const c = ad(b0, ad(mu(Y, 1 + i * 2.05), ad(mu(F, (i % 3 - 1) * 0.35 + tam * i * 0.12), mu(S, (i % 2 - 0.5) * 0.6))));
+      parte('resma' + i, rampa('#fbf8ee', [90, 90, 120]), caja(c, ejes, [3.6, 0.95, 4.6])); parte('resma' + i, rampa(i % 2 ? '#8fb4dc' : '#6f8fc0'), caja(c, ejes, [3.66, 0.97, 0.7]), { plano: true }); }
   }
   if (hay && P.teclado === 'mano') { // el teclado en las manos, inclinado hacia el mono
     const c = Math.cos(P.tecladoInc || 0), si = Math.sin(P.tecladoInc || 0);
@@ -1483,8 +1512,8 @@ export function puesto(esp, nombre, t, o = {}) {
       parte('vaso', agua, cap(ad(pie, mu(ax, 0.3)), ad(pie, mu(ax, 2 - inc * 0.8)), 1.25));
     }
     if (P.libro) { // libro gordo abierto sobre la mesa (tapas rojas, hojas con renglones); la hoja que da vuelta gira sobre el lomo
-      const c = W(15.4, 16.1, 0.2), ej = [F, Y, S], h0 = ad(c, mu(Y, 0.95));
-      parte('libro', rampa('#8a2a2a', [40, 10, 10]), caja(ad(c, mu(Y, 0.18)), ej, [2.5, 0.18, 4.1]));
+      const c = P.libro.en ? D2(P.libro.en) : W(15.4, 16.1, 0.2), ej = [F, Y, S], h0 = ad(c, mu(Y, 0.95)); // en: en las manos (el jefe)
+      parte('libro', rampa(P.libro.tapa || '#8a2a2a', [40, 10, 10]), caja(ad(c, mu(Y, 0.18)), ej, [2.5, 0.18, 4.1]));
       parte('libro', rampa(PAPEL), caja(ad(c, mu(Y, 0.6)), ej, [2.3, 0.32, 3.8]));
       parte('libro', rampa('#b9b5a6'), caja(h0, ej, [2.3, 0.04, 0.1]), { plano: true }); // el lomo
       for (const lado of [-1, 1]) for (let i = 0; i < 4; i++) parte('libro', rampa('#8d8a80'), caja(ad(h0, ad(mu(F, -1.5 + i), mu(S, lado * 1.9))), ej, [0.08, 0.03, 1.4]), { plano: true }); // renglones

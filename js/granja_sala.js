@@ -551,7 +551,7 @@ export class GranjaSala {
   // Hito, álbum, premio de la fiesta y casi-récord esperan a que se vaya el famoso que pasea y a que no haya otro cartel.
   // Lo que cambia la partida (maravedís, ánimo, diario) pasa en el momento: solo espera lo que se ve y se oye.
   hayCartel() { return !!this.stage.querySelector?.('.granja-hito, .granja-premio, .granja-foco, .ceremonia, .vuelo'); }
-  _libre() { return !this.eventos.activo('famoso') && !this.hayCartel(); }
+  _libre() { return !this.eventos.activo('famoso') && !this.maravillas.enFinal() && !this.hayCartel(); }
   _cuandoLibre(ver) {
     const c = this._carteles ||= [];
     if (!c.length && this._libre()) { ver(); return; }
@@ -941,6 +941,7 @@ export class GranjaSala {
     this.cobros = (this.cobros || []).filter(r => r.d.isConnected);
     const adentro = v => Math.max(4 + w / 2, Math.min(pan - w / 2, v)), min = 131 + SUBE + h; // por debajo del monitor y de su tecla
     const fam = this._cajasFamoso(performance.now(), dura), xs = [adentro(x)], pisa = (o, r) => o.x0 < r.x1 && o.x1 > r.x0 && o.y0 < r.y1 && o.y1 > r.y0;
+    const fijas = this.maravillas.cajas(); if (fijas.length) xs.push(adentro(fijas[0].x1 + w / 2 + 1)); // tampoco sobre el estante de los libros
     if (fam.length) { // con un famoso paseando también vale correrse a un costado de él (primero, al más cercano)
       const izq = adentro(Math.min(...fam.map(o => o.x0)) - w / 2 - 1), der = adentro(Math.max(...fam.map(o => o.x1)) + w / 2 + 1);
       xs.push(...(Math.abs(izq - x) < Math.abs(der - x) ? [izq, der] : [der, izq]));
@@ -948,7 +949,7 @@ export class GranjaSala {
     for (const cx of xs) for (const i of [0, 1, -1, 2, -2, 3, -3]) {
       const yb = Math.max(min, y) + i * (h + SUBE); if (yb < min || yb > 338) continue;
       const r = { x0: cx - w / 2, x1: cx + w / 2, y0: yb - h - SUBE, y1: yb, d };
-      if (this.cobros.some(o => pisa(o, r)) || fam.some(o => pisa(o, r))) continue;
+      if (this.cobros.some(o => pisa(o, r)) || fam.some(o => pisa(o, r)) || fijas.some(o => pisa(o, r))) continue;
       this.cobros.push(r); return { x: cx, y: yb };
     }
     return null;

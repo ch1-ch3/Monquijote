@@ -6,6 +6,10 @@ import { ponerLibro, LIBRO, renglon, normal, capitulo } from '../js/incremental/
 import { elegir } from '../js/incremental/cabeza.js';
 import { efectoCompra } from '../js/incremental/compra.js';
 import { MARAVILLA } from '../js/incremental/maravillas.js';
+import { Engine } from '../js/engine.js';
+import { Jefe } from '../js/herramientas.js';
+import { buildSlots } from '../js/scene.js';
+import * as T3 from '../js/titere3d.js';
 import { LOGROS } from '../js/incremental/logros.js';
 let mal = 0; const ok = (c, t) => { console.log((c ? 'OK   ' : 'FALLA ') + t); if (!c) mal++; };
 const cerca = (a, b, e) => Math.abs(a / b - 1) < e;
@@ -76,4 +80,12 @@ ok(!G.opciones(armar(1)).some(o => /orangutan/.test(o.id)) && G.opciones(armar(2
 { const p = armar(5, { animo: 1, maravillas: { molino: 1 } }), t = p.t; for (const dt of [31, 90, 260, 5000]) { G.tomarDorada(p, true); G.avanzar(p, dt, Math.random); } ok(Math.abs(p.t - t - 5381) < 1e-3, 'los pasos largos no pierden ni repiten tiempo, con frenesí y ánimo en el medio'); }
 { const p = armar(1, { renglon: 1, lista: true, mejor: 24, linea: 9, fiesta: 1 }); G.publicar(p, 'molino'); ok(p.fiesta === 0, 'al publicar, la barra de la fiesta empieza vacía'); }
 ok(new Set(LOGROS.map(l => l.id)).size === LOGROS.length, 'logros sin repetidos');
+// 9. el final: el jefe hojea el libro, lo guarda, saca las hojas y se va; si está ocupado, no viene
+{ const slots = buildSlots(), scene = { slots, boss: null, center: id => ({ x: slots[id].ax, y: slots[id].ay }) }, eng = new Engine({ now: 0 }), j = new Jefe(eng, scene), pasos = [], acc = new Set();
+  const q = { punto: { X: -240, Z: 300, carril: -219 }, mira: 20, paso: n => pasos.push(n) };
+  const va = j.hojear(q, 0), otra = j.hojear(q, 0); let fin = 0, mal2 = 0;
+  for (let t = 0; t < 40000 && !fin; t += 16) { j.update(t); const b = scene.boss; if (b) { acc.add(b.accion); if (!Number.isFinite(b.x + b.y)) mal2++; if (['hojea', 'saca'].includes(b.accion) && !(b.mira < b.x)) mal2++; } else if (t > 1000) fin = t; }
+  ok(va && !otra && fin > 0 && !mal2, `el jefe entra, hojea y se va (${(fin / 1000).toFixed(1)} s)`);
+  ok(pasos.filter((x, i) => x !== pasos[i - 1]).join() === 'agarra,lee,hoja,gusta,guarda,fuerza,apoya,senala' && ['hojea', 'saca', 'senala'].every(a => acc.has(a)), 'los pasos del final, en orden y una sola vez: ' + pasos.join(' '));
+  ok(new RegExp(`JHOJEA_MS = ${T3.JHOJEA_MS}, JSACA_MS = ${T3.JSACA_MS}, JSACA_APOYA = ${T3.JSACA_APOYA};`).test(readFileSync(new URL('../js/herramientas.js', import.meta.url), 'utf8')), 'los tiempos del jefe son los de sus poses'); }
 console.log(mal ? `\n${mal} FALLA(S)` : '\nTodo bien'); process.exit(mal ? 1 : 0);

@@ -273,6 +273,13 @@ export class Audio {
       // El Quijote entero: la fanfarria, y atrás otra más arriba
       case 'quijote': this._cue('publicar', null); for (const [i, n] of [1047, 1319, 1568, 2093, 1568, 2093, 2637, 3136].entries()) this._tono({ x: W / 2, tipo: 'square', f: [n, n], dur: i === 7 ? 1.4 : 0.14, cuando: 2 + i * 0.15, gain: 0.03, filtro: 4500 });
         for (const n of [523, 659, 784, 1047]) this._tono({ x: W / 2, tipo: 'triangle', f: [n, n], dur: 1.8, cuando: 3.05, gain: 0.025, filtro: 4000 }); break;
+      // El estante de los libros: el libro que vuela, el golpe en la madera con dos campanitas y, en el final, la pila de hojas
+      case 'libroVuela': this.tocar('papel', { x: W / 2, gain: NIVEL.papel * 0.7, rate: 0.8 }); this._tono({ x: W / 2, tipo: 'sine', f: [520, 1100, 380], dur: 0.95, gain: 0.025 }); break;
+      case 'estante': this._tono({ x: 30, tipo: 'sine', f: [170, 70], dur: 0.14, gain: 0.14 }); this._tono({ x: 30, tipo: 'square', f: [260, 130], dur: 0.05, gain: 0.04, filtro: 900 });
+        for (const [i, n] of [1319, 1976].entries()) this._tono({ x: 30, tipo: 'triangle', f: [n, n], dur: i ? 0.45 : 0.1, cuando: 0.1 + i * 0.09, gain: 0.03, filtro: 7000 }); break;
+      case 'hoja': this.tocar('papel', { x: 60, gain: NIVEL.papel * 0.55, rate: 1.15 + this.rnd() * 0.3, dur: 0.22 }); break;
+      case 'pilaHojas': this._tono({ x: 50, tipo: 'sine', f: [110, 32], dur: 0.4, gain: 0.22 }); this._tono({ x: 50, tipo: 'square', f: [180, 70], dur: 0.07, gain: 0.05, filtro: 600 });
+        this.tocar('caida', { x: 50, gain: NIVEL.caida * 0.7, rate: 0.7 }); this.tocar('papel', { x: 50, gain: NIVEL.papel, rate: 0.7, cuando: 0.05 }); break;
       case 'vuelo': for (let i = 0; i < 8; i++) this._tono({ x: 140 + i * 40, tipo: 'square', f: [i % 2 ? 420 : 520, 200], dur: 0.05, cuando: i * 0.11, gain: 0.04, filtro: 900 }); // galope de madera y viento
         this._tono({ x: W / 2, tipo: 'sawtooth', f: [180, 620, 160], dur: 1.7, cuando: 0.8, gain: 0.03, filtro: 700, trino: 5 }); break;
       case 'molino': this._tono({ x: 90, tipo: 'sawtooth', f: [120, 340, 180], dur: 0.6, gain: 0.03, filtro: 600, trino: 9 }); this._cue('frenesi', null); break;

@@ -34,7 +34,7 @@ TIT.meta = meta; TIT.pag = meta.paginas.map(() => ({})); TIT.listo = true;
 }
 // 2) jefe y los que caminan
 {
-  const pedidas = [...['jcaminar', 'llevar'].flatMap(a => ['frente', 'espalda', 'der'].map(d => `jefe/${a}/${d}`)), 'jefe/jparado', 'jefe/reta', 'jefe/jcomer',
+  const pedidas = [...['jcaminar', 'llevar'].flatMap(a => ['frente', 'espalda', 'der'].map(d => `jefe/${a}/${d}`)), 'jefe/jparado', 'jefe/jhojea', 'jefe/jsaca', 'jefe/jpila', 'jefe/reta', 'jefe/jcomer',
     ...meta.especies.flatMap(e => [...['frente', 'espalda', 'der'].map(d => `${e}/caminar/${d}`), `${e}/caido/frente`])];
   const faltan = pedidas.filter(n => !meta.anims[n]);
   ok(!faltan.length, `Atlas: jefe (caminar, llevar × 3 direcciones, parado, reta, comer) y los que caminan (6 especies × caminar × 3 direcciones y caído) están` + (faltan.length ? ': faltan ' + faltan.join(', ') : ''));
@@ -58,7 +58,7 @@ TIT.meta = meta; TIT.pag = meta.paginas.map(() => ({})); TIT.listo = true;
 {
   const kb = f => statSync(path.join(DIR, f)).size / 1024;
   const base = meta.paginas.filter(p => p.grupo === 'base').reduce((s, p) => s + kb(p.src), 0), tot = meta.paginas.reduce((s, p) => s + kb(p.src), 0) + kb('titere.json');
-  ok(base < 120 && tot < 2450, `Peso: página base ${base.toFixed(0)} KB (carga primero), todo ${tot.toFixed(0)} KB`); // 1950: + la pose 'atento' (2026-12-07); 2000: + capataz, mayordomo y virrey (F18b, +49 KB); 2050: + el guardia y la reverencia del jefe (comitiva, +20 KB); 2150: + el baile del jefe y lo de los que no teclean (2026-12-13, +123 KB, fuera de la base); 2450: + 6 famosos (2026-12-16, +245 KB, fuera de la base)
+  ok(base < 120 && tot < 2500, `Peso: página base ${base.toFixed(0)} KB (carga primero), todo ${tot.toFixed(0)} KB`); // 1950: + la pose 'atento' (2026-12-07); 2000: + capataz, mayordomo y virrey (F18b, +49 KB); 2050: + el guardia y la reverencia del jefe (comitiva, +20 KB); 2150: + el baile del jefe y lo de los que no teclean (2026-12-13, +123 KB, fuera de la base); 2450: + 6 famosos (2026-12-16, +245 KB, fuera de la base); 2500: + el jefe que hojea el libro y saca la pila de hojas (2026-12-28, +71 KB, fuera de la base)
 }
 console.log(fallos ? `${fallos} FALLAS` : 'Todo OK');
 process.exit(fallos ? 1 : 0);

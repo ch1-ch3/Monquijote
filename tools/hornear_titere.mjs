@@ -74,6 +74,7 @@ const JEFE = [
   // F12: se resbala con una cáscara: en el piso mareado, se levanta (900 ms) y ruge con los brazos arriba
   ['jreverencia', 'jreverencia', rango(0, 200, 9), { dir: 55 }], // F18b: reverencia al virrey
   ['jbaila', 'jbaila', rango(0, 100, 40), { dir: 'frente' }], // fiesta: coreografía disco de 8 tiempos (4 s)
+  ['jhojea', 'jhojea', rango(0, 90, 58), { dir: 30 }], ['jsaca', 'jsaca', rango(0, 70, 40), { dir: 30 }], ['jpila', 'jpila', [0], { dir: 30 }], // el final del Quijote: hojea el libro y saca la pila de hojas
   ['jcaido', 'jcaido', rango(0, 100, 24), { dir: 'der' }], ['jlevanta', 'jlevanta', rango(0, 150, 7), { dir: 'der' }], ['jruge', 'jruge', rango(0, 90, 20), { dir: 55 }],
 ];
 // F10 (D50): cosas de la sala; las de las mesas de insumos se hornean apoyadas a la altura de la mesa

@@ -568,3 +568,8 @@ En el código se llaman «maravillas» (`js/incremental/maravillas.js`, `js/mara
 **Textos** (pedido del usuario): nombres sin artículo, contado como a alguien que recién empieza, sin palabras que no se hayan explicado.
 
 **Pruebas:** `tests/ediciones.mjs`; capturas con `tools/captura_ediciones.mjs`.
+
+### El estante y el final (2026-12-28)
+- **Estante de libros**: un mueble bajo en el piso libre de la izquierda, a la vista con el panel Granja abierto. Seis lugares, uno por edición; sale de `p.ediciones`, así que una partida guardada ya muestra los suyos. Aparece con el primer libro. Al cerrar la ceremonia el libro vuela del medio de la pantalla a su lugar, con golpe y campanitas. Si lo tocás, un pergamino muestra la colección: qué edición es, cuántos renglones tiene y cuánto tardaron.
+- **El final**: guardado el sexto libro, entra el jefe (cuando está libre y no hay otra cosa grande en la sala), lo hojea, asiente, lo guarda y saca del maletín una pila de hojas en blanco más alta que él. Los monos protestan. Solo gestos y sonidos. La pila queda al lado del estante para siempre.
+- Código: `js/maravillas_sala.js` (`_estante`, `_guardarLibro`, `verLibros`, `_final`), `js/herramientas.js` (`Jefe.hojear`), poses `jhojea`, `jsaca` y `jpila` en `js/titere3d.js`. Capturas: `node tools/captura_ediciones.mjs estante|final <carpeta>`.

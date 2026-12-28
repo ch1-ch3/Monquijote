@@ -104,3 +104,16 @@
 .publicar .mv-carta:hover { transform: translateY(-4px); } .publicar .mv-carta.elegida canvas { animation: flotaCarta .6s steps(5) infinite alternate; } @keyframes flotaCarta { to { transform: translateY(-5px); } }
 @media (max-height: 560px) { .publicar .pergamino .pie { height: 90px; } .publicar .pergamino .pie :is(.escribano, .sello) { display: none; } .publicar .mv-carta canvas { width: 48px; height: 48px; } }
 @media (max-width: 760px) { .publicar .mv-cartas { grid-template-columns: 1fr; } .publicar .mv-carta { flex-direction: row; text-align: left; gap: 10px; } .publicar .mv-carta canvas { width: 52px; height: 52px; } }
+/* El estante de los libros publicados: el dibujo va en la escena; acá, el botón invisible, el libro que vuela y el pergamino */
+.estante-libros { position: absolute; z-index: 3; padding: 0; border: 0; background: none; cursor: pointer; } .estante-libros:focus { outline: none; }
+#stage.en-ceremonia .estante-libros { pointer-events: none; }
+.libro-vuela { position: absolute; z-index: 12; width: 0; height: 0; pointer-events: none; animation: libroX 1.15s cubic-bezier(.5, 0, .4, 1) both; }
+.libro-vuela canvas { position: absolute; width: calc(var(--k) * 60px); height: calc(var(--k) * 76px); left: calc(var(--k) * -30px); top: calc(var(--k) * -38px); image-rendering: pixelated; filter: drop-shadow(0 0 calc(var(--k) * 6px) rgba(255, 210, 58, .8)); animation: libroY 1.15s both; }
+@keyframes libroX { from { transform: translateX(calc(var(--k) * var(--x) * 1px)); } to { transform: none; } }
+@keyframes libroY { 0% { transform: translateY(calc(var(--k) * var(--y) * 1px)) scale(.2); animation-timing-function: ease-out; } 22% { transform: translateY(calc(var(--k) * (var(--y) - 20) * 1px)) scale(1.7) rotate(5deg); animation-timing-function: ease-in-out; }
+  78% { transform: translateY(calc(var(--k) * -34px)) scale(.5) rotate(-12deg); animation-timing-function: ease-in; } 100% { transform: scale(.21, .19); } }
+.mis-libros .libros { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; text-align: left; }
+.mis-libros .un-libro { display: flex; gap: 12px; align-items: center; padding: 6px 8px; font-size: 18px; line-height: 20px; background: rgba(255, 255, 255, .28); border: 2px solid #b88a4a; }
+.mis-libros .un-libro.tocado { background: #ffe9a0; border-color: #9a2414; } .mis-libros .un-libro canvas { flex: none; width: 60px; height: 76px; image-rendering: pixelated; }
+.mis-libros .un-libro span { display: block; } .mis-libros .un-libro .nom { display: block; font-weight: normal; font-size: 21px; color: #9a2414; }
+.mis-libros .pergamino { width: min(720px, 96vw); height: min(680px, 96vh); } /* los seis, a la vista */

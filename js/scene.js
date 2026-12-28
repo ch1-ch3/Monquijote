@@ -94,6 +94,7 @@ export class Scene {
     this.tiros = new Map(); // id → instante en que tiró la cáscara por encima del hombro (pose 'tirarAtras')
     this.boss = null;       // {x, y (pies), k, frame} mientras el jefe está en escena
     this.toolHover = false; // hay una herramienta elegida: resaltar el mono bajo el cursor
+    this.muebles = [];      // [{ y, dibujar(c, D, now) }]: el estante de los libros y la pila de hojas (js/maravillas_sala.js)
     this.eventos = null;    // F4: eventos (globos, caminantes, oscuridad, bitácora); lo pone main.js
     this.drawn = new Array(this.slots.length).fill('teclear'); // estado dibujado en el último cuadro
     this.sacados = [[], []]; // F10 (D50): cuándo se llevó el jefe cada teclado de repuesto (por lado)
@@ -731,6 +732,7 @@ export class Scene {
     const actors = [];
     if (this.boss) actors.push({ y: this.boss.y, draw: () => this._drawBoss(c, now) });
     if (ev) for (const w of ev.walkers) { const p = walkerPos(w, now); p.now = now; actors.push({ y: p.y, draw: () => this._drawWalker(c, w, p) }); }
+    for (const m of this.muebles) actors.push({ y: m.y, draw: () => m.dibujar(c, D, now) });
     actors.sort((a, b) => a.y - b.y);
     let ai = 0;
     const labels = this.labels = [], rocks = [];
@@ -863,7 +865,9 @@ export class Scene {
     else if (b.accion === 'agarra') { a = 'jagarra'; flip = b.mira < b.x; }                        // F10 (D50): agarra el repuesto de la pila
     else if (b.accion === 'da' && b.visita != null) { a = 'jdar'; flip = this.center(b.visita).x < b.x; } // y se lo da al mono
     else if (b.parado && b.visita != null) { a = 'reta'; flip = this.center(b.visita).x < b.x; } // lo señala
-    else if (b.parado) a = 'jparado';
+    else if (b.accion === 'hojea' || b.accion === 'saca') { a = b.accion === 'saca' ? 'jsaca' : 'jhojea'; t = b.accionT; flip = b.mira < b.x; } // el final del Quijote
+    else if (b.accion === 'senala') { a = 'reta'; flip = b.mira < b.x; }
+    else if (b.parado) { a = 'jparado'; if (b.mira != null) flip = b.mira < b.x; }
     else a = (b.lleva ? 'llevar/' : b.accion === 'lleva' ? 'jteclado/' : 'jcaminar/') + j.dir;
     const f = cuadro('jefe/' + a, t);
     if (!hayCuadro(f)) return false;
@@ -874,6 +878,13 @@ export class Scene {
     dibujar(c, f, b.x * D, (b.y - hop) * D, sc, flip, false);
     c.setTransform(D, 0, 0, D, 0, 0); c.imageSmoothingEnabled = false;
     return true;
+  }
+  // La pila de hojas en blanco, donde la apoyó el jefe (x, y: dónde estaba parado; mira hacia la izquierda).
+  pilaHojas(c, x, y) {
+    const f = TIT.listo ? cuadro('jefe/jpila', 0) : null; if (!hayCuadro(f)) return;
+    const D = this.SD, ks = kSuave(y); this._sombra(c, x - 12 * ks * U, y + 3 * ks * U, 5 * ks, 1.6 * ks, 0.4);
+    c.setTransform(1, 0, 0, 1, 0, 0); dibujar(c, f, x * D, y * D, U * ks * D / TIT.meta.q.jefe, true, false);
+    c.setTransform(D, 0, 0, D, 0, 0); c.imageSmoothingEnabled = false;
   }
   _drawWalker(c, w, p) {
     const s = this.slots[w.id];
