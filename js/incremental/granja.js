@@ -4,6 +4,7 @@
 // Rigor (DISENO §1): ninguna mejora fija letras; todo cambia ritmo, reclutamiento, maravedís o una distribución, y
 // los hitos se sortean con las tasas exactas de modelo.js.
 import * as M from './modelo.js';
+import { LIBRO, renglon } from './libro.js';
 
 export const L = M.LINEA.length;
 
@@ -47,14 +48,15 @@ export const CONF = {
   // kong: cada cadaS s de juego se golpea el pecho y la granja teclea ×efecto durante dura s.
   // cesar: cada hito de especie da ×hito (en vez de CONF.hitos.efecto). mono: el frenesí es ×frenesi.
   // jorge: la palabra nueva del álbum paga ×album. adivino: no toca números (avisa cuándo viene la banana dorada).
-  famosos: { kong: { cadaS: 300, dura: 15, efecto: 2 }, cesar: { hito: 1.15, minimo: 10 }, mono: { frenesi: 4, rapidoMs: 1000, seguidas: 3 },
-    jorge: { album: 3 }, adivino: { comienzo: 5 },
+  // desde (2026-12-28): en qué edición puede llegar cada uno (así no caen todos en la primera).
+  famosos: { kong: { desde: 5, cadaS: 300, dura: 15, efecto: 2 }, cesar: { desde: 4, hito: 1.15, minimo: 10 }, mono: { desde: 3, frenesi: 4, rapidoMs: 1000, seguidas: 3 },
+    jorge: { desde: 2, album: 3 }, adivino: { desde: 1, comienzo: 5 },
     // (2026-12-16) dk: tocar `doradas` bananas doradas; la banana dorada sale con la espera × espera. rafiki: tirar un
     // borrador; releer da ×releer por letra. (Harambe, fuera: 2026-12-17.)
     // mojo: una huelga; sueldos ×sueldo. platillos: tocarlo a oscuras en un apagón; el ánimo baja `lento` veces más lento.
     // fundador: comprar su retrato y tocarlo cuando baja del cuadro (cada cadaMin–cadaMax s); maravedís ×plata.
-    dk: { doradas: 20, espera: 0.7 }, rafiki: { releer: 1.03 }, mojo: { sueldo: 0.9 }, platillos: { lento: 2 },
-    fundador: { plata: 1.11, primera: 60, cadaMin: 300, cadaMax: 600 } },
+    dk: { desde: 3, doradas: 20, espera: 0.7 }, rafiki: { desde: 2, releer: 1.03 }, mojo: { desde: 4, sueldo: 0.9 }, platillos: { desde: 1, lento: 2 },
+    fundador: { desde: 1, plata: 1.11, primera: 60, cadaMin: 300, cadaMax: 600 } },
   // Álbum de palabras (2026-12-12): la primera vez que la sala cobra una palabra paga ×x; cada `pagina` palabras
   // nuevas, maravedís ×efecto para siempre.
   album: { x: 2, pagina: 50, efecto: 1.01 },      // (2026-12-12) maravedís ×1,02 por cada logro (js/incremental/logros.js), se multiplican
@@ -78,6 +80,17 @@ export const CONF = {
   // ritmo de su sector por (1 + mandriles)^jefeFila (0 = como siempre). capuExp: plata del sector ×(1 + capuchinos)^capuExp
   // (null = +50 % lineal, el de modelo.js). Con reparto: false vuelve el capataz de chimpancés y el de aulladores.
   reparto: true, valor: 0.015, jefeFila: 0.15, capuExp: 0.35,      // F19 (§7.8): valor 0,03 → 0,015, capuExp 0,2 → 0,35
+  // Ediciones (2026-12-28, el reinicio grande): el libro se escribe renglón por renglón (libro.js) y lo impreso queda para
+  // siempre. Cada edición tiene una meta (LIBRO.metas); al publicarla la granja y la tinta vuelven a empezar, todo teclea
+  // ×ritmo y paga ×plata, y el jugador elige una maravilla: un objeto del Quijote que queda en la sala y hace algo.
+  ediciones: { ritmo: 2, plata: 2, orangutan: 2, total: 6 },
+  maravillas: {
+    cabeza: { cadaMs: 1500 },                                   // compra sola (js/incremental/cabeza.js)
+    molino: { cadaS: 600 },                                     // ataja las bananas doradas que se escapan; con el juego cerrado, una cada cadaS
+    clavileno: { vuela: 3600, descansa: 4 * 3600 },             // adelanta `vuela` segundos de granja; después descansa
+    balsamo: { chimpances: 5, macacos: 5, capuchinos: 5, capataces: 3, bananas: 2 }, // con qué arranca cada granja nueva
+    retablo: { espera: 15, premio: 2 },                         // arma la fiesta solo y paga ×premio
+  },
   repDefecto: { chimpance: 1, mandril: 1, capuchino: 1, aullador: 1 },   // el de partidas nuevas y guardadas sin p.rep
 };
 export function configurar(c) {
@@ -94,6 +107,11 @@ export function nuevaGranja(p) {
     compras: {}, bananas: 0, capataz: 0, capCompras: 0, gerente: 0, gerCompras: 0, virrey: 0, capP: 0,
     gerFrac: 0, capFrac: 0, chimpFrac: 0, aullFrac: 0, repFrac: {}, deuda: 0, jornalT: (p.t || 0) + CONF.jornal,
   });
+  if (tieneMaravilla(p, 'balsamo')) { // el bálsamo de Fierabrás: la granja nueva no arranca de cero
+    const b = CONF.maravillas.balsamo;
+    Object.assign(p.sec.plata.monos, { chimpance: b.chimpances, macaco: b.macacos, capuchino: b.capuchinos }); p.sec.palabras.monos.macaco = b.macacos;
+    p.capataz = b.capataces; p.bananas = b.bananas;
+  }
   return p;
 }
 // Las especies que traen los contratos del Reparto (el macaco se compra a mano: se satura en ~20).
@@ -106,6 +124,9 @@ export function prepararPartida(p) {
   if (!(p.deuda >= 0)) p.deuda = 0;
   if (!(p.jornalT > 0)) p.jornalT = (p.t || 0) + CONF.jornal;
   delete p.sinPaga;
+  if (!(p.edicion >= 1)) Object.assign(p, { edicion: 1, renglon: p.mejor >= L ? 1 : 0, lista: p.mejor >= L }); // guardada antes de las ediciones
+  if (p.edicion === 1 && p.mejor >= L && !p.lista) { p.lista = true; p.renglon = 1; }
+  p.maravillas ||= {}; p.ediciones ||= []; p.sec.biblioteca ||= { monos: {}, memoria: 0 };
   return p;
 }
 // Partida de quien entra por primera vez: la sala vacía y la plata justa para comprar el primer chimpancé (más los 20 de
@@ -116,7 +137,7 @@ export function primeraPartida() {
 }
 export function nuevaPartida() {
   return nuevaGranja({ t: 0, mejor: 0, linea: null, hitos: [], tinta: 0, pluma: 0, silbato: 0, imprenta: 0,
-    releidas: 0, borradores: [], rep: { ...CONF.repDefecto } });
+    edicion: 1, renglon: 0, lista: false, maravillas: {}, ediciones: [], releidas: 0, borradores: [], rep: { ...CONF.repDefecto } });
 }
 
 // ---------------- Multiplicadores y tasas ----------------
@@ -124,7 +145,8 @@ const nCompras = (p, k) => p.compras[k] || 0;
 export const precioMono = (p, t) => M.TIPOS[t].precio * Math.pow(M.TIPOS[t].crece, nCompras(p, t));
 // (2026-12-16) con Rafiki, releer rinde más por letra
 export const releerDe = p => (p?.famosos?.rafiki ? CONF.famosos.rafiki.releer : CONF.releer);
-export const ritmoPerm = p => Math.pow(CONF.pluma.efecto, p.pluma) * Math.pow(releerDe(p), p.releidas);
+export const edMult = (p, cual) => Math.pow(CONF.ediciones[cual], (p.edicion || 1) - 1);
+export const ritmoPerm = p => edMult(p, 'ritmo') * Math.pow(CONF.pluma.efecto, p.pluma) * Math.pow(releerDe(p), p.releidas);
 export const reclut = p => Math.pow(CONF.silbato.efecto, p.silbato);
 // Reparto: maravedís de precio base por segundo que traen los capataces, y monos por segundo de cada especie.
 export const contratosPorSeg = p => p.capataz * CONF.valor * reclut(p);
@@ -134,6 +156,7 @@ export function traePorSeg(p) {
   return o;
 }
 // Frenesí (banana dorada): ×efecto mientras p.t < p.frenesiHasta. Tocar otra durante el frenesí lo alarga.
+export const tieneMaravilla = (p, id) => !!p?.maravillas?.[id];
 export const tieneFamoso = (p, id) => !!p?.famosos?.[id];
 export const efectoFrenesi = p => (tieneFamoso(p, 'mono') ? CONF.famosos.mono.frenesi : CONF.dorada.efecto);
 export const efectoHito = p => (tieneFamoso(p, 'cesar') ? CONF.famosos.cesar.hito : CONF.hitos.efecto);
@@ -144,7 +167,8 @@ export const kongFalta = p => Math.max(0, (p.kongHasta || 0) - p.t);
 export function sumarFamoso(p, id) { p.famosos ||= {}; if (p.famosos[id]) return false; p.famosos[id] = Math.round(p.t) || 1; if (id === 'kong') p.kongProx = p.t + CONF.famosos.kong.cadaS; return true; }
 export const frenesi = p => (p.t < (p.frenesiHasta || 0) ? efectoFrenesi(p) : 1);
 export const frenesiFalta = p => Math.max(0, (p.frenesiHasta || 0) - p.t);
-export function tomarDorada(p) { p.frenesiHasta = Math.max(p.frenesiHasta || 0, p.t) + CONF.dorada.dura; p.doradas = (p.doradas || 0) + 1; subirAnimo(p, CONF.animo.dorada); }
+// sola: la atajó el molino (no cuenta como tocada: ni para Donkey Kong ni para los logros)
+export function tomarDorada(p, sola = false) { p.frenesiHasta = Math.max(p.frenesiHasta || 0, p.t) + CONF.dorada.dura; if (sola) p.atajadas = (p.atajadas || 0) + 1; else p.doradas = (p.doradas || 0) + 1; subirAnimo(p, CONF.animo.dorada); }
 // Inspirados (después de la fiesta): ×inspira mientras p.t < p.inspiraHasta.
 export const inspira = p => (p.t < (p.inspiraHasta || 0) ? CONF.fiesta.inspira : 1);
 export const inspiraFalta = p => Math.max(0, (p.inspiraHasta || 0) - p.t);
@@ -163,7 +187,7 @@ export function empezarFiesta(p) { if (!fiestaLista(p)) return false; p.fiesta =
 export const recordFiesta = k => Math.min(1, CONF.fiesta.porLetra * k);
 export function premioFiesta(p) {
   // al principio la granja casi no gana: el premio nunca baja de lo que cuestan 3 chimpancés ahora
-  const plata = Math.max(bruto(p) * CONF.fiesta.premioS, CONF.fiesta.minChimp * precioMono(p, 'chimpance'));
+  const plata = Math.max(bruto(p) * CONF.fiesta.premioS, CONF.fiesta.minChimp * precioMono(p, 'chimpance')) * (tieneMaravilla(p, 'retablo') ? CONF.maravillas.retablo.premio : 1);
   p.plata += plata; p.ganado += plata;
   p.inspiraHasta = Math.max(p.inspiraHasta || 0, p.t) + CONF.fiesta.inspiraS; p.fiestas = (p.fiestas || 0) + 1; subirAnimo(p, CONF.animo.fiesta);
   return plata;
@@ -175,7 +199,7 @@ export const multAnimo = p => 1 + CONF.animo.efecto * animo(p);
 export function subirAnimo(p, x) { p.animo = Math.min(1, animo(p) + x); return p.animo; }
 export const mult = p => Math.pow(CONF.banana.efecto, p.bananas) * ritmoPerm(p) * frenesi(p) * inspira(p) * multAnimo(p) * kong(p);
 export const paginasAlbum = p => Math.floor((p.albumN || 0) / CONF.album.pagina);
-export const multPlata = p => Math.pow(CONF.imprenta.efecto, p.imprenta) * Math.pow(CONF.logro, Object.keys(p.logros || {}).length) *
+export const multPlata = p => edMult(p, 'plata') * Math.pow(CONF.imprenta.efecto, p.imprenta) * Math.pow(CONF.logro, Object.keys(p.logros || {}).length) *
   Math.pow(CONF.album.efecto, paginasAlbum(p)) * (p.logros?.platino ? CONF.platino : 1) * (tieneFamoso(p, 'fundador') ? CONF.famosos.fundador.plata : 1);
 // (2026-12-16) Mojo Jojo: el plan malvado baja los sueldos
 export const multSueldo = p => (tieneFamoso(p, 'mojo') ? CONF.famosos.mojo.sueldo : 1);
@@ -236,12 +260,87 @@ export function renunciar(p) {
     if (!mejor || M.TIPOS[t].sueldo > mejor.s) mejor = { s: M.TIPOS[t].sueldo, quien: t, sec };
   }
   if (!mejor) return false;
-  if (mejor.k) p[mejor.k]--; else p.sec[mejor.sec].monos[mejor.quien]--;
-  (p.renuncias ||= []).push(mejor.quien);
+  // con más de mil, se va de a medio por ciento (de a uno, una granja de millones congelaba la página: 2026-12-28)
+  const hay = mejor.k ? p[mejor.k] : p.sec[mejor.sec].monos[mejor.quien], van = hay > 1000 ? Math.floor(hay / 200) : 1;
+  if (mejor.k) p[mejor.k] -= van; else p.sec[mejor.sec].monos[mejor.quien] -= van;
+  (p.renuncias ||= []).push(van > 1 ? [mejor.quien, van] : mejor.quien);
   return true;
 }
 // log10 de la tasa (apariciones por segundo) del comienzo de largo k en toda la granja (las tasas de los sectores se suman).
-export function lgTasa(p, k) { let lg = -Infinity; for (const h of hojas(p)) lg = M.lgSuma(lg, M.lgTasaPrefijo(h, k)); return lg; }
+// Desde la segunda edición el comienzo avanza de a palabras: k se redondea a la palabra que lo completa.
+export function lgTasa(p, k, hs = hojas(p)) {
+  const d = datosRenglon(p); let lg = -Infinity;
+  if (d) { let j = 1; while (j < d.pal.length && d.acum[j - 1] < k) j++; for (const h of hs) lg = M.lgSuma(lg, M.lgTasaRenglon(h, d, j, LIBRO.voc)); return lg; }
+  if (indice(p) > 0) return -Infinity; // falta cargar el libro
+  for (const h of hs) lg = M.lgSuma(lg, M.lgTasaPrefijo(h, k)); return lg;
+}
+
+// ---------------- El libro y las ediciones (2026-12-28) ----------------
+// p.edicion: la que se está escribiendo (1 a 6). p.renglon: cuántos renglones van impresos. p.lista: la meta de esta edición
+// ya está; hasta publicarla no se imprime más (y la frase a la vista es la última que salió).
+export const indice = p => Math.max(0, (p?.renglon || 0) - (p?.lista ? 1 : 0));
+const datosRenglon = p => (indice(p) > 0 && LIBRO.listo ? renglon(indice(p)) : null);
+export const frase = p => datosRenglon(p)?.n ?? M.LINEA;                    // lo que teclean
+export const fraseImpresa = p => datosRenglon(p)?.txt ?? 'En un lugar de la Mancha,'; // como sale en el libro
+export const largo = p => frase(p).length;
+export const vocRenglon = p => datosRenglon(p)?.F ?? M.FILTRADO.length; // cuántas palabras se escriben con sus letras
+export const porPalabras = p => indice(p) > 0;
+// Hasta dónde llega lo próximo que puede salir: una letra más o, desde la segunda edición, una palabra más.
+export const proximo = p => { const d = datosRenglon(p); return d ? d.acum.find(a => a > p.mejor) ?? d.n.length : Math.min(p.mejor + 1, L); };
+export const NOMBRE_EDICION = ['La primera línea', 'La primera oración', 'El primer párrafo', 'El capítulo I', 'La Primera Parte', 'La Segunda Parte'];
+export const ORDINAL = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta'];
+export const metaDe = e => LIBRO.metas[Math.min(e, LIBRO.metas.length) - 1] ?? 1;
+export const desdeDe = e => (e > 1 ? metaDe(e - 1) : 0);
+export const MARAVILLAS = ['cabeza', 'molino', 'clavileno', 'balsamo', 'retablo'];
+export const maravillasLibres = p => MARAVILLAS.filter(id => !tieneMaravilla(p, id));
+export const famosoAbierto = (p, id) => (p.edicion || 1) >= CONF.famosos[id].desde;
+export const ultimaEdicion = p => p.edicion >= CONF.ediciones.total;
+export const puedePublicar = p => !!p.lista && !p.completo && LIBRO.listo;
+// Publica la edición. cual: la maravilla elegida (hace falta si queda alguna). La última no reinicia nada: es el final.
+export function publicar(p, cual) {
+  if (!puedePublicar(p)) return false;
+  const libres = maravillasLibres(p), fin = ultimaEdicion(p);
+  if (!fin && libres.length && !libres.includes(cual)) return false;
+  p.ediciones.push({ n: p.edicion, t: p.t, durac: p.t - (p.tEd || 0), borradores: p.borradores.length, renglones: p.renglon - desdeDe(p.edicion) });
+  if (fin) { p.completo = Math.round(p.t) || 1; return true; }
+  if (libres.length) p.maravillas[cual] = Math.round(p.t) || 1;
+  Object.assign(p, { edicion: p.edicion + 1, lista: false, mejor: 0, hitos: [], tinta: 0, pluma: 0, imprenta: 0, silbato: 0, borradores: [], releidas: L,
+    tEd: p.t, frenesiHasta: 0, inspiraHasta: 0, kongHasta: 0, casi: null, monoRacha: 0, fiesta: 0, base: { doradas: p.doradas || 0, huelgas: p.huelgas || 0 } });
+  if (!tieneFamoso(p, 'jorge')) p.curioso = {};
+  nuevaGranja(p);
+  return true;
+}
+// Lo hecho en esta edición (los famosos que piden cantidades empiezan a contar cuando se publica la anterior).
+export const enEdicion = (p, k) => (p[k] || 0) - (p.base?.[k] || 0);
+// Clavileño: adelanta la granja una hora de verdad (los mismos sorteos) y después descansa.
+export const vueloFalta = p => Math.max(0, (p.vueloProx || 0) - p.t);
+export function volar(p, rnd) {
+  if (!tieneMaravilla(p, 'clavileno') || vueloFalta(p) > 0) return false;
+  const c = CONF.maravillas.clavileno, antes = { plata: p.plata, renglon: p.renglon, mejor: p.mejor };
+  for (let i = 0; i < 360; i++) avanzar(p, c.vuela / 360, rnd);
+  p.vueloProx = p.t + c.descansa; p.vuelos = (p.vuelos || 0) + 1;
+  return antes;
+}
+// El sorteo de los renglones en dt segundos: el tiempo hasta cada uno es exponencial con su λ exacta, uno atrás de otro.
+function sortearRenglones(p, dt, rnd) {
+  const hs = hojas(p), meta = metaDe(p.edicion), antes = p.mejor; let resta = dt, nuevos = 0;
+  while (!p.lista) {
+    const d = renglon(p.renglon); if (!d) return 0;
+    const n = d.pal.length, lam = j => { let lg = -Infinity; for (const h of hs) lg = M.lgSuma(lg, M.lgTasaRenglon(h, d, j, LIBRO.voc)); return Math.pow(10, lg); };
+    const l = lam(n), espera = l > 0 ? -Math.log(Math.max(1e-300, 1 - rnd())) / l : Infinity;
+    if (espera > resta) {
+      // no salió entero: el mejor comienzo, sorteado sabiendo eso (acoplamiento monótono, como en la primera línea)
+      const f = -Math.expm1(-l * resta), U = f + (1 - f) * rnd();
+      for (let j = n - 1; j > 0 && d.acum[j - 1] > p.mejor; j--) if (U < -Math.expm1(-lam(j) * resta)) { p.mejor = d.acum[j - 1]; p.hitos[p.mejor] = p.t + dt; break; }
+      if (!nuevos && p.mejor === antes && antes > 0) { const j = d.acum.indexOf(antes) + 1; if (j && U < -Math.expm1(-lam(j) * resta)) p.casi = { k: antes, t: p.t, n: (p.casi?.n || 0) + 1 }; }
+      break;
+    }
+    resta -= espera; nuevos++; p.renglon++;
+    if (p.renglon >= meta) { p.lista = true; p.mejor = d.n.length; p.hitos = []; p.hitos[p.mejor] = p.t + dt; } else { p.mejor = 0; p.hitos = []; }
+  }
+  if (nuevos) p.impresos = (p.impresos || 0) + nuevos; // los lee y los pone en 0 la tienda
+  return nuevos ? p.mejor : p.mejor - antes;
+}
 
 // ---------------- Compras ----------------
 // Cada opción: { id, nombre, precio, visible, aplicar(q) }. `id` es estable (lo usa el juego para los botones).
@@ -253,7 +352,7 @@ export function opciones(p) {
   o.push(mono('chimpance', 'plata', 'Chimpancé'), mono('mandril', 'plata', 'Mandril'),
     mono('capuchino', 'plata', 'Capuchino'), mono('macaco', 'plata', 'Macaco (cartel de letras)'));
   o.push(mono('aullador', 'palabras', 'Aullador'), mono('macaco', 'palabras', 'Macaco (cartel de palabras)'));
-  o.push({ id: 'banana', nombre: 'Banana', precio: CONF.banana.precio * Math.pow(CONF.banana.crece, p.bananas), aplicar: q => { q.bananas++; } });
+  o.push({ id: 'banana', nombre: 'Cajón de bananas', precio: CONF.banana.precio * Math.pow(CONF.banana.crece, p.bananas), aplicar: q => { q.bananas++; } });
   o.push({ id: 'capataz', nombre: 'Capataz', precio: CONF.capataz.precio * Math.pow(CONF.capataz.crece, p.capCompras), aplicar: q => { q.capataz++; q.capCompras++; } });
   if (!CONF.reparto) o.push({ id: 'capatazP', nombre: 'Capataz de aulladores', precio: CONF.capatazP.precio * Math.pow(CONF.capatazP.crece, p.capP), aplicar: q => { q.capP++; } });
   if (p.capataz >= 5 || p.gerente > 0) o.push({ id: 'gerente', nombre: 'Mayordomo', precio: CONF.gerente.precio * Math.pow(CONF.gerente.crece, p.gerCompras), aplicar: q => { q.gerente++; q.gerCompras++; } });
@@ -264,14 +363,15 @@ export function opciones(p) {
   // Oficina: los adornos que faltan, de a dos (el más barato y el siguiente)
   for (const d of CONF.deco.filter(d => !tieneDeco(p, d.id)).slice(0, 2))
     o.push({ id: 'deco:' + d.id, deco: d.id, nombre: d.nombre, precio: d.precio, aplicar: q => { q.deco = [...(q.deco || []), d.id]; } });
+  if (p.edicion >= CONF.ediciones.orangutan) o.push(...opcionesOrangutan(p));
   return o;
 }
-// Opciones del orangután (fuera de la primera versión jugable; las usa el simulador).
+// El orangután bibliotecario (desde la segunda edición): escribe en su propia hoja, para que nadie le ensucie la memoria.
 export function opcionesOrangutan(p) {
   const o = [], m = p.sec.biblioteca.memoria;
-  if (!p.sec.biblioteca.monos.orangutan) o.push({ id: 'orangutan+memoria', nombre: 'Orangután + memoria 1', precio: precioMono(p, 'orangutan') + CONF.memoria[0], aplicar: q => {
-    q.sec.biblioteca.monos.orangutan = 1; q.compras.orangutan = nCompras(q, 'orangutan') + 1; q.sec.biblioteca.memoria = 1; } });
-  if (m < 4 && p.sec.biblioteca.monos.orangutan) o.push({ id: 'memoria', nombre: `Memoria ${m + 1}`, precio: CONF.memoria[m], aplicar: q => { q.sec.biblioteca.memoria++; } });
+  o.push({ id: 'orangutan@biblioteca', nombre: 'Orangután', tipo: 'orangutan', sec: 'biblioteca', precio: precioMono(p, 'orangutan'), aplicar: q => {
+    q.sec.biblioteca.monos.orangutan = (q.sec.biblioteca.monos.orangutan || 0) + 1; q.compras.orangutan = nCompras(q, 'orangutan') + 1; q.sec.biblioteca.memoria ||= 1; } });
+  if (m < 4 && p.sec.biblioteca.monos.orangutan) o.push({ id: 'memoria', nombre: 'Memoria', precio: CONF.memoria[m], aplicar: q => { q.sec.biblioteca.memoria++; } });
   return o;
 }
 export function comprar(p, op) {
@@ -285,14 +385,14 @@ export const puedeTirar = p => p.ganado > 0 && Math.log10(p.ganado) >= requisito
 export function tirarBorrador(p) {
   if (!puedeTirar(p)) return false;
   p.borradores.push({ t: p.t, durac: p.t - p.tBorr, mejor: p.mejor });
-  p.tinta += 1; p.releidas = p.mejor;
+  p.tinta += 1; p.releidas = Math.max(p.releidas || 0, Math.min(L, p.mejor));
   nuevaGranja(p);
   return true;
 }
 export const MEJORAS_TINTA = {
-  pluma: { nombre: 'Pluma', desc: () => `ritmo ×${CONF.pluma.efecto} a todos los monos` },
-  imprenta: { nombre: 'Imprenta', desc: () => `maravedís ×${CONF.imprenta.efecto} (no toca la probabilidad)` },
-  silbato: { nombre: 'Silbato', desc: () => `reclutadores ×${CONF.silbato.efecto}` },
+  pluma: { nombre: 'Pluma', desc: () => `Todos los monos teclean ×${String(CONF.pluma.efecto).replace('.', ',')}.` },
+  imprenta: { nombre: 'Imprenta', desc: () => `Las palabras pagan ×${CONF.imprenta.efecto}.` },
+  silbato: { nombre: 'Silbato', desc: () => `Capataces, mayordomos y virreyes trabajan ×${String(CONF.silbato.efecto).replace('.', ',')}.` },
 };
 export function gastarTinta(p, cual) {
   if (p.tinta < 1 || !MEJORAS_TINTA[cual]) return false;
@@ -302,16 +402,16 @@ export function gastarTinta(p, cual) {
 // ---------------- El tiempo ----------------
 // Avanza dt segundos: reclutadores, maravedís y el sorteo exacto del mejor comienzo (un solo U para todos los largos:
 // ver un comienzo de largo k implica ver todos los más cortos). Devuelve las letras nuevas (0 si ninguna).
-export function avanzar(p, dt, rnd) {
+export function avanzar(p, dt, rnd, junto = false) { // junto: ya viene partido por el ánimo
   // si el frenesí termina dentro del paso, se parte en dos (cada mitad con su ritmo de verdad)
   // (lo mismo con la inspiración: el corte que llegue primero)
   // (y con King Kong: su golpe de pecho empieza y termina en el medio de un paso)
   const kp = tieneFamoso(p, 'kong') ? (p.kongProx ??= p.t + CONF.famosos.kong.cadaS) : 0;
   if (kp && kp <= p.t) { p.kongHasta = p.t + CONF.famosos.kong.dura; p.kongProx = p.t + CONF.famosos.kong.cadaS; p.kongN = (p.kongN || 0) + 1; }
   const t0 = p.t, fh = Math.min(...[p.frenesiHasta || 0, p.inspiraHasta || 0, p.kongHasta || 0, p.kongProx || 0].filter(x => x > t0), Infinity);
-  if (fh < t0 + dt) { const a = avanzar(p, fh - t0, rnd); p.t = fh; return a + avanzar(p, t0 + dt - fh, rnd); }
-  // con el ánimo bajando hacia el piso, de a 30 s (tau = 900 s: el ritmo cambia de a poco; así la cuenta sigue la curva)
-  if (dt > 30 && p.animo != null && p.animo > pisoAnimo(p) + 1e-9) { let a = 0, r = dt; while (r > 1e-9) { const d = Math.min(30, r); a += avanzar(p, d, rnd); r -= d; } return a; }
+  if (fh < t0 + dt) { const a = avanzar(p, fh - t0, rnd, junto); p.t = fh; return a + avanzar(p, t0 + dt - fh, rnd, junto); }
+  // con el ánimo bajando hacia el piso, de a 30 s, o más si el paso es largo (volver después de días: 2026-12-28) (tau = 900 s: el ritmo cambia de a poco; así la cuenta sigue la curva)
+  if (!junto && dt > 30 && p.animo != null && p.animo > pisoAnimo(p) + 1e-9) { const tr = Math.max(30, dt / 4); let a = 0, r = dt; while (r > 1e-6) { const d = Math.min(tr, r); a += avanzar(p, d, rnd, true); r -= d; } return a; }
   const r = reclut(p);
   p.gerFrac += p.virrey * CONF.virrey.tasa * r * dt; const ng = Math.floor(p.gerFrac); p.gerFrac -= ng; p.gerente += ng;
   p.capFrac += p.gerente * CONF.gerente.tasa * r * dt; const nc = Math.floor(p.capFrac); p.capFrac -= nc; p.capataz += nc;
@@ -333,6 +433,8 @@ export function avanzar(p, dt, rnd) {
   const b = bruto(p), s = sueldos(p);
   p.plata += b * dt; p.deuda = (p.deuda || 0) + s * dt; if (b > s) p.ganado += (b - s) * dt;
   for (const fin = p.t + dt; p.jornalT <= fin; p.jornalT += CONF.jornal) pagarJornal(p);
+  if (indice(p) > 0) { const n = p.lista ? 0 : sortearRenglones(p, dt, rnd); p.t += dt; return n; }
+  if (p.lista) { p.t += dt; return 0; }
   const antes = p.mejor, U = rnd();
   for (let k = L; k > p.mejor; k--) {
     const lam = Math.pow(10, lgTasa(p, k));
@@ -343,10 +445,10 @@ export function avanzar(p, dt, rnd) {
   if (p.mejor === antes && antes >= 2) {
     for (const k of [antes, antes - 1]) if (U < -Math.expm1(-Math.pow(10, lgTasa(p, k)) * dt)) { p.casi = { k, t: p.t, n: (p.casi?.n || 0) + 1 }; break; }
   }
-  if (p.mejor === L && p.linea == null) p.linea = p.t;
+  if (p.mejor === L) { p.linea ??= p.t; p.renglon = 1; p.lista = true; p.impresos = (p.impresos || 0) + 1; }
   p.t += dt;
   return p.mejor - antes;
 }
 
 // Índice Cervantes = −log10(tiempo esperado de la línea, en años) = log10(λ_línea · segundos por año).
-export const indiceCervantes = p => lgTasa(p, L) + Math.log10(365.25 * 86400);
+export const indiceCervantes = p => lgTasa(p, largo(p)) + Math.log10(365.25 * 86400);

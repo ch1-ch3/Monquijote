@@ -10,7 +10,7 @@ export const EFECTO_LOGRO = G.CONF.logro;
 const total = p => Object.values(p.sec).reduce((a, s) => a + Object.values(s.monos).reduce((b, n) => b + (n || 0), 0), 0);
 const esp = t => p => G.cuantosEsp(p, t) >= 1;
 const hitosTot = p => G.CONF.hitos.especies.reduce((a, t) => a + G.hitosDe(p, t), 0);
-const comienzo = (k, nombre) => ({ id: 'com' + k, nombre, desc: `Mejor comienzo de ${k} letras: «${LINEA.slice(0, k)}»`, si: p => p.mejor >= k });
+const comienzo = (k, nombre) => ({ id: 'com' + k, nombre, desc: `Que salga bien el comienzo hasta acá: «${LINEA.slice(0, k)}»`, si: p => p.mejor >= k });
 
 // (2026-12-16, pedido del usuario: logros escondidos y de distintas categorías, «como si fuera la Play») cada logro tiene
 // su nivel: bronce, plata u oro (según lo difícil) y uno solo de platino, que pide todos los demás. Los ocultos no dicen
@@ -18,6 +18,7 @@ const comienzo = (k, nombre) => ({ id: 'com' + k, nombre, desc: `Mejor comienzo 
 export const NIVELES = {
   bronce: { nombre: 'bronce', orden: 0 }, plata: { nombre: 'plata', orden: 1 }, oro: { nombre: 'oro', orden: 2 }, platino: { nombre: 'platino', orden: 3 },
 };
+const publicadas = p => (p.ediciones || []).length;
 const B = 'bronce', P = 'plata', O = 'oro';
 const n = (nivel, l) => ({ ...l, nivel });
 export const LOGROS = [
@@ -56,9 +57,18 @@ export const LOGROS = [
   n(O, { id: 'album10', nombre: 'Diccionario de Covarrubias', desc: 'Completar 10 páginas del álbum (el primer diccionario del castellano es de 1611).', si: p => G.paginasAlbum(p) >= 10 }),
   n(B, { id: 'hito1', nombre: 'Primer hito', desc: 'Llegar a un hito de una especie.', si: p => hitosTot(p) >= 1 }),
   n(P, { id: 'hito10', nombre: 'Coleccionista de hitos', desc: 'Sumar 10 hitos entre todas las especies.', si: p => hitosTot(p) >= 10 }),
+  // Las ediciones (2026-12-28)
+  n(P, { id: 'ed1', nombre: 'Primera edición', desc: 'Publicar la primera línea.', si: p => publicadas(p) >= 1 }),
+  n(P, { id: 'ed2', nombre: 'Punto y seguido', desc: 'Publicar la primera oración.', si: p => publicadas(p) >= 2 }),
+  n(O, { id: 'ed3', nombre: 'Punto y aparte', desc: 'Publicar el primer párrafo.', si: p => publicadas(p) >= 3 }),
+  n(O, { id: 'ed4', nombre: 'Un capítulo por noche', desc: 'Publicar el capítulo I entero.', si: p => publicadas(p) >= 4 }),
+  n(O, { id: 'ed5', nombre: 'Éxito de 1605', desc: 'Publicar la Primera Parte.', si: p => publicadas(p) >= 5 }),
+  n(O, { id: 'ed6', nombre: 'Vale', desc: 'Escribir el Quijote entero.', si: p => !!p.completo }),
+  n(O, { id: 'maravillas', nombre: 'Casa de antigüedades', desc: 'Tener los cinco objetos del Quijote en la sala.', si: p => G.maravillasLibres(p).length === 0 }),
+  n(B, { id: 'vuelo', nombre: 'Con los ojos vendados', desc: 'Usar a Clavileño, el caballo de madera.', si: p => (p.vuelos || 0) >= 1 }),
   // Los ocultos: no dicen qué piden hasta que salen.
   n(B, { id: 'jpg', oculto: true, nombre: 'Compraste un JPG', desc: 'Colgar el cuadro del mono NFT en la oficina. Ya vale menos.', si: p => (p.deco || []).includes('nft') }),
-  n(B, { id: 'huelga', oculto: true, nombre: 'Sindicato simio', desc: 'Que renuncien monos porque no alcanzó para el jornal.', si: p => (p.huelgas || 0) >= 1 }),
+  n(B, { id: 'huelga', oculto: true, nombre: 'Sindicato simio', desc: 'Que renuncien monos porque no alcanzó para los sueldos.', si: p => (p.huelgas || 0) >= 1 }),
   n(B, { id: 'blanca', oculto: true, nombre: 'Sin blanca', desc: 'Quedarte sin un maravedí y sin ganar nada.', si: p => !!p.sinBlanca }),
   n(O, { id: 'casi', oculto: true, nombre: 'Se le escapó la A', desc: 'Que el mejor comienzo quede a una letra de la línea entera.', si: p => p.mejor >= LINEA.length - 1 }),
   n(P, { id: 'fundador', oculto: true, nombre: 'Once hierbas y especias', desc: 'Conseguir al mono fundador, el del cuadro.', si: p => !!p.famosos?.fundador }),

@@ -5,7 +5,8 @@
 import * as G from './granja.js';
 import { esperaLg, fmtEsperaLg, coma } from './formato.js';
 
-const copiar = p => JSON.parse(JSON.stringify(p));
+// Copia lo que una compra puede cambiar; el álbum, los logros y demás (miles de entradas) se comparten: nadie los toca.
+export const copiar = p => ({ ...p, sec: Object.fromEntries(Object.entries(p.sec).map(([k, s]) => [k, { ...s, monos: { ...s.monos } }])), compras: { ...p.compras }, deco: [...(p.deco || [])] });
 // Las medidas de la ley que puede mover una compra. fmt(valor, decimales de más) → texto.
 const porSeg = (x, extra = 0) => {
   if (!(x > 0)) return '0/s';
@@ -15,19 +16,19 @@ const porSeg = (x, extra = 0) => {
 };
 const conSigno = (x, extra = 0) => (x >= 0 ? '+' : '−') + (Math.abs(x) < 1 && Math.abs(x) > 0 ? coma(Math.abs(x).toFixed(2 + extra)) : coma(Math.abs(x).toFixed(1 + extra))) + '/s';
 const MEDIDAS = [
-  { clave: 'linea', etq: 'línea', lg: true, valor: p => G.lgTasa(p, G.L) },
-  { clave: 'proximo', etq: 'próxima letra', lg: true, valor: p => G.lgTasa(p, Math.min(p.mejor + 1, G.L)), solo: p => p.mejor < G.L },
+  { clave: 'linea', etq: p => (G.porPalabras(p) ? 'renglón' : 'línea'), lg: true, valor: p => G.lgTasa(p, G.largo(p)) },
+  { clave: 'proximo', etq: p => (G.porPalabras(p) ? 'próxima palabra' : 'próxima letra'), lg: true, valor: p => G.lgTasa(p, G.proximo(p)), solo: p => p.mejor < G.largo(p) },
   { clave: 'ingreso', etq: 'maravedís', valor: p => G.ingreso(p), fmt: conSigno },
   { clave: 'contratos', etq: 'contratos', valor: p => G.contratosPorSeg(p), fmt: (x, e) => `${coma(x.toFixed(3 + e))}/s`, solo: () => G.CONF.reparto },
   { clave: 'capataces', etq: 'capataces nuevos', valor: p => p.gerente * G.CONF.gerente.tasa * G.reclut(p), fmt: porSeg },
   { clave: 'mayordomos', etq: 'mayordomos nuevos', valor: p => p.virrey * G.CONF.virrey.tasa * G.reclut(p), fmt: porSeg },
 ];
 // Texto «etq: antes → después» con los decimales justos para que se vea la diferencia (o «igual» si no cambió).
-function texto(m, a, d) {
+function texto(m, a, d, etq) {
   const f = m.lg ? (lg, e) => fmtEsperaLg(lg, e) : m.fmt;
-  if (a === d) return { txt: `${m.etq}: igual (${f(a, 0)})`, extra: 0 };
+  if (a === d) return { txt: `${etq}: igual (${f(a, 0)})`, extra: 0 };
   let e = 0; while (e < 4 && f(a, e) === f(d, e)) e++;
-  return { txt: `${m.etq}: ${f(a, e)} → ${f(d, e)}`, extra: e };
+  return { txt: `${etq}: ${f(a, e)} → ${f(d, e)}`, extra: e };
 }
 // Devuelve { linea: { lgAntes, lgDespues, antes, despues (segundos) }, cambios: [{ clave, etq, antes, despues, txt, mejora }] }.
 // cambios: primero la línea (siempre, aunque quede igual), después lo demás que cambió. mejora: el cambio es a favor.
@@ -38,10 +39,10 @@ export function efectoCompra(p, op) {
     if (m.solo && !m.solo(p)) continue;
     const a = m.valor(p), d = m.valor(q);
     if (m.clave !== 'linea' && a === d) continue;
-    const { txt } = texto(m, a, d);
-    cambios.push({ clave: m.clave, etq: m.etq, antes: a, despues: d, txt, mejora: d > a });
+    const etq = typeof m.etq === 'function' ? m.etq(p) : m.etq, { txt } = texto(m, a, d, etq);
+    cambios.push({ clave: m.clave, etq, antes: a, despues: d, txt, mejora: d > a });
   }
-  const lgA = G.lgTasa(p, G.L), lgD = G.lgTasa(q, G.L);
+  const lgA = G.lgTasa(p, G.largo(p)), lgD = G.lgTasa(q, G.largo(q));
   return { linea: { lgAntes: lgA, lgDespues: lgD, antes: esperaLg(lgA), despues: esperaLg(lgD) }, cambios };
 }
 // Lo mismo para las mejoras de tinta (no son opciones de la tienda: G.gastarTinta).

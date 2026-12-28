@@ -11,7 +11,7 @@ const coma = x => String(x).replace('.', ',');
 export const FAMOSOS = [
   { id: 'adivino', nombre: 'El mono adivino de Maese Pedro',
     pista: 'Adivina el pasado y el presente. Llega cuando la frase empieza a tener sentido.',
-    como: () => `Llegó cuando el mejor comienzo pasó las ${F().adivino.comienzo} letras («EN UN»). Es el mono de Maese Pedro, del Quijote (Segunda Parte, capítulo 25).`,
+    como: () => `Llegó cuando el mejor comienzo llegó a ${F().adivino.comienzo} letras («EN UN»). Es el mono de Maese Pedro, del Quijote (Segunda Parte, capítulo 25).`,
     poder: () => 'Adivino: en la pizarrita de la pared anota cuántos segundos faltan para la próxima banana dorada.' },
   { id: 'kong', nombre: 'King Kong',
     pista: 'Trepa cuando la sala está llena y todo es fiesta y frenesí a la vez. Hay que ser rápido.',
@@ -33,14 +33,14 @@ export const FAMOSOS = [
   // dice el nombre.
   { id: 'dk', nombre: 'Donkey Kong',
     pista: 'Junta bananas doradas como si fueran a cobrarse en un juego de 64 bits.',
-    como: () => `Llegó cuando tocaste ${F().dk.doradas} bananas doradas. Viene con corbata: es el líder de la banda.`,
+    como: () => `Llegó cuando tocaste ${F().dk.doradas} bananas doradas en una misma edición. Viene con corbata: es el líder de la banda.`,
     gag: 'Se llama «Donkey» porque su creador buscó «terco» en un diccionario y salió «burro». Como tus monos, busca palabras al azar.',
     poder: () => `La banana dorada aparece más seguido: espera ×${coma(F().dk.espera)}.` },
   { id: 'rafiki', nombre: 'Rafiki',
     pista: 'Viejo y sabio: aparece cuando algo termina y vuelve a empezar. Es el ciclo.',
-    como: () => 'Llegó cuando tiraste tu primer borrador: el ciclo de la vida.',
+    como: () => 'Llegó cuando tiraste un borrador, con un libro ya publicado: el ciclo de la vida.',
     gag: 'Levantó un borrador en alto, a la vista de toda la sala. Nadie entendió nada, pero todos aplaudieron.',
-    poder: () => `Releer rinde más: cada letra del mejor comienzo da ritmo ×${coma(F().rafiki.releer)} en vez de ×${coma(G.CONF.releer)}.` },
+    poder: () => `Por cada letra de la primera línea ya escrita, los monos teclean ×${coma(F().rafiki.releer)} en vez de ×${coma(G.CONF.releer)}.` },
   { id: 'mojo', nombre: 'Mojo Jojo',
     pista: 'Un genio malvado que aparece cuando la granja no puede pagar los sueldos.',
     como: () => 'Llegó en plena huelga, cuando renunciaron monos por falta de paga. Vio la oportunidad.',
@@ -58,6 +58,8 @@ export const FAMOSOS = [
     poder: () => `Receta secreta: maravedís ×${coma(F().fundador.plata)}.` },
 ];
 export const FAMOSO = Object.fromEntries(FAMOSOS.map(f => [f.id, f]));
+// En qué edición puede llegar (G.CONF.famosos.desde), dicho para la galería: «Llega desde la tercera edición».
+export const desdeCuando = (p, f) => (G.famosoAbierto(p, f.id) ? '' : `Puede aparecer desde la ${G.ORDINAL[F()[f.id].desde - 1]} edición.`);
 export const cuantosFamosos = p => FAMOSOS.filter(f => G.tieneFamoso(p, f.id)).length;
 
 // Las cosas de la sala que Jorge quiere que toques (en el mundo de js/sala.js: X, altura, Z y un radio para el clic).

@@ -11,18 +11,20 @@
 import * as M from './modelo.js';
 import * as G from './granja.js';
 import { abrirPergamino, CARTELES, mostrarCartel } from './cartel.js';
-import { coma, fmtNum, fmtCorto } from './formato.js';
+import { coma, fmtNum, fmtCorto, fmtDur } from './formato.js';
 import { N } from '../engine.js';
 import { repartir, ESPECIES_SALA, LUGARES } from './asientos.js';
 import { FAMOSOS, cuantosFamosos } from './famosos.js';
+import { MARAVILLA } from './maravillas.js';
+import { LIBRO } from './libro.js';
 // Hitos (2026-12-12): la línea «ahora» de las especies que teclean.
-const hitoAhora = t => p => G.CONF.hitos.efecto === 1 ? '' : `Hitos (10, 25, 50, 100, 250…: cada uno ×${coma(String(G.efectoHito(p)))}): ya ×${fmtNum(G.multHito(p, t))}; el próximo a los ${fmtNum(G.umbralHito(G.hitosDe(p, t)))}.`;
+const hitoAhora = t => p => G.CONF.hitos.efecto === 1 ? '' : `Cuando juntás 10, 25, 50, 100, 250… de estos llegás a un hito, y cada hito los hace teclear ×${coma(String(G.efectoHito(p)))}. Ya van ×${fmtNum(G.multHito(p, t))}. El próximo es a los ${fmtNum(G.umbralHito(G.hitosDe(p, t)))}.`;
 
 const c2 = x => coma(x.toFixed(2));
 const n = (x, d = 0) => coma(x.toFixed(d));
 const SIM = new Set(M.LINEA).size;
 const plural = (t, k) => M.TIPOS[t].nombre.toLowerCase() + (k >= 2 ? (t === 'mandril' || t === 'aullador' ? 'es' : 's') : '');
-const porSector = (p, sec) => Object.entries(p.sec[sec].monos).filter(([, k]) => k >= 1)
+const porSector = (p, sec, solo = null) => Object.entries(p.sec[sec].monos).filter(([t, k]) => k >= 1 && (!solo || solo.includes(t)))
   .map(([t, k]) => `${fmtCorto(Math.floor(k))} ${plural(t, k)}`).join(', ') || 'nadie todavía';
 const NOMBRE_RECL = { capataz: k => k >= 2 ? 'capataces' : 'capataz', capatazP: k => k >= 2 ? 'capataces de aulladores' : 'capataz de aulladores', gerente: k => k >= 2 ? 'mayordomos' : 'mayordomo', virrey: k => k >= 2 ? 'virreyes' : 'virrey' };
 const nomDe = (q, k) => q in M.TIPOS ? plural(q, k) : NOMBRE_RECL[q](k);
@@ -32,11 +34,31 @@ export const AYUDAS = {
   mejor: {
     mono: { esp: 'chimpance', anim: 'pantalla#0', variar: true },
     titulo: 'Mejor comienzo',
-    corto: 'Lo más largo del principio de la frase que tus monos ya escribieron.',
+    corto: 'Lo más largo del principio del renglón que tus monos ya escribieron.',
     puntos: () => [
       'Tiene que salir de un tirón: entero y en orden.',
-      'Sale por azar. Ninguna compra pone letras: dan más intentos o mejor puntería.',
+      'Sale por azar. Lo que comprás no escribe letras, pero hace que prueben más veces o que acierten más.',
     ],
+  },
+  // Las ediciones y las maravillas (2026-12-28)
+  ediciones: {
+    mono: { esp: 'chimpance', anim: 'aplaudir#0', variar: true },
+    titulo: 'Las ediciones',
+    corto: 'El Quijote es larguísimo, así que lo vas escribiendo y publicando en seis partes.',
+    puntos: () => [
+      'Cuando sale un renglón entero, queda impreso y los monos pasan al siguiente.',
+      `Las seis son: ${G.NOMBRE_EDICION.map(x => x.replace(/^(La|El)/, y => y.toLowerCase())).join(', ')}.`,
+      `Al publicar empezás de cero, pero los monos teclean ×${G.CONF.ediciones.ritmo} y las palabras pagan ×${G.CONF.ediciones.plata} para siempre.`,
+      'Desde la segunda, los renglones se arman de a palabras enteras, no letra por letra.',
+    ],
+    ahora: p => `Vas por la ${G.ORDINAL[p.edicion - 1]} edición: ritmo ×${fmtNum(G.edMult(p, 'ritmo'))} y maravedís ×${fmtNum(G.edMult(p, 'plata'))}. ${p.renglon === 1 ? 'Hay 1 renglón impreso' : `Hay ${fmtNum(p.renglon || 0)} renglones impresos`}${LIBRO.listo ? ` de ${fmtNum(LIBRO.texto.length)}` : ''}.`,
+  },
+  maravillas: {
+    mono: { esp: 'macaco', anim: 'pantalla#0', variar: true },
+    titulo: 'Objetos del Quijote',
+    corto: 'Cada vez que publicás te llevás uno, y se queda en la sala ayudándote.',
+    puntos: () => ['Cada uno hace algo distinto. Si lo tocás en la sala, te cuenta qué.', 'Son cinco. Al final los vas a tener todos, pero vos elegís el orden.', 'No los perdés nunca, ni tirando el borrador ni publicando.'],
+    ahora: p => `Tenés ${G.MARAVILLAS.length - G.maravillasLibres(p).length} de ${G.MARAVILLAS.length}.`,
   },
   maravedis: {
     mono: { esp: 'capuchino', anim: 'atento', variar: true },
@@ -45,16 +67,16 @@ export const AYUDAS = {
     puntos: () => [
       'Cada palabra paga según su largo: 2 letras, <b>1</b>; 3 letras, <b>10</b>; 4, <b>100</b>; 5, <b>1.000</b>.',
       'Cifras grandes: <b>M</b>, millones. Un <b>billón</b> es un millón de millones.',
-      'Los de la sala cobran cada palabra; los de afuera, el promedio. Las largas son raras: llega a saltos.',
-      'Los sueldos se pagan juntos en el jornal. El «≈+…/s» es lo que queda por segundo, en promedio.',
+      'Las palabras largas salen muy de vez en cuando, así que la plata a veces llega toda junta.',
+      'El número de al lado (+…/s) es lo que te queda por segundo, en promedio, ya descontados los sueldos.',
     ],
   },
   jornal: {
     mono: { esp: 'chimpance', anim: 'atento', variar: true },
     titulo: 'Sueldos',
-    corto: `Cada ${G.CONF.jornal / 60} minutos se paga, todo junto, el sueldo de cada mono y de cada reclutador.`,
+    corto: `Cada ${G.CONF.jornal / 60} minutos se pagan todos los sueldos juntos.`,
     puntos: () => [
-      `Cada uno tiene su sueldo: lo dice su «?» (el chimpancé, ${fmtCorto(M.TIPOS.chimpance.sueldo * G.CONF.jornal)}).`,
+      `Cobran los monos, los capataces, los mayordomos y los virreyes. Un chimpancé cobra ${fmtCorto(M.TIPOS.chimpance.sueldo * G.CONF.jornal)}. Los demás, mirá su «?».`,
       'Arriba dice cuánto toca pagar y cuándo; mientras tanto, el reloj de la pared se pinta de rojo.',
       'Cuando se llena, suena y se paga. Si no alcanza, renuncia el que más cobra.',
     ],
@@ -75,8 +97,8 @@ export const AYUDAS = {
   },
   espera: {
     mono: { esp: 'chimpance', anim: 'dormir', variar: true },
-    titulo: 'Se espera en',
-    corto: 'Cuánto falta, en promedio, para verlo.',
+    titulo: 'Cuánto falta',
+    corto: 'Cuánto tardaría en salir, en promedio, con los monos que tenés ahora.',
     puntos: () => [
       'Es un promedio: puede salir antes, o mucho después.',
       'Esperar no lo acerca: cada segundo es un sorteo nuevo.',
@@ -86,7 +108,7 @@ export const AYUDAS = {
   cervantes: {
     mono: { esp: 'chimpance', anim: 'aplaudir#0', variar: true },
     titulo: 'Índice Cervantes',
-    corto: 'Una nota de qué tan cerca está la línea entera. Más alto, más cerca.',
+    corto: 'Una nota de qué tan cerca está el renglón entero. Más alto, más cerca.',
     puntos: () => [
       '<b>0</b>: la escribirías en un año.',
       '<b>1</b>: en 36 días · <b>2</b>: en 3 días y medio.',
@@ -98,8 +120,8 @@ export const AYUDAS = {
     mono: { esp: 'chimpance', anim: 'teclear', variar: true },
     titulo: 'Letras por segundo',
     corto: 'Cuántas teclas aprietan por segundo tus monos de letras.',
-    puntos: () => ['Cada tecla es un intento más de que ahí empiece la frase.', 'Más teclas por segundo, más λ.'],
-    ahora: p => `Teclean ${porSector(p, 'plata')}.`,
+    puntos: () => ['Cada tecla es un intento más de que ahí empiece la frase.', 'Cuantas más teclas por segundo, antes sale.'],
+    ahora: p => `Ahora hay ${porSector(p, 'plata', ['chimpance', 'mandril'])}.`,
   },
   palabrasSeg: {
     mono: { esp: 'aullador', anim: 'gritar#0', variar: true },
@@ -111,12 +133,12 @@ export const AYUDAS = {
   frenesi: {
     mono: { esp: 'chimpance', anim: 'teclear', variar: true },
     titulo: 'El frenesí',
-    corto: 'Tocaste una banana dorada: toda la granja teclea más rápido un rato.',
+    corto: 'Cuando agarrás una banana dorada, todos los monos teclean mucho más rápido por un rato.',
     puntos: p => [
       `Cada tanto aparece una banana dorada en una mesa. Dura ${G.CONF.dorada.vida} segundos: si la tocás, frenesí.`,
       `Durante ${G.CONF.dorada.dura} segundos, todos los monos teclean ${G.efectoFrenesi(p)} veces más rápido. Si tocás otra, se alarga.`,
-      'Teclean más rápido, pero igual de al azar: la frase sale antes porque hay más intentos, no porque sea más fácil.',
-      'La ley y la tienda ya cuentan el frenesí mientras dura.',
+      'Siguen tecleando al azar. La frase puede salir antes porque prueban más veces.',
+      'Mientras dura, el tiempo que falta y lo que ganás ya lo tienen en cuenta.',
     ],
     ahora: p => (G.frenesiFalta(p) > 0 ? `Quedan ${Math.ceil(G.frenesiFalta(p))} s de frenesí.` : `Bananas doradas tocadas: ${fmtNum(p.doradas || 0)}.`),
   },
@@ -126,11 +148,12 @@ export const AYUDAS = {
   famosos: {
     mono: { esp: 'chimpance', anim: 'atento', variar: true },
     titulo: 'Los famosos',
-    corto: 'Monos famosos escondidos: cada uno que conseguís da un poder para siempre.',
+    corto: 'Son monos conocidos que están escondidos. Cada uno que conseguís te ayuda para siempre.',
     puntos: () => [
-      'Cada uno llega por algo distinto. La silueta de cada uno, en Colección, da una pista (no la receta).',
+      'Cada uno llega por algo distinto. En Colección tenés una pista de cada uno.',
       'Algunos no esperan: cuando aparecen, hay que tocarlos antes de que se vayan.',
-      'Se quedan aunque tires el borrador.',
+      'Algunos llegan recién desde cierta edición: lo dice su ficha.',
+      'Se quedan aunque tires el borrador o publiques.',
     ],
     ahora: p => `Tenés ${cuantosFamosos(p)} de ${FAMOSOS.length}.` + (G.tieneFamoso(p, 'kong') ? ` King Kong se golpeó el pecho ${fmtNum(p.kongN || 0)} veces.` : ''),
   },
@@ -152,19 +175,19 @@ export const AYUDAS = {
     titulo: 'La oficina',
     corto: 'Adornos para la sala: los monos trabajan más contentos.',
     puntos: () => [
-      `Cada adorno sube el ánimo mínimo. Con ánimo lleno teclean ${1 + G.CONF.animo.efecto} veces más rápido.`,
+      `Cada adorno sube el ánimo mínimo. El ánimo es lo contentos que están: con el ánimo lleno teclean ×${coma(String(1 + G.CONF.animo.efecto))}.`,
       'El ánimo sube con las bananas que les das, la banana dorada, las fiestas y los hitos, y baja de a poco.',
-      'Nunca baja del mínimo que dan los adornos. Los adornos quedan aunque tires el borrador.',
-      'Los casilleros vienen de a gabinete. Sin casilleros, ningún mono va a buscar cosas al suyo.',
+      'Nunca baja del mínimo que dan los adornos. Los adornos quedan aunque tires el borrador o publiques.',
+      'Si comprás casilleros, a veces algún mono se levanta y va a abrir el suyo.',
     ],
     ahora: p => `Ánimo ${Math.round(G.animo(p) * 100)} % (mínimo ${Math.round(G.pisoAnimo(p) * 100)} %): ritmo ×${coma(G.multAnimo(p).toFixed(2))}.`,
   },
   animo: {
     mono: { esp: 'chimpance', anim: 'aplaudir#1', variar: true },
     titulo: 'El ánimo',
-    corto: 'Qué tan contentos están los monos: contentos, teclean más rápido.',
+    corto: 'Es lo contentos que están los monos. Cuanto más contentos, más rápido teclean.',
     puntos: () => [
-      `Con ánimo lleno teclean ${1 + G.CONF.animo.efecto} veces más rápido. Más rápido no es más fácil: la frase es igual de difícil.`,
+      `Con el ánimo lleno teclean ×${coma(String(1 + G.CONF.animo.efecto))}.`,
       'Lo suben las bananas que les das, la banana dorada, las fiestas y los hitos.',
       'Baja de a poco, hasta el mínimo que dan los adornos de la oficina.',
     ],
@@ -174,11 +197,11 @@ export const AYUDAS = {
   logros: {
     mono: { esp: 'capuchino', anim: 'aplaudir#1', variar: true },
     titulo: 'Logros',
-    corto: 'Medallas por llegar a cosas: monos, letras, plata, fiestas y más.',
+    corto: 'Cada vez que llegás a algo te dan una medalla, y con ella ganás más plata.',
     puntos: () => [
       `Cada logro multiplica los maravedís por ${coma(String(G.CONF.logro))}, y se van multiplicando entre sí.`,
-      'Pasá el mouse por una medalla para ver qué pide. Los que no tenés se ven grises.',
-      'Los logros quedan aunque tires el borrador.',
+      'Tocá una medalla para ver qué pide. Las que no tenés se ven grises, y algunas no dicen qué piden.',
+      'Los logros quedan aunque tires el borrador o publiques.',
     ],
     ahora: p => `Tenés ${Object.keys(p.logros || {}).length}: maravedís ×${coma(Math.pow(G.CONF.logro, Object.keys(p.logros || {}).length).toFixed(2))}.`,
   },
@@ -188,10 +211,10 @@ export const AYUDAS = {
     titulo: 'La fiesta',
     corto: 'Con la barra llena armás una fiesta, y al final llega el premio.',
     puntos: () => [
-      'La barra del botón «Fiesta» se llena con las palabras que cobran los monos de esta sala.',
-      `Se llena en unos ${Math.round(G.CONF.fiesta.llenaS / 60)} minutos con la sala a la vista. Las palabras largas la hacen saltar.`,
-      `Dura ${G.CONF.fiesta.dura} segundos: bola de disco, música y baile. Siguen tecleando, así que la ley no cambia.`,
-      `Premio: ${G.CONF.fiesta.premioS / 60} minutos de maravedís de golpe y ritmo ×${G.CONF.fiesta.inspira} por ${G.CONF.fiesta.inspiraS} segundos.`,
+      'El botón «Fiesta» de abajo se va llenando con cada palabra que escriben los monos de esta sala.',
+      `Se llena en unos ${Math.round(G.CONF.fiesta.llenaS / 60)} minutos con la sala a la vista. Con una palabra larga sube mucho de golpe.`,
+      `Dura ${G.CONF.fiesta.dura} segundos. Los monos bailan, pero siguen tecleando.`,
+      `Al final te llevás la plata de ${G.CONF.fiesta.premioS / 60} minutos y los monos teclean ×${G.CONF.fiesta.inspira} por ${G.CONF.fiesta.inspiraS} segundos.`,
     ],
     ahora: p => `Barra: ${Math.floor(Math.min(1, p.fiesta || 0) * 100)} %. Fiestas hechas: ${fmtNum(p.fiestas || 0)}.`,
   },
@@ -217,16 +240,16 @@ export const AYUDAS = {
     puntos: () => [
       'Teclean: <b>chimpancé</b> y <b>mandril</b>.',
       'Ayudan: <b>capuchino</b> (más plata) y <b>macaco de letras</b> (el cartel).',
-      'Cuando un mono dice «su sector», es esta hoja.',
+      'Acá «sector» quiere decir grupo: los que escriben de a letras son uno, los que gritan palabras son otro.',
     ],
-    ahora: p => `Acá hay ${porSector(p, 'plata')}.`,
+    ahora: p => `En este sector: ${porSector(p, 'plata')}.`,
   },
   secPalabras: {
     mono: { esp: 'aullador', anim: 'gritar#0', variar: true },
     titulo: 'Sector de palabras',
     corto: 'La hoja donde se escribe de a palabras enteras.',
-    puntos: () => ['Gritan: los <b>aulladores</b>.', 'Ayuda: el <b>macaco de palabras</b> (el cartel).'],
-    ahora: p => `Acá hay ${porSector(p, 'palabras')}.`,
+    puntos: () => ['Los <b>aulladores</b> gritan las palabras.', 'El <b>macaco de palabras</b> les cuelga un cartel para que acierten más.'],
+    ahora: p => `En este sector: ${porSector(p, 'palabras')}.`,
   },
   chimpance: {
     mono: { esp: 'chimpance', anim: 'teclear', variar: true },
@@ -261,9 +284,9 @@ export const AYUDAS = {
   macaco: {
     mono: { esp: 'macaco', anim: 'parado', variar: true },
     titulo: 'Macaco',
-    corto: 'Cuelga un cartel con la frase: mejora la puntería.',
+    corto: 'Cuelga un cartel con la primera línea del libro, y los que lo miran aciertan más.',
     puntos: () => [
-      `El que mira el cartel tira solo a las ${SIM} teclas de la frase (sin saber el orden).`,
+      `El que mira el cartel usa solo las ${SIM} teclas de la primera línea del libro, pero no sabe el orden.`,
       `1 macaco: lo mira el 35 % · 5 macacos: el ${n(100 * M.qMacacos(5))} %. Pasados los 10, casi no suma.`,
       `De yapa sube la plata, hasta ×${c2(M.plataPorLetra(M.qMacacos(40), null) / M.plataPorLetra(0, null))}. Comparte precio con el otro macaco.`,
     ],
@@ -272,8 +295,8 @@ export const AYUDAS = {
     mono: { esp: 'macaco', anim: 'parado', variar: true },
     titulo: 'Macaco (palabras)',
     corto: 'Cuelga un cartel para los aulladores: gritan mejor.',
-    puntos: () => [
-      `El aullador que lo mira grita solo palabras con letras de la frase: ${fmtNum(M.FILTRADO.length)} de ${fmtNum(M.VOCAB.length)}.`,
+    puntos: p => [
+      `El aullador que lo mira grita solo palabras con letras ${G.porPalabras(p) ? 'del renglón' : 'de la frase'}: ${fmtNum(G.porPalabras(p) ? G.vocRenglon(p) : M.FILTRADO.length)} de ${fmtNum(G.porPalabras(p) ? LIBRO.voc : M.VOCAB.length)}.`,
       'Comparte precio con el otro macaco: comprar uno encarece al otro.',
       `1 macaco: lo mira el 35 % · 5 macacos: el ${n(100 * M.qMacacos(5))} %. Pasados los 10, casi no suma.`,
     ],
@@ -282,20 +305,43 @@ export const AYUDAS = {
     mono: { esp: 'aullador', anim: 'gritar#0', variar: true },
     titulo: 'Aullador',
     corto: 'Grita palabras enteras al azar, no letras.',
-    puntos: () => [
-      `Una palabra cada ${n(1 / M.TIPOS.aullador.ritmo)} segundos, entre las ${fmtNum(M.VOCAB.length)} que saben.`,
-      'Si grita «EN», «UN», «LUGAR»… en orden, arma la frase. Son 6 palabras en vez de 24 letras.',
+    puntos: p => [
+      `Una palabra cada ${n(1 / M.TIPOS.aullador.ritmo)} segundos, entre las ${fmtNum(G.porPalabras(p) ? LIBRO.voc : M.VOCAB.length)} que saben.`,
+      `Si las grita en orden, arma ${G.porPalabras(p) ? 'el renglón' : 'la frase'}. Son ${G.frase(p).split(' ').length} palabras en vez de ${G.largo(p)} letras.`,
       'No gana plata.',
     ],
     ahora: hitoAhora('aullador'),
   },
+  orangutan: {
+    mono: { esp: 'orangutan', anim: 'parado', variar: true },
+    titulo: 'Orangután',
+    corto: 'Acierta más letras que los demás, porque se acuerda de las últimas que escribió.',
+    puntos: () => [
+            `Un chimpancé acierta 1 letra de cada ${N}. El orangután, 1 de cada ${n(2 ** M.BITS_MEMORIA[1])}.`,
+      `Si le comprás memoria, llega a 1 de cada ${n(2 ** M.BITS_MEMORIA[4], 1)}.`,
+      'Es lento y trabaja aparte, en su propia hoja. Te conviene tener varios.',
+    ],
+    ahora: p => `Se acuerdan de ${p.sec.biblioteca.memoria} ${p.sec.biblioteca.memoria === 1 ? 'letra' : 'letras'}. ${hitoAhora('orangutan')(p)}`,
+  },
+  memoria: {
+    mono: { esp: 'orangutan', anim: 'parado', variar: true },
+    titulo: 'Memoria',
+    corto: 'Tus orangutanes pasan a acordarse de una letra más.',
+    puntos: () => ['Cuanto más se acuerdan, más fácil les sale la que sigue. Por ejemplo, después de una Q casi siempre va una U.', 'Se puede comprar hasta que recuerden 4 letras.'],
+  },
+  tinta: {
+    mono: { esp: 'chimpance', anim: 'atento', variar: true },
+    titulo: 'Tinta',
+    corto: 'Te dan 1 cada vez que tirás el borrador, y con ella comprás mejoras.',
+    puntos: () => ['Tirar el borrador es empezar la granja de nuevo. Se hace en la pestaña Borrador.', 'Las mejoras duran hasta que publicás una edición.'],
+  },
   banana: {
     mono: { esp: 'chimpance', anim: 'comer', variar: true },
-    titulo: 'Banana',
+    titulo: 'Cajón de bananas',
     corto: `Todos los monos teclean ×${coma(String(G.CONF.banana.efecto))} más rápido.`,
     puntos: () => [
-      `Se acumula: 2 bananas ×${c2(G.CONF.banana.efecto ** 2)} · 3 bananas ×${c2(G.CONF.banana.efecto ** 3)}.`,
-      `Cada una cuesta ${G.CONF.banana.crece} veces la anterior.`,
+      `Se acumula: con 2 cajones ×${c2(G.CONF.banana.efecto ** 2)} y con 3 ×${c2(G.CONF.banana.efecto ** 3)}.`,
+      `Cada cajón cuesta ${G.CONF.banana.crece} veces la anterior.`,
     ],
   },
   capataz: {
@@ -332,7 +378,7 @@ export const AYUDAS = {
   escalera: {
     mono: { esp: 'chimpance', anim: 'pantalla#0', variar: true },
     titulo: 'Por qué tarda tanto',
-    corto: 'Acertar una letra es fácil. Acertar 24 seguidas, casi imposible.',
+    corto: 'Acertar una letra es fácil. Acertar muchas seguidas, casi imposible.',
     puntos: () => [
       `Hay ${N} teclas: al azar, una letra sale bien 1 de cada ${N} veces.`,
       `Dos seguidas, 1 de cada ${N * N}. No se suma: se <b>multiplica</b>, letra por letra.`,
@@ -346,7 +392,7 @@ export const AYUDAS = {
     corto: 'Hay dos caminos: probar más veces o acertar más seguido.',
     puntos: () => [
       '<b>Más monos o más rápido</b>: prueban más veces. El doble de intentos es la mitad de espera.',
-      `<b>Más puntería</b> (macacos con cartel, orangutanes): si cada letra sale el doble de seguido, son 24 veces «el doble»: 2×2×2… = ${(2 ** 24).toLocaleString('es-AR')}.`,
+      `<b>Más puntería</b> (macacos con cartel, orangutanes): el doble en cada una de 24 letras es 2×2×2… = ${(2 ** 24).toLocaleString('es-AR')}.`,
       'Esa cuenta vale si mejoran todos los monos; si mejoran algunos, ayuda menos.',
       'Lo que ya esperaste no cuenta: el azar no se acuerda. Puede salir ahora o tardar el doble.',
     ],
@@ -386,7 +432,7 @@ export const AYUDAS = {
     titulo: 'El teclado iluminado',
     corto: 'Cuánto más seguido que al azar se aprieta cada tecla.',
     puntos: () => [
-      'Borde y letra amarillos: la tecla es de la frase. Eso no cambia nunca.',
+      'Borde y letra amarillos: esa letra está en la frase que están escribiendo.',
       'Relleno azul: cuánto más seguido que al azar la teclean. Apagado, tecleo parejo.',
       'El cartel del macaco rellena las de la frase; molestar a un mono, las de cerca de donde aporrea.',
     ],
@@ -406,7 +452,7 @@ export const AYUDAS = {
     titulo: 'Intentos',
     corto: 'Cuántas veces ya pudo haber salido la frase en la pantalla.',
     puntos: () => [
-      'Cada letra nueva cierra un intento: las últimas 24 letras.',
+      'Cada letra nueva cierra un intento: las últimas letras, tantas como tiene la frase.',
       'Los intentos se pisan (comparten letras), pero cuenta cada uno.',
     ],
   },
@@ -444,7 +490,7 @@ export const AYUDAS = {
     titulo: 'P de la frase',
     corto: 'La chance de que un intento salga justo la frase.',
     puntos: () => [
-      `Con las teclas parejas: 1 en ${N} por letra, multiplicado 24 veces.`,
+      `Con las teclas parejas: 1 en ${N} por letra, multiplicado por cada letra de la frase.`,
       'Si una letra de la frase sale más seguido, P sube; si alguna no sale nunca, P es 0.',
     ],
   },
@@ -453,21 +499,29 @@ export const AYUDAS = {
     titulo: 'Borrador',
     corto: 'Empezar la granja de nuevo, pero más fuerte que la vez anterior.',
     puntos: p => [
-      '<b>Perdés</b>: maravedís, monos, bananas y reclutadores.',
-      '<b>Te quedás</b>: el mejor comienzo, los logros, los famosos, los adornos y 1 gota de <b>tinta</b>.',
-      `<b>Por qué conviene</b>: la tinta compra mejoras para siempre y, al releer, cada letra del mejor comienzo da ritmo ×${coma(String(G.releerDe(p)))}.`,
-      '<b>Cuándo</b>: cuando la barra se llena y la granja ya crece lento. Cada borrador pide 10 veces más que el anterior.',
+      '<b>Perdés</b> la plata, las bananas, los monos, los capataces, los mayordomos y los virreyes.',
+      '<b>Te quedás</b> con lo escrito, los logros, los famosos, los objetos del Quijote, los adornos y 1 de <b>tinta</b>.',
+      `Con la tinta comprás mejoras que duran hasta publicar. Además teclean ×${coma(String(G.releerDe(p)))} por cada letra de la primera línea ya escrita.`,
+      'Conviene cuando la granja ya crece muy lento. Cada borrador te pide ganar 10 veces más que el anterior.',
     ],
-    ahora: p => `Llevás ${p.borradores.length} ${p.borradores.length === 1 ? 'borrador tirado' : 'borradores tirados'} y ${fmtCorto(p.tinta)} de tinta. Releer hoy daría ritmo ×${coma(Math.pow(G.releerDe(p), p.mejor).toFixed(2))}.`,
+    ahora: p => `Llevás ${p.borradores.length} ${p.borradores.length === 1 ? 'borrador tirado' : 'borradores tirados'} y ${fmtCorto(p.tinta)} de tinta. Si lo tirás ahora, por las letras ya escritas teclean ×${coma(Math.pow(G.releerDe(p), Math.max(p.releidas || 0, Math.min(G.L, p.mejor))).toFixed(2))}.`,
   },
 };
 // El sueldo de cada mono y reclutador, en su «?», igual para todos (pedido del usuario, 2026-12-11): el último renglón.
-for (const k of ['chimpance', 'mandril', 'capuchino', 'macaco', 'macacoPalabras', 'aullador', 'capataz', 'capatazP', 'gerente', 'virrey']) {
+for (const k of ['chimpance', 'mandril', 'capuchino', 'macaco', 'macacoPalabras', 'aullador', 'orangutan', 'capataz', 'capatazP', 'gerente', 'virrey']) {
   const a = AYUDAS[k]; if (!a) continue;
   const porSeg = () => M.TIPOS[k === 'macacoPalabras' ? 'macaco' : k]?.sueldo ?? G.CONF[k].sueldo, antes = a.puntos;
   a.puntos = p => [...antes(p), `Sueldo: <b>${fmtCorto(porSeg() * G.CONF.jornal)}</b> maravedís cada ${G.CONF.jornal / 60} minutos.`];
 }
 
+// Una ficha por maravilla (se abre tocándola en la sala o en Colección): qué hace, de dónde sale y su gag.
+for (const [id, m] of Object.entries(MARAVILLA)) AYUDAS['m_' + id] = {
+  mono: { esp: 'chimpance', anim: 'atento', variar: true }, titulo: m.nombre, corto: m.corto,
+  puntos: () => [...m.puntos(), `<i>${m.gag}</i> (${m.cap})`],
+  ahora: p => (!G.tieneMaravilla(p, id) ? 'Todavía no lo tenés. Lo podés elegir cuando publiques una edición.'
+    : id === 'clavileno' ? (G.vueloFalta(p) > 0 ? `Está descansando. Le faltan ${fmtDur(G.vueloFalta(p))}.` : 'Ya descansó. Tocalo en la sala para usarlo.') + (p.vuelos ? ` Lo usaste ${p.vuelos === 1 ? '1 vez' : `${fmtNum(p.vuelos)} veces`}.` : '')
+    : id === 'molino' ? `Lleva agarradas ${fmtNum(p.atajadas || 0)} bananas.` : id === 'cabeza' ? (p.cabezaOff ? 'Está apagada.' : 'Está prendida.') : 'Ya lo tenés en la sala.'),
+};
 // El cuerpo del panfleto en HTML (la frase, los puntos y el recuadro «Ahora»). Sin p, sin recuadro.
 export function cuerpo(id, p) {
   const a = AYUDAS[id]; if (!a) return '';

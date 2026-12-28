@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Monkijote · la granja</title>
+<title>Monquijote · la granja</title>
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/fonts/Web437_IBM_VGA_8x16.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="css/juego.css">
 <link rel="stylesheet" href="css/pergamino.css">
+<link rel="stylesheet" href="css/maravillas.css">
 <meta name="theme-color" content="#0f141b">
 </head>
 <body>
 <!-- F18a: este HTML es el mismo que arma js/incremental/tienda.js (HTML) para la pestaña Granja de la sala; tests/granja.mjs §13 comprueba que no se separen -->
 <header id="cabecera">
-  <h1>MONKIJOTE <small>la granja</small></h1>
+  <h1>MONQUIJOTE <small>la granja</small></h1>
   <div id="caja">
     <div><span class="etq">Maravedís <button type="button" class="ayuda" data-ayuda="maravedis" aria-label="Qué son los maravedís">?</button></span> <b id="plata">0</b> <span id="ingreso" class="tenue"></span></div>
-    <div id="tinta-caja"><span class="etq">Tinta</span> <b id="tinta">0</b></div>
-    <div id="jornal-fila" class="ancho"><span class="etq">Jornal <button type="button" class="ayuda" data-ayuda="jornal" aria-label="Qué es el jornal">?</button></span> <span id="jornal" class="tenue"></span><details id="sueldosBox"><summary>quién cobra</summary><div id="sueldos" class="tenue"></div></details></div>
+    <div id="tinta-caja"><span class="etq">Tinta <button type="button" class="ayuda" data-ayuda="tinta" aria-label="Qué es la tinta">?</button></span> <b id="tinta">0</b></div>
+    <div id="jornal-fila" class="ancho"><span class="etq">Sueldos <button type="button" class="ayuda" data-ayuda="jornal" aria-label="Qué son los sueldos">?</button></span> <span id="jornal" class="tenue"></span><details id="sueldosBox"><summary>quién cobra</summary><div id="sueldos" class="tenue"></div></details></div>
   </div>
 </header>
 
@@ -25,6 +26,11 @@
   <div class="etq">Mejor comienzo <button type="button" class="ayuda" data-ayuda="mejor" aria-label="Qué es el mejor comienzo">?</button></div>
   <div id="comienzo"></div>
   <div id="festejo" aria-live="polite"></div>
+  <div id="libro">
+    <div class="fila"><span><span id="libroEd"></span> <button type="button" class="ayuda" data-ayuda="ediciones" aria-label="Qué son las ediciones">?</button></span><button type="button" id="leer" hidden>Leer</button></div>
+    <div class="barra"><div id="libroBarra"></div></div>
+    <button type="button" id="publicar" hidden>Publicar la edición</button>
+  </div>
 </section>
 
 <nav id="pestanas" role="tablist" aria-label="Secciones de la granja">
@@ -36,6 +42,7 @@
 <main>
   <section id="tienda" aria-label="Comprar" data-pestana="comprar">
     <h2>Comprar</h2>
+    <div id="cabezaCaja" hidden><label><input type="checkbox" id="cabezaSi"> Que la cabeza encantada compre sola</label> <span id="cabezaUlt" class="tenue"></span></div>
     <div id="compras"></div>
     <section id="reparto" aria-label="Reparto" hidden>
       <h2>Reparto <button type="button" class="ayuda" data-ayuda="reparto" aria-label="Qué es el Reparto">?</button></h2>
@@ -46,7 +53,7 @@
 
   <section id="derecha">
     <section id="ley" aria-label="La ley" data-pestana="borrador">
-      <h2>La ley</h2>
+      <h2>Cuánto falta</h2>
       <div id="leyTexto"></div>
     </section>
 
@@ -58,6 +65,10 @@
       <div id="mejorasTinta"></div>
     </section>
 
+    <section id="maravillas" aria-label="Objetos del Quijote" data-pestana="coleccion">
+      <h2>Objetos del Quijote <button type="button" class="ayuda" data-ayuda="maravillas" aria-label="Qué son los objetos del Quijote">?</button> <small id="maravillasRes" class="tenue"></small></h2>
+      <div id="maravillasGrid"></div>
+    </section>
     <section id="logros" aria-label="Logros" data-pestana="coleccion">
       <h2>Logros <button type="button" class="ayuda" data-ayuda="logros" aria-label="Qué son los logros">?</button> <small id="logrosRes" class="tenue"></small></h2>
       <div id="logrosGrid"></div>

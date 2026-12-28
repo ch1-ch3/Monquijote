@@ -24,6 +24,7 @@ import { VistaGrande } from './vista.js';
 import { montarTienda, leerGuardado, avisoLogro, logrosEsperan } from './incremental/tienda.js';
 import { GranjaSala } from './granja_sala.js';
 import { iniciarMedicion } from './medir.js';
+import { esperarLibro } from './incremental/libro.js';
 iniciarMedicion();
 
 // MODO PRUEBA (temporal): botonera para disparar los eventos al toque. Para sacarla: false.
@@ -83,10 +84,10 @@ const velocidad = new Velocidad(document.getElementById('tools'), engine, { inic
 // tecla en la página). Silencio (M) y volumen se guardan. Todos los cue quedan registrados (debug) aunque no suene.
 const audioPrefs = loadAudioPrefs();
 let audio = null, activando = null;
-const cues = [];
+const cues = []; let tCab = -1e9; // tCab: la última vez que sonó la cabeza encantada
 eventos.tiraCascara = id => scene.addPeel(id); // se comió la banana solo (el jefe no llegó): tira la cáscara
 eventos.voz = (b, t) => audio?.voz(b); // cada globo con su sonido de mono
-eventos.cue = (nombre, id) => { cues.push({ t: Math.round(performance.now()), nombre, id }); if (cues.length > 300) cues.shift(); audio?.cue(nombre, id); };
+eventos.cue = (nombre, id) => { cues.push({ t: Math.round(performance.now()), nombre, id }); if (cues.length > 300) cues.shift(); if (document.visibilityState === 'visible') audio?.cue(nombre, id); }; // con la pestaña oculta el reloj del audio no corre: al volver sonaba todo junto
 const volReal = () => (audioPrefs.mute ? 0 : audioPrefs.vol);
 const controlesAudio = new ControlesAudio(document.getElementById('tools'), { prefs: audioPrefs,
   onActivar: () => activarSonido(), onMute: () => audio?.setVol(volReal()), onVol: () => audio?.setVol(volReal()) });
@@ -188,11 +189,28 @@ function abrirGranja(animar) {
     alTirar: () => granja.sincronizar(tienda.p),
     alBorrar: () => { screen.reiniciar(performance.now()); setTimeout(() => { hallazgos.items.length = 0; hallazgos.ver++; }, 480); granja.sincronizar(tienda.p, performance.now(), true, { todos: true }); }, // empezar de cero: la tele se apaga y se prende vacía; los monos se van
     alTic: () => granja.sincronizar(tienda.p),
-    alLogro: l => { avisoLogro(stage, l); eventos.cue('logro', null); },
+    // Las ediciones (2026-12-28): la prensa, los capítulos, el vuelo y la ceremonia de publicar (js/maravillas_sala.js)
+    alRenglon: (n, txt) => granja.maravillas.imprimir(n, txt),
+    alCapitulo: (nom, van) => granja.maravillas.cartel('¡CAPÍTULO TERMINADO!', nom, `${fmtNumFiesta(van)} renglones impresos`),
+    alMeta: () => granja.maravillas.cartel('¡YA PODÉS PUBLICAR!', 'Terminaron la edición', 'El botón está en el panel Granja', 'publicar'),
+    alElegir: () => eventos.cue('curioso', null),
+    alVolar: que => granja.maravillas.volar(que),
+    alComprarSola: () => { granja.maravillas.activar('cabeza', 900); granja.sincronizar(tienda.p); const t = performance.now(); if (t - tCab > 10000) { tCab = t; eventos.cue('cabeza', null); } },
+    alPublicar: d => {
+      granja._carteles = []; // los de la granja anterior ya no van
+      const panel = paneles.abierto; if (panel) paneles.toggle(panel); // la sala, entera a la vista
+      granja.maravillas.ceremonia(d, () => { if (panel && !paneles.abierto) paneles.open(panel); });
+      if (d.final) { granja.sincronizar(tienda.p); return; }
+      screen.reiniciar(performance.now()); setTimeout(() => { hallazgos.items.length = 0; hallazgos.ver++; }, 480);
+      granja.sincronizar(tienda.p, performance.now(), true, { todos: true });
+    },
+    alLogro: l => avisoLogro(stage, l, () => eventos.cue('logro', null)),
     cobroSala: () => granja.cobro(),
   });
   granja.alDorada = () => { tienda.guardar(); tienda.dibujar(); };
-  granja.alTomarDorada = () => tienda.anotar?.(`Banana dorada: frenesí, ritmo ×${tienda.G.efectoFrenesi(tienda.p ?? {})} por ${tienda.G.CONF.dorada.dura} s.`);
+  granja.alTomarDorada = () => tienda.anotar?.(`Agarraste una banana dorada. Todos teclean ×${tienda.G.efectoFrenesi(tienda.p ?? {})} por ${tienda.G.CONF.dorada.dura} segundos.`);
+  granja.alAtajar = () => tienda.anotar?.('Se te pasó una banana dorada, pero la agarró el molino.');
+  granja.maravillas.alLeer = () => tienda.leer(); granja.maravillas.alVolar = () => tienda.volar();
   granja.alFiesta = plata => { tienda.guardar(); tienda.dibujar(); tienda.anotar?.(`¡Fiesta! Premio: ${fmtNumFiesta(plata)} maravedís y ritmo ×${tienda.G.CONF.fiesta.inspira} por ${tienda.G.CONF.fiesta.inspiraS} s.`); };
   granja.alAlbum = pag => tienda.anotar?.(`Álbum: página ${pag} completa. Maravedís ×${String(tienda.G.CONF.album.efecto).replace('.', ',')} más.`, 'gag');
   granja.jefe = tools.jefe;
@@ -333,4 +351,5 @@ window.RM = { engine, scene, screen, law, debug, KEYS, detector, quijote, wordsP
   paneles, velocidad, bitacora, ui, PAL, faltantes, fuenteOk, audio: null, cues, activarSonido, audioPrefs, controlesAudio, prueba, medidor, vista };
 // Siempre en modo granja (la sala clásica quedó en la rama estatico). Quien entra por primera vez: la sala vacía, la
 // tienda abierta y la plata justa para su primer chimpancé (G.primeraPartida); sin animar, así no se ven irse los 100.
+if (leerGuardado()?.p?.renglon > 0) await esperarLibro(); // con el libro empezado, hace falta desde el primer tic (js/incremental/libro.js)
 if (leerGuardado()) abrirGranja(); else { abrirGranja(false); paneles.open('granja'); }

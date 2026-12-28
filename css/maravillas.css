@@ -1,0 +1,106 @@
+/* Las ediciones y las maravillas (2026-12-28): los objetos del piso, el renglón impreso, el vuelo, la ceremonia de publicar
+   (js/maravillas_sala.js) y sus fichas en la tienda y en los pergaminos. --k: la escala de la sala; --u: el píxel de texto. */
+.maravilla { position: absolute; z-index: 3; padding: 0; border: 0; background: none; cursor: pointer; transform: translate(-50%, -100%); transform-origin: 50% 100%; line-height: 0; }
+.maravilla::before { content: ''; position: absolute; left: 8%; right: 4%; bottom: calc(var(--k) * -1px); height: calc(var(--k) * 6px); border-radius: 50%; background: rgba(28, 36, 52, .32); }
+.maravilla canvas { position: relative; display: block; width: calc(var(--k) * 46px); height: calc(var(--k) * 46px); image-rendering: pixelated; transition: transform .15s; }
+.maravilla:hover canvas, .maravilla:focus-visible canvas { transform: translateY(calc(var(--k) * -2px)); filter: brightness(1.12); }
+.maravilla:focus { outline: none; }
+.maravilla .placa { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); padding: 0 calc(var(--u) * 5); white-space: nowrap;
+  font-family: 'Jersey', 'VGA', monospace; font-size: calc(var(--u) * 17); line-height: calc(var(--u) * 17); color: #3b2a17; background: #e0b03a; border: var(--u) solid #2a2433; box-shadow: inset 0 var(--u) 0 #ffe88a; }
+.mv-clavileno.listo canvas { filter: drop-shadow(0 0 calc(var(--k) * 3px) #ffe46a); }
+.mv-clavileno.listo .placa { background: #5fd682; box-shadow: inset 0 var(--u) 0 #b8f7c8; animation: placaLate .9s steps(4) infinite alternate; }
+.mv-clavileno.vuela canvas { animation: seVa 1.2s cubic-bezier(.6, -.2, .9, .4) forwards; }
+.mv-oscuro .maravilla { filter: brightness(.28); }
+.maravilla.estrena { z-index: 11; }
+.maravilla.cae { animation: mvCae 1.2s forwards; }
+@keyframes placaLate { to { transform: translateX(-50%) translateY(calc(var(--u) * -3)); } }
+@keyframes seVa { 30% { transform: translateY(calc(var(--k) * -8px)) rotate(-10deg); } to { transform: translate(calc(var(--k) * 260px), calc(var(--k) * -340px)) rotate(-24deg) scale(.4); opacity: 0; } }
+@keyframes mvCae { 0% { transform: translate(-50%, -100%) translateY(calc(var(--k) * -340px)); animation-timing-function: cubic-bezier(.6, 0, .9, .5); } 52% { transform: translate(-50%, -100%); }
+  57% { transform: translate(-50%, -100%) scale(1.35, .62); } 70% { transform: translate(-50%, -100%) translateY(calc(var(--k) * -16px)) scale(.92, 1.12); } 84% { transform: translate(-50%, -100%) scale(1.1, .9); } 100% { transform: translate(-50%, -100%); } }
+#stage.mv-golpe { animation: tiembla .35s steps(6); }
+#stage.en-ceremonia .maravilla { pointer-events: none; }
+#stage.en-ceremonia #prueba, #stage.en-ceremonia #arriba, #stage.en-ceremonia #tools, #stage.en-ceremonia #tabs, #stage.en-ceremonia .aviso-logro, #stage.en-ceremonia .granja-efecto { visibility: hidden; }
+
+/* El papelito de cada compra va al medio (sobre el pasillo): a la izquierda están las maravillas */
+.granja-efecto { left: 50%; }
+
+/* El renglón que sale de la prensa: una tira de papel que sube, se lee y se va */
+.renglon-sale { position: absolute; left: calc(var(--k) * 40px); bottom: calc(var(--k) * 48px); z-index: 5; pointer-events: none; transform-origin: 0 100%; margin-left: calc(var(--k) * -30px);
+  font-family: 'Jersey', 'VGA', monospace; font-size: calc(var(--u) * 20); line-height: calc(var(--u) * 22); color: #2e1f10; animation: renglonSale 2.5s forwards; }
+.renglon-sale span { display: block; padding: calc(var(--u) * 3) calc(var(--u) * 9); background: #f7f1df; border: calc(var(--u) * 2) solid #2a2433; border-left-style: dashed; border-right-style: dashed; white-space: nowrap; }
+.renglon-sale b { display: inline-block; margin-top: calc(var(--u) * 2); padding: 0 calc(var(--u) * 6); font-weight: normal; color: #ffe46a; background: #2a2433; }
+@keyframes renglonSale { 0% { opacity: 0; transform: translateY(calc(var(--k) * 20px)) scaleY(.1); } 9% { opacity: 1; transform: translateY(0) scaleY(1.15); } 14% { transform: scaleY(1); } 78% { opacity: 1; transform: translateY(calc(var(--k) * -5px)); } 100% { opacity: 0; transform: translateY(calc(var(--k) * -16px)); } }
+.granja-hito.libro { background: linear-gradient(#f4e4bc, #e6cc93); border-color: #8a6534; color: #3b2a17; text-shadow: none; box-shadow: 0 0 calc(var(--k) * 12px) #ffd23a, calc(var(--u) * 3) calc(var(--u) * 3) 0 rgba(30, 24, 40, .45); }
+.granja-hito.libro .t { color: #9a2414; } .granja-hito.libro .i { color: #1f6b33; }
+
+/* El vuelo de Clavileño: la venda en los ojos, el viento y el caballo que cruza */
+.ley-mejor { white-space: pre-wrap; } /* un renglón entero no entra en una línea */
+.vuelo { position: absolute; inset: 0; z-index: 30; overflow: hidden; background: linear-gradient(#0b1030, #3b3f8a 60%, #e79a5a); animation: apareceV .35s both .5s; }
+.vuelo::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 100%; background: linear-gradient(#f4f2ec 0 48%, transparent 48% 52%, #f4f2ec 52%); animation: venda 1s .4s cubic-bezier(.7, 0, .3, 1) both; z-index: 2; }
+.vuelo i { position: absolute; left: 100%; height: calc(var(--k) * 1px); background: linear-gradient(90deg, #fff, transparent); animation: viento .55s linear infinite; }
+.vuelo canvas { position: absolute; left: 50%; top: 52%; width: calc(var(--k) * 130px); height: calc(var(--k) * 130px); margin: calc(var(--k) * -65px); image-rendering: pixelated; animation: galopa .32s steps(5) infinite alternate, cruza 1.9s .8s ease-in-out both; z-index: 1; }
+.vuelo.llega { transition: opacity .45s; opacity: 0; }
+@keyframes apareceV { from { opacity: 0; } } @keyframes venda { 0% { transform: scaleY(1); } 55% { transform: scaleY(1); } 100% { transform: scaleY(2.4); opacity: 0; } }
+@keyframes viento { to { transform: translateX(calc(var(--k) * -900px)); } } @keyframes galopa { from { rotate: -7deg; } to { rotate: 5deg; } } @keyframes cruza { from { translate: calc(var(--k) * -330px) calc(var(--k) * 60px); } 45%, 65% { translate: 0 0; } to { translate: calc(var(--k) * 380px) calc(var(--k) * -120px); } }
+
+/* La ceremonia de publicar */
+.ceremonia { position: absolute; inset: 0; z-index: 10; overflow: hidden; font-family: 'Jersey', 'VGA', monospace; color: #f4e4bc; cursor: default; animation: apareceV .3s; }
+.ceremonia .fondo { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, rgba(70, 34, 16, .9), rgba(8, 8, 16, .96) 70%); transition: opacity .6s; }
+.ceremonia.sala .fondo { opacity: .5; } .ceremonia.sale { opacity: 0; transition: opacity .45s; pointer-events: none; }
+.ceremonia .escena { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(var(--k) * 26px); }
+.ceremonia .titulo { position: absolute; top: 9%; left: 0; right: 0; text-align: center; font-size: calc(var(--k) * 24px); line-height: 1; color: #ffe46a; text-shadow: calc(var(--k) * 1px) calc(var(--k) * 1px) 0 #5a1a0c; }
+.ceremonia .prensota { position: relative; z-index: 1; width: calc(var(--k) * 192px); height: calc(var(--k) * 192px); image-rendering: pixelated; filter: drop-shadow(0 calc(var(--k) * 5px) 0 rgba(0, 0, 0, .4)); }
+.ceremonia.tiembla { animation: tiembla .35s steps(6); }
+@keyframes tiembla { 0%, 100% { transform: none; } 20% { transform: translateY(calc(var(--k) * 6px)); } 45% { transform: translate(calc(var(--k) * -3px), calc(var(--k) * -3px)); } 70% { transform: translate(calc(var(--k) * 2px), calc(var(--k) * 2px)); } }
+.ceremonia .hoja-sale { position: absolute; left: 50%; top: 62%; z-index: 2; padding: calc(var(--k) * 5px) calc(var(--k) * 9px); max-width: calc(var(--k) * 170px); color: #2e1f10; background: #f7f1df; border: calc(var(--k) * 1px) solid #2a2433; font-size: calc(var(--k) * 12px); line-height: 1.05; animation: hojaVuela 1.5s cubic-bezier(.1, .8, .3, 1) forwards; }
+@keyframes hojaVuela { from { transform: translate(-50%, -50%) scale(.3); } 45% { opacity: 1; } to { transform: translate(-50%, -50%) translate(calc(var(--k) * var(--x) * 1px), calc(var(--k) * -110px)) rotate(calc(var(--g) * 1deg)) scale(1.1); opacity: 0; } }
+.ceremonia.flash::after { content: ''; position: absolute; inset: 0; background: #fff8d8; pointer-events: none; animation: flash .7s forwards; } @keyframes flash { to { opacity: 0; } }
+.ceremonia .rayos { position: absolute; left: 50%; top: 50%; width: calc(var(--k) * 800px); height: calc(var(--k) * 800px); margin: calc(var(--k) * -400px); opacity: .16; background: repeating-conic-gradient(#ffd23a 0 9deg, transparent 9deg 20deg); animation: gira 40s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } }
+.ceremonia .tapa { position: relative; width: calc(var(--k) * 140px); height: calc(var(--k) * 177px); image-rendering: pixelated; filter: drop-shadow(0 0 calc(var(--k) * 14px) rgba(255, 210, 58, .7)); animation: tapaEntra .9s cubic-bezier(.2, 1.5, .4, 1), flota 3s .9s ease-in-out infinite; }
+@keyframes tapaEntra { from { transform: rotateY(540deg) scale(.1); } } @keyframes flota { 50% { transform: translateY(calc(var(--k) * -5px)); } }
+.ceremonia .datos { position: relative; width: calc(var(--k) * 250px); }
+.ceremonia .datos > *, .ceremonia .ficha > * { animation: datoEntra .45s both cubic-bezier(.2, 1.3, .4, 1); } .ceremonia .datos .s { animation-delay: .45s; } .ceremonia .datos ul { animation-delay: .9s; } .ceremonia .datos .p { animation-delay: 1.4s; }
+@keyframes datoEntra { from { opacity: 0; transform: translateX(calc(var(--k) * 26px)); } }
+.ceremonia .t { font-size: calc(var(--k) * 34px); line-height: 1; color: #ffe46a; text-shadow: calc(var(--k) * 1.5px) calc(var(--k) * 1.5px) 0 #7a1f12; }
+.ceremonia .s { margin-top: calc(var(--k) * 5px); font-size: calc(var(--k) * 16px); line-height: 1.1; } .ceremonia b { font-weight: normal; color: #fff; }
+.ceremonia ul { margin: calc(var(--k) * 9px) 0; padding: 0; list-style: none; font-size: calc(var(--k) * 14px); line-height: 1.25; color: #d9c79a; }
+.ceremonia .p { font-size: calc(var(--k) * 14px); line-height: 1.15; } .ceremonia .datos .p { padding: calc(var(--k) * 4px) calc(var(--k) * 7px); color: #ffe9a8; background: rgba(154, 36, 20, .7); border-left: calc(var(--k) * 3px) solid #ffd23a; }
+.ceremonia .seguir { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%); z-index: 3; padding: calc(var(--k) * 4px) calc(var(--k) * 14px); font: inherit; font-size: calc(var(--k) * 15px); line-height: 1.1; color: #fff; cursor: pointer;
+  background: linear-gradient(#b8301c, #7a1f12); border: calc(var(--k) * 1px) solid #ffd23a; box-shadow: 0 0 calc(var(--k) * 6px) #ffc93a; animation: apareceV .4s 1.7s both; }
+.ceremonia.sala .seguir { bottom: 23%; } /* más arriba: abajo está el objeto que acaba de caer */
+.ceremonia .seguir:hover { filter: brightness(1.2); }
+.ceremonia .papelito { position: absolute; top: -5%; z-index: 2; width: calc(var(--k) * 6px); height: calc(var(--k) * 8px); background: var(--c); pointer-events: none; animation: papelito calc(var(--d) * 1s) linear infinite; }
+@keyframes papelito { to { transform: translateY(calc(var(--k) * 390px)) translateX(calc(var(--k) * 24px)) rotate(700deg); } }
+.ceremonia .haz { position: absolute; top: 0; bottom: calc(var(--k) * 14px); width: calc(var(--k) * 70px); transform: translateX(-50%); pointer-events: none; background: linear-gradient(rgba(255, 240, 170, .05), rgba(255, 240, 170, .55)); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); animation: apareceV .5s; }
+.ceremonia .ficha { position: relative; margin-bottom: 14%; max-width: calc(var(--k) * 330px); padding: calc(var(--k) * 10px) calc(var(--k) * 18px); text-align: center; color: #3b2a17; background: linear-gradient(#f4e4bc, #e6cc93); border: calc(var(--k) * 2px) solid #8a6534; box-shadow: 0 0 calc(var(--k) * 18px) rgba(255, 210, 58, .7); animation: datoEntra .5s .8s both; }
+.ceremonia .ficha .t { font-size: calc(var(--k) * 25px); color: #9a2414; text-shadow: none; } .ceremonia .ficha .p { margin-top: calc(var(--k) * 6px); } .ceremonia .ficha .nuevo { color: #1f6b33; }
+
+/* En la tienda (sala y juego.html) */
+#libro { margin-top: .35em; text-align: left; } #libro .fila { display: flex; justify-content: space-between; align-items: center; gap: .4em; }
+#libro .barra { height: .5em; margin: .25em 0; border: 1px solid var(--borde, #4b586b); background: #151b24; } #libroBarra { height: 100%; width: 0; background: linear-gradient(#ffe88a, #e0b03a); transition: width .4s; }
+#libro #leer { padding: 0 .5em; } #libro [hidden], #cabezaCaja[hidden] { display: none; }
+#libro #publicar { width: 100%; margin-top: .2em; padding: .35em; color: #fff; background: linear-gradient(#b8301c, #7a1f12); border-color: #ffd23a; animation: publicaLate .8s ease-in-out infinite alternate; }
+#libro #publicar:hover { background: linear-gradient(#d0402a, #962a19); } @keyframes publicaLate { to { box-shadow: 0 0 12px #ffc93a; filter: brightness(1.18); } }
+#comienzo.renglon { white-space: pre-wrap !important; }
+#cabezaCaja { margin-bottom: .4em; padding: .2em .4em; border: 1px solid #c98a3e; background: rgba(217, 154, 72, .12); } #cabezaCaja label { cursor: pointer; } #cabezaUlt { display: block; font-size: .9em; } #cabezaUlt:empty { display: none; } #cabezaSi { accent-color: #f3d34a; }
+#maravillasGrid { display: grid; gap: .35em; }
+#maravillasGrid .mv-ficha { display: flex; gap: .5em; align-items: center; width: 100%; padding: .2em .4em; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 2px dashed #6b5a40; background: rgba(0, 0, 0, .12); }
+#maravillasGrid .mv-ficha.ok { border: 2px solid #c99a2e; background: linear-gradient(90deg, rgba(255, 210, 58, .18), transparent); }
+#maravillasGrid canvas { flex: none; width: 3em; height: 3em; image-rendering: pixelated; } #maravillasGrid .mv-ficha:not(.ok) canvas { filter: grayscale(1) brightness(.55); }
+#maravillasGrid b { display: block; font-weight: normal; } #maravillasGrid span { font-size: .85em; line-height: 1.15; } #maravillasGrid b { font-size: 1.15em; }
+/* Elegir la maravilla (pergamino) y leer lo impreso */
+.mv-cartas { display: grid; gap: 6px; } .publicar .pide { margin: 8px 0 6px; color: #6b4b26; }
+.cartel-fondo .mv-carta { display: flex; gap: 12px; align-items: center; padding: 3px 10px; text-align: left; font-size: 18px; line-height: 20px; color: #3b2a17; background: rgba(255, 255, 255, .28); border: 2px solid #b88a4a; transition: transform .12s; }
+.cartel-fondo .mv-carta:hover { background: #fff6d6; transform: translateX(3px); } .cartel-fondo .mv-carta.elegida { background: #ffe9a0; border-color: #9a2414; box-shadow: 0 0 0 2px #ffd23a, 0 0 14px #ffc93a; }
+.mv-carta canvas { flex: none; width: 58px; height: 58px; image-rendering: pixelated; } .mv-carta b { display: block; font-weight: normal; font-size: 21px; }
+.publicar .entendido.final { background: linear-gradient(#b8301c, #7a1f12); box-shadow: 0 0 0 2px #ffd23a, 0 0 14px #ffc93a; }
+.leer .libro-pag { font-family: Georgia, 'Times New Roman', serif; font-size: 18px; line-height: 27px; text-align: justify; color: #2e1f10; }
+/* Los pergaminos, un poco más altos: con los objetos quedaba una barra para un renglón */
+.pergamino { height: min(610px, calc(100vh - 24px)); }
+/* El pergamino de publicar, más ancho: las cartas, una al lado de la otra, sin barra */
+.publicar .pergamino { width: min(900px, 96vw); height: min(680px, 96vh); } .publicar .pergamino .pie { height: 150px; }
+.publicar .mv-cartas { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.publicar .mv-carta { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; font-size: 17px; line-height: 18px; } .publicar .mv-carta canvas { width: 80px; height: 80px; } .publicar .mv-carta b { font-size: 19px; line-height: 20px; margin-bottom: 3px; }
+.publicar .mv-carta:hover { transform: translateY(-4px); } .publicar .mv-carta.elegida canvas { animation: flotaCarta .6s steps(5) infinite alternate; } @keyframes flotaCarta { to { transform: translateY(-5px); } }
+@media (max-height: 560px) { .publicar .pergamino .pie { height: 90px; } .publicar .pergamino .pie :is(.escribano, .sello) { display: none; } .publicar .mv-carta canvas { width: 48px; height: 48px; } }
+@media (max-width: 760px) { .publicar .mv-cartas { grid-template-columns: 1fr; } .publicar .mv-carta { flex-direction: row; text-align: left; gap: 10px; } .publicar .mv-carta canvas { width: 52px; height: 52px; } }

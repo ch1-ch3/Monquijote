@@ -257,6 +257,26 @@ export class Audio {
       case 'casi': for (const [i, f] of [[392, 370], [370, 349], [349, 262]].entries()) this._tono({ x: W / 2, tipo: 'square', f, dur: i === 2 ? 0.5 : 0.22, cuando: i * 0.24, gain: 0.03, filtro: 1400, trino: i === 2 ? 6 : 0 }); break;
       // Palabra nueva para el álbum: arpegio de cajita de música (más brillante que la palabra grande)
       case 'palabraNueva': for (const [i, n] of [1319, 1568, 1976, 2637].entries()) this._tono({ id, tipo: 'triangle', f: [n, n], dur: i === 3 ? 0.25 : 0.06, cuando: i * 0.055, gain: 0.032, filtro: 7000 }); break;
+      // Las ediciones (2026-12-28). Renglón impreso: golpecito de prensa y la campanita del carro de la máquina de escribir.
+      case 'renglon': this._tono({ x: 60, tipo: 'sine', f: [150, 60], dur: 0.09, gain: 0.07 }); this.tocar('papel', { x: 60, gain: NIVEL.papel * 0.35, rate: 1.3, dur: 0.25, cuando: 0.05 });
+        this._tono({ x: 60, tipo: 'triangle', f: [2637, 2637], dur: 0.3, cuando: 0.12, gain: 0.018, filtro: 8000 }); break;
+      // Golpe de la prensa grande (id: 0, 1, 2; cada uno más agudo): el golpe, la madera y la hoja que sale
+      case 'prensaGolpe': { const i = id || 0; this._tono({ x: W / 2, tipo: 'sine', f: [120 + i * 14, 34], dur: 0.34, gain: 0.2 }); this._tono({ x: W / 2, tipo: 'square', f: [210, 90], dur: 0.06, gain: 0.05, filtro: 700 });
+        this.tocar('piedra', { x: W / 2, gain: NIVEL.piedra * 0.5, rate: 0.7 }); this.tocar('papel', { x: W / 2, gain: NIVEL.papel, rate: 1.1, cuando: 0.12 }); this._tono({ x: W / 2, tipo: 'triangle', f: [523 * 2 ** (i / 4), 523 * 2 ** (i / 4)], dur: 0.2, cuando: 0.05, gain: 0.03, filtro: 5000 }); break; }
+      // Publicado: fanfarria de trompetas (dos voces) que sube y termina en un acorde largo con campanas
+      case 'publicar': for (const [i, [n, t, d]] of [[523, 0, .12], [523, .15, .08], [523, .25, .08], [784, .35, .3], [659, .7, .12], [784, .85, .12], [1047, 1, .9]].entries()) {
+          this._tono({ x: W / 2 - 60, tipo: 'square', f: [n, n], dur: d, cuando: t, gain: 0.04, filtro: 3000 }); this._tono({ x: W / 2 + 60, tipo: 'sawtooth', f: [n * (i === 6 ? .75 : .5), n * (i === 6 ? .75 : .5)], dur: d, cuando: t, gain: 0.025, filtro: 1800 }); }
+        for (const [i, n] of [1047, 1319, 1568, 2093, 2637].entries()) this._tono({ x: 120 + i * 100, tipo: 'triangle', f: [n, n], dur: 0.9, cuando: 1.05 + i * 0.07, gain: 0.018, filtro: 7000 }); this.tocar('aplauso', { x: W / 2, gain: NIVEL.aplauso, cuando: 1 }); break;
+      // La maravilla cae del cielo: silbido que baja y, al tocar el piso (0,62 s), un arpegio que brilla
+      case 'maravilla': this._tono({ x: W / 2, tipo: 'sine', f: [2400, 420], dur: 0.6, gain: 0.03 });
+        for (const [i, n] of [659, 988, 1319, 1661, 1976, 2637].entries()) this._tono({ x: W / 2, tipo: 'triangle', f: [n, n], dur: i === 5 ? 0.8 : 0.14, cuando: 0.66 + i * 0.07, gain: 0.03, filtro: 7000 }); break;
+      // El Quijote entero: la fanfarria, y atrás otra más arriba
+      case 'quijote': this._cue('publicar', null); for (const [i, n] of [1047, 1319, 1568, 2093, 1568, 2093, 2637, 3136].entries()) this._tono({ x: W / 2, tipo: 'square', f: [n, n], dur: i === 7 ? 1.4 : 0.14, cuando: 2 + i * 0.15, gain: 0.03, filtro: 4500 });
+        for (const n of [523, 659, 784, 1047]) this._tono({ x: W / 2, tipo: 'triangle', f: [n, n], dur: 1.8, cuando: 3.05, gain: 0.025, filtro: 4000 }); break;
+      case 'vuelo': for (let i = 0; i < 8; i++) this._tono({ x: 140 + i * 40, tipo: 'square', f: [i % 2 ? 420 : 520, 200], dur: 0.05, cuando: i * 0.11, gain: 0.04, filtro: 900 }); // galope de madera y viento
+        this._tono({ x: W / 2, tipo: 'sawtooth', f: [180, 620, 160], dur: 1.7, cuando: 0.8, gain: 0.03, filtro: 700, trino: 5 }); break;
+      case 'molino': this._tono({ x: 90, tipo: 'sawtooth', f: [120, 340, 180], dur: 0.6, gain: 0.03, filtro: 600, trino: 9 }); this._cue('frenesi', null); break;
+      case 'cabeza': this._tono({ x: 190, tipo: 'sine', f: [196, 247], dur: 0.16, gain: 0.02, trino: 14 }); this._tono({ x: 190, tipo: 'square', f: [1319, 1319], dur: 0.05, cuando: 0.14, gain: 0.012, filtro: 3000 }); break;
       case 'fiestaLista': for (const [i, n] of [1319, 1760, 2637].entries()) this._tono({ x: 60, tipo: 'triangle', f: [n, n], dur: i === 2 ? 0.3 : 0.09, cuando: i * 0.09, gain: 0.03, filtro: 6000 }); break;
       case 'fiestaMusica': {
         const beat = 0.5, n = Math.round((id || 20) / beat), BAJO = [110, 110, 131, 147, 98, 98, 123, 147], ACORDE = [[440, 523, 659], [392, 494, 587], [349, 440, 523], [392, 494, 587]];

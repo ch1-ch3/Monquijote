@@ -1,6 +1,21 @@
 // La granja del incremental (js/incremental/granja.js): rigor de las mejoras, Borradores y el sorteo exacto de hitos.
 import * as M from '../js/incremental/modelo.js';
 import * as G from '../js/incremental/granja.js';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+
+// La prueba 4 simula 20.000 partidas por paso de tiempo: van repartidas en hilos (este mismo archivo), cada uno con su semilla.
+const HILOS = 4;
+if (!isMainThread) {
+  const { base, dt, veces, semilla } = workerData; let s = semilla, suma = 0;
+  const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) + 0.5) / 4294967296;
+  for (let v = 0; v < veces; v++) {
+    const p = JSON.parse(JSON.stringify(base)); p.plata = 0;
+    // nadie compra ni hay reclutadores: el ritmo queda fijo
+    while (p.mejor < 1) G.avanzar(p, dt, rnd);
+    suma += p.hitos[1] + dt / 2; // el hito cae en algún momento del paso: se toma el medio
+  }
+  parentPort.postMessage(suma); await new Promise(r => setTimeout(r, 0)); process.exit(0);
+}
 
 let fallas = 0;
 const ok = (cond, msg) => { console.log((cond ? 'OK   ' : 'FALLA ') + msg); if (!cond) fallas++; };
@@ -48,17 +63,14 @@ const lgPLetras = p => M.lgPrefijoLetras(G.hojas(p)[0], L);
 
 // 4) El sorteo de hitos es exacto: con λ fija, la espera de la primera letra es exponencial de media 1/λ, sea cual sea dt.
 {
-  let s = 12345; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) + 0.5) / 4294967296;
   const base = G.nuevaPartida(); base.sec.plata.monos.chimpance = 3;
   const lam = Math.pow(10, G.lgTasa(base, 1));
   for (const dt of [0.5, 5]) {
-    let suma = 0; const veces = 20000;
-    for (let v = 0; v < veces; v++) {
-      const p = JSON.parse(JSON.stringify(base)); p.plata = 0;
-      // nadie compra ni hay reclutadores: el ritmo queda fijo
-      while (p.mejor < 1) G.avanzar(p, dt, rnd);
-      suma += p.hitos[1] + dt / 2; // el hito cae en algún momento del paso: se toma el medio
-    }
+    const veces = 20000;
+    const partes = await Promise.all(Array.from({ length: HILOS }, (_, i) => new Promise((si, no) => {
+      const w = new Worker(new URL(import.meta.url), { workerData: { base, dt, veces: veces / HILOS, semilla: (12345 + i * 1000003937) >>> 0 } });
+      w.once('message', si); w.once('error', no); })));
+    const suma = partes.reduce((a, b) => a + b, 0);
     const media = suma / veces;
     ok(Math.abs(media * lam - 1) < 0.03, `dt = ${dt} s: espera media de «E» ${media.toFixed(2)} s, 1/λ = ${(1 / lam).toFixed(2)} s`);
   }

@@ -11,23 +11,32 @@ import { coma, fmtNum, fmtCorto, fmtLg, fmtT, fmtEsperaLg, fmtDur } from './form
 import { botonAyuda, mostrarAyuda } from './ayudas.js';
 import { efectoCompra, efectoTinta } from './compra.js';
 import { LOGROS, revisarLogros, cuantosLogros, NIVELES } from './logros.js';
-import { FAMOSOS, FAMOSO, cuantosFamosos } from './famosos.js';
+import { FAMOSOS, FAMOSO, cuantosFamosos, desdeCuando } from './famosos.js';
 import { medir } from '../medir.js';
+import { LIBRO, cargarLibro, renglon, capitulo } from './libro.js';
+import { elegir } from './cabeza.js';
+import { MARAVILLA } from './maravillas.js';
+import { dibujar as dibujarMaravilla } from '../maravillas_arte.js';
 
 export const CLAVE = CLAVE_BASE;
 export const HTML = `
 <header id="cabecera">
-  <h1>MONKIJOTE <small>la granja</small></h1>
+  <h1>MONQUIJOTE <small>la granja</small></h1>
   <div id="caja">
     <div><span class="etq">Maravedís <button type="button" class="ayuda" data-ayuda="maravedis" aria-label="Qué son los maravedís">?</button></span> <b id="plata">0</b> <span id="ingreso" class="tenue"></span></div>
-    <div id="tinta-caja"><span class="etq">Tinta</span> <b id="tinta">0</b></div>
-    <div id="jornal-fila" class="ancho"><span class="etq">Sueldos <button type="button" class="ayuda" data-ayuda="jornal" aria-label="Qué es el jornal">?</button></span> <span id="jornal" class="tenue"></span><details id="sueldosBox"><summary>quién</summary><div id="sueldos" class="tenue"></div></details></div>
+    <div id="tinta-caja"><span class="etq">Tinta <button type="button" class="ayuda" data-ayuda="tinta" aria-label="Qué es la tinta">?</button></span> <b id="tinta">0</b></div>
+    <div id="jornal-fila" class="ancho"><span class="etq">Sueldos <button type="button" class="ayuda" data-ayuda="jornal" aria-label="Qué son los sueldos">?</button></span> <span id="jornal" class="tenue"></span><details id="sueldosBox"><summary>quién</summary><div id="sueldos" class="tenue"></div></details></div>
   </div>
 </header>
 <section id="hoja" aria-label="Mejor comienzo">
   <div class="etq">Mejor comienzo <button type="button" class="ayuda" data-ayuda="mejor" aria-label="Qué es el mejor comienzo">?</button></div>
   <div id="comienzo"></div>
   <div id="festejo" aria-live="polite"></div>
+  <div id="libro">
+    <div class="fila"><span><span id="libroEd"></span> <button type="button" class="ayuda" data-ayuda="ediciones" aria-label="Qué son las ediciones">?</button></span><button type="button" id="leer" hidden>Leer</button></div>
+    <div class="barra"><div id="libroBarra"></div></div>
+    <button type="button" id="publicar" hidden>Publicar la edición</button>
+  </div>
 </section>
 <nav id="pestanas" role="tablist" aria-label="Secciones de la granja">
   <button type="button" role="tab" data-p="comprar">Comprar<i class="punto"></i></button>
@@ -38,6 +47,7 @@ export const HTML = `
 <main>
   <section id="tienda" aria-label="Comprar" data-pestana="comprar">
     <h2>Comprar</h2>
+    <div id="cabezaCaja" hidden><label><input type="checkbox" id="cabezaSi"> Que la cabeza encantada compre sola</label> <span id="cabezaUlt" class="tenue"></span></div>
     <div id="compras"></div>
     <section id="reparto" aria-label="Reparto" hidden>
       <h2>Reparto <button type="button" class="ayuda" data-ayuda="reparto" aria-label="Qué es el Reparto">?</button></h2>
@@ -53,6 +63,10 @@ export const HTML = `
       <div class="barra"><div id="borrBarra"></div></div>
       <button id="tirar" type="button">Tirar el borrador</button>
       <div id="mejorasTinta"></div>
+    </section>
+    <section id="maravillas" aria-label="Objetos del Quijote" data-pestana="coleccion">
+      <h2>Objetos del Quijote <button type="button" class="ayuda" data-ayuda="maravillas" aria-label="Qué son los objetos del Quijote">?</button> <small id="maravillasRes" class="tenue"></small></h2>
+      <div id="maravillasGrid"></div>
     </section>
     <section id="logros" aria-label="Logros" data-pestana="coleccion">
       <h2>Logros <button type="button" class="ayuda" data-ayuda="logros" aria-label="Qué son los logros">?</button> <small id="logrosRes" class="tenue"></small></h2>
@@ -118,8 +132,9 @@ export function montarTienda(root, ganchos = {}) {
     const g = leerGuardado(); if (!g) return false;
     try { p = G.prepararPartida(g.p); diario = g.diario || []; gags = g.gags || {}; return g.guardado; } catch { return false; }
   }
+  let sinLibro = 0; // el libro no bajó todavía: la hora del guardado (la granja espera, y después se pone al día desde ahí)
   function guardar() {
-    try { localStorage.setItem(CLAVE, JSON.stringify({ p, diario: diario.slice(-80), gags, guardado: Date.now() })); } catch {}
+    try { localStorage.setItem(CLAVE, JSON.stringify({ p, diario: diario.slice(-80), gags, guardado: sinLibro || Date.now() })); } catch {}
   }
   function anotar(texto, clase = '') {
     diario.push({ t: p.t, texto, clase });
@@ -144,20 +159,38 @@ export function montarTienda(root, ganchos = {}) {
   const nombreDe = (q, k) => (QUIEN[q] ?? [q, q])[k >= 2 ? 1 : 0];
   function contarRenuncias() {
     if (!p.renuncias?.length) return;
-    const n = {}; for (const q of p.renuncias) n[q] = (n[q] || 0) + 1; p.renuncias = [];
+    const n = {}; for (const r of p.renuncias) { const [q, k] = Array.isArray(r) ? r : [r, 1]; n[q] = (n[q] || 0) + k; } p.renuncias = [];
     const lista = Object.entries(n).map(([q, k]) => `${fmtCorto(k)} ${(QUIEN[q] ?? [q, q])[k > 1 ? 1 : 0]}`).join(', ');
     const tot = Object.values(n).reduce((a, b) => a + b, 0);
     anotar(`Huelga: no alcanzaba para los sueldos y ${tot > 1 ? 'renunciaron' : 'renunció'} ${lista}. ¡Uh-uh-uh!`, 'gag');
   }
   // Progreso sin conexión (regla 4): la granja siguió trabajando con lo que tenía; no compra sola.
+  // Un rato largo sin mirar (juego cerrado, compu dormida, pestaña frenada): con el molino o la cabeza va por tandas, así
+  // atajan y compran también en ese rato. Devuelve cuánto compró la cabeza y cuántas letras o palabras salieron.
+  function pasarRato(fuera, paso) {
+    const cab = compraSola(), mol = G.tieneMaravilla(p, 'molino'), cada = G.CONF.maravillas.molino.cadaS;
+    const tanda = cab || mol ? Math.max(cab ? 240 : cada, fuera / 600) : fuera; let compras = 0, nuevas = 0;
+    for (let s = fuera; s > 1e-6; s -= tanda) {
+      const dt = Math.min(s, tanda); tMolino += dt;
+      if (mol) for (; tMolino >= cada; tMolino -= cada) G.tomarDorada(p, true);
+      nuevas += correrTiempo(dt, Math.min(dt, paso));
+      if (cab) for (let i = 0, op; i < 20 && (op = elegir(p)) && G.comprar(p, op); i++) compras++;
+    }
+    return { compras, nuevas };
+  }
+  let tMolino = 0;
   function ponerseAlDia(desde) {
+    if (p.renglon > 0 && !LIBRO.listo) { sinLibro = desde; anotar('No se pudo cargar el libro. La granja te espera y lo vuelve a intentar.'); return; }
     const fuera = (Date.now() - desde) / 1000;
     if (!(fuera > 5)) return;
-    const antes = { plata: p.plata, mejor: p.mejor };
-    const pasos = Math.min(20000, Math.ceil(fuera));
-    correrTiempo(fuera, fuera / pasos);
+    const antes = { plata: p.plata, mejor: p.mejor, renglon: p.renglon, atajadas: p.atajadas || 0 };
+    const { compras } = pasarRato(fuera, Math.max(1, fuera / 10000));
     let txt = `Mientras no estabas (${fmtDur(fuera)}): ${p.plata >= antes.plata ? '+' : ''}${fmtCorto(p.plata - antes.plata)} maravedís`;
-    if (p.mejor > antes.mejor) txt += ` y el comienzo llegó a «${M.LINEA.slice(0, p.mejor)}»`;
+    const ren = p.renglon - antes.renglon, bananas = (p.atajadas || 0) - antes.atajadas; p.impresos = 0;
+    if (ren) txt += ren === 1 ? ' y un renglón nuevo del libro' : ` y ${fmtNum(ren)} renglones nuevos del libro`;
+    else if (p.mejor > antes.mejor) txt += ` y el comienzo llegó a «${G.frase(p).slice(0, p.mejor)}»`;
+    if (compras) txt += `. La cabeza encantada compró ${fmtNum(compras)} ${compras === 1 ? 'cosa' : 'cosas'}`;
+    if (bananas) txt += `. El molino agarró ${fmtNum(bananas)} ${bananas === 1 ? 'banana' : 'bananas'}`;
     anotar(txt + '.');
   }
 
@@ -171,12 +204,121 @@ export function montarTienda(root, ganchos = {}) {
   };
   let ultimaNueva = null;
   function festejar(nuevas) {
+    if (G.porPalabras(p)) { // de a palabras: al diario, solo si el renglón tarda (si no, no se lee nada)
+      ultimaNueva = { k: p.mejor, desde: p.mejor - nuevas, t: performance.now() }; $('festejo').textContent = '¡Una palabra más!';
+      if (G.lgTasa(p, G.largo(p)) < -3.3) anotar(`Palabra nueva: «${G.frase(p).slice(0, p.mejor)}».`, 'bien');
+      return;
+    }
     const k = p.mejor, txt = `«${M.LINEA.slice(0, k)}» después de ${fmtDur(p.t)} de partida.`;
     anotar(nuevas > 1 ? `¡${nuevas} letras de golpe! ${txt}` : `Letra nueva: ${txt}`, 'bien');
     if (HITOS[k]) anotar(HITOS[k], 'gag');
     if (k === G.L) anotar('¡LA LÍNEA ENTERA! «EN UN LUGAR DE LA MANCHA». Escrita por monos, al azar, sin trampa. Lo que sigue: «de cuyo nombre no quiero acordarme».', 'gag');
     $('festejo').textContent = nuevas > 1 ? `¡${nuevas} letras de golpe!` : '¡Letra nueva!';
     ultimaNueva = { k, desde: k - nuevas, t: performance.now() };
+  }
+  // Salieron renglones: el papel sale de la prensa y, si se terminó un capítulo o la meta, se festeja.
+  let capV = null, renV = 0, tRenglon = 0;
+  function festejarRenglones(n) {
+    const i = p.renglon - 1, r = renglon(i), txt = r?.txt ?? 'En un lugar de la Mancha,', c = LIBRO.listo ? capitulo(i) : null;
+    ultimaNueva = null; tRenglon = performance.now(); $('festejo').textContent = n > 1 ? `¡${fmtNum(n)} renglones nuevos!` : '¡Renglón nuevo!';
+    if (p.t - renV > 600 || p.lista) { anotar(p.renglon - (p.renAnt || 0) > 1 ? `Van ${fmtNum(p.renglon)} renglones impresos. El último: «${txt}»` : `Renglón impreso: «${txt}»`, 'bien'); renV = p.t; p.renAnt = p.renglon; }
+    if (c && capV != null && c.k > capV) { const a = LIBRO.caps[c.k - 1]; anotar(`Terminado: ${nombreCap(a)}.`, 'bien'); ganchos.alCapitulo?.(nombreCap(a), p.renglon); }
+    if (c) capV = c.k;
+    ganchos.alRenglon?.(n, txt);
+    if (p.lista) metaLista();
+  }
+  const nombreCap = ([, parte, nombre]) => `${nombre} de la ${parte === 1 ? 'Primera' : 'Segunda'} Parte`;
+  function metaLista() {
+    anotar(`Los monos terminaron la ${G.ORDINAL[p.edicion - 1]} edición. Ya la podés publicar.`, 'gag'); ganchos.alMeta?.(p.edicion);
+    setTimeout(cartelEdicion, 6500); guardar();
+  }
+  // El pergamino que explica qué es publicar (una sola vez: lo recuerda cartel.js). Si hay otra cosa a la vista, espera.
+  function cartelEdicion() {
+    if (!p.lista || p.completo) return;
+    if (document.visibilityState !== 'visible' || document.querySelector('.cartel-fondo, .ceremonia, .vuelo')) { setTimeout(cartelEdicion, 2000); return; }
+    mostrarCartel('edicion');
+  }
+
+  // ---------------- Las ediciones ----------------
+  function dibujarLibro() {
+    const e = p.edicion, meta = G.metaDe(e), desde = G.desdeDe(e), hecho = p.renglon - desde, tot = meta - desde;
+    const set = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+    const cual = G.ORDINAL[e - 1][0].toUpperCase() + G.ORDINAL[e - 1].slice(1); // «primera», no «1.ª»: la letra del juego no tiene la ª
+    set($('libroEd'), p.completo ? `Quijote entero: ${fmtNum(p.renglon)} renglones` : e === 1 || !LIBRO.listo ? `${cual} edición: ${G.NOMBRE_EDICION[e - 1].replace(/^(La|El)/, x => x.toLowerCase())}`
+      : `${cual} edición: ${G.NOMBRE_EDICION[e - 1].replace(/^(La|El)/, x => x.toLowerCase())} · ${fmtNum(hecho)} de ${fmtNum(tot)}`);
+    const f = p.lista ? 1 : e === 1 ? p.mejor / G.L : LIBRO.listo ? hecho / tot : 0;
+    $('libroBarra').style.width = `${(100 * f).toFixed(1)}%`;
+    const b = $('publicar'), ok = G.puedePublicar(p); b.hidden = !ok; $('leer').hidden = !(p.renglon > 0 && LIBRO.listo);
+    if (ok) set(b, G.ultimaEdicion(p) ? 'Publicar el Quijote entero' : `Publicar la ${G.ORDINAL[e - 1]} edición`);
+    const cab = G.tieneMaravilla(p, 'cabeza'); if ($('cabezaCaja').hidden === cab) $('cabezaCaja').hidden = !cab;
+    if (cab && $('cabezaSi').checked !== !p.cabezaOff) $('cabezaSi').checked = !p.cabezaOff;
+  }
+  const carta = id => `<button type="button" class="mv-carta" data-m="${id}"><canvas data-mv="${id}"></canvas><span><b>${MARAVILLA[id].nombre}</b>${MARAVILLA[id].corto}</span></button>`;
+  const pintarCartas = r => { for (const cv of r.querySelectorAll('canvas[data-mv]')) dibujarMaravilla(cv, cv.dataset.mv, 0.4); };
+  function abrirPublicar() {
+    if (!G.puedePublicar(p)) return;
+    const libres = G.maravillasLibres(p), fin = G.ultimaEdicion(p); let elegida = libres.length === 1 ? libres[0] : null;
+    if (fin) { publicarYa(null); return; }
+    const C = G.CONF.ediciones;
+    const f = abrirPergamino({ titulo: `Publicar la ${G.ORDINAL[p.edicion - 1]} edición`, epoca: G.NOMBRE_EDICION[p.edicion - 1], globo: '¡UH UH!', boton: elegida ? '¡Publicar!' : 'Todavía no', clase: 'publicar', demora: 450,
+      mono: { esp: 'chimpance', anim: 'aplaudir#0', variar: true },
+      html: `<p class="corto">Empezás la granja de cero, pero desde ahora los monos teclean <b>×${C.ritmo}</b> y las palabras pagan <b>×${C.plata}</b>. Además te llevás uno de estos objetos, que queda en la sala para siempre.</p>
+        <p class="pide">${libres.length > 1 ? 'Elegí uno. Los demás los vas a poder elegir en las próximas ediciones.' : 'Te toca el último que falta:'}</p><div class="mv-cartas">${libres.map(carta).join('')}</div>` });
+    if (!f) return;
+    pintarCartas(f); const btn = f.querySelector('.entendido');
+    const marcar = () => { for (const b of f.querySelectorAll('.mv-carta')) { b.classList.toggle('elegida', b.dataset.m === elegida); b.setAttribute('aria-pressed', b.dataset.m === elegida); } btn.textContent = elegida ? '¡Publicar!' : 'Todavía no'; btn.classList.toggle('final', !!elegida); };
+    marcar();
+    f.querySelector('.mv-cartas').addEventListener('click', e => { const b = e.target.closest('.mv-carta'); if (!b) return; elegida = b.dataset.m; marcar(); ganchos.alElegir?.(); });
+    btn.addEventListener('click', () => { if (elegida) publicarYa(elegida); });
+  }
+  function publicarYa(id) {
+    const n = p.edicion, txt = G.fraseImpresa(p), antes = FAMOSOS.filter(f => G.famosoAbierto(p, f.id)).length;
+    if (!G.publicar(p, id)) return;
+    ganchos.cobroSala?.(); // lo que la sala tenía sin cobrar es de la granja anterior
+    const x = p.ediciones[p.ediciones.length - 1], final = !!p.completo, mas = FAMOSOS.filter(f => G.famosoAbierto(p, f.id)).length - antes;
+    medir('edicion_' + n); efectoVivo(); $('festejo').textContent = ''; capV = null; ultimaNueva = null; renV = p.t; p.renAnt = p.renglon; p.impresos = 0;
+    const nuevos = [n + 1 === 2 ? 'Ahora los renglones se arman de a palabras.' : '', !final && n + 1 === G.CONF.ediciones.orangutan ? 'Ya podés comprar orangutanes.' : '', mas > 0 ? `${mas === 1 ? 'Puede aparecer un famoso más' : `Pueden aparecer ${mas} famosos más`}.` : ''].filter(Boolean).join(' ');
+    anotar(final ? `¡Terminaron el Quijote! Son ${fmtNum(p.renglon)} renglones y tardaron ${fmtDur(p.t)}. La última palabra del libro es «Vale».`
+      : `Publicaste la ${G.ORDINAL[n - 1]} edición en ${fmtDur(x.durac)}. Te llevaste: ${MARAVILLA[id].nombre}.`, 'gag');
+    if (!final) anotar(MARAVILLA[id].gag, 'gag');
+    pestana(final ? 'diario' : 'comprar'); dibujarMaravillas(); dibujar(); guardar();
+    ganchos.alPublicar?.({ n, id, final, frase: txt, renglones: final ? p.renglon : x.renglones, durac: x.durac, total: p.t, borradores: final ? p.ediciones.reduce((a, e) => a + e.borradores, 0) : x.borradores, nuevos });
+  }
+  function leer() {
+    if (!(p.renglon > 0) || !LIBRO.listo) return;
+    const POR = 26, hojas = [], ult = Math.floor((p.renglon - 1) / POR), prim = Math.max(0, ult - 11); // las últimas 12 páginas
+    for (let h = prim; h <= ult; h++) {
+      const a = h * POR, c = capitulo(a), txt = LIBRO.texto.slice(a, Math.min(p.renglon, a + POR)).join(' ');
+      hojas.push({ titulo: c.nombre, epoca: `${c.parte === 1 ? 'Primera' : 'Segunda'} Parte · página ${fmtNum(h + 1)}`, html: `<p class="libro-pag">${txt}</p>` });
+    }
+    abrirPergamino({ paginas: hojas, empezar: hojas.length - 1, globo: null, boton: 'Cerrar', clase: 'panfleto leer', demora: 450, mono: { esp: 'macaco', anim: 'pantalla#0', variar: true } });
+  }
+  $('publicar').addEventListener('click', abrirPublicar);
+  $('leer').addEventListener('click', leer);
+  $('cabezaSi').addEventListener('change', e => { p.cabezaOff = !e.target.checked; guardar(); });
+  function volar() {
+    const antes = G.volar(p, randFloat); if (!antes) return;
+    const ren = p.renglon - antes.renglon, plata = p.plata - antes.plata; contarRenuncias(); p.impresos = 0; efectoVivo();
+    const que = ren ? `${fmtNum(ren)} ${ren === 1 ? 'renglón' : 'renglones'}` : p.mejor > antes.mejor ? `«${G.frase(p).slice(0, p.mejor)}»` : 'Clavileño';
+    const mas = `${plata >= 0 ? '+' : '−'}${fmtCorto(Math.abs(plata))} maravedís`;
+    anotar(`Usaste a Clavileño y la granja adelantó una hora. ${mas}${ren || p.mejor > antes.mejor ? ` y ${que}` : ''}.`, 'bien');
+    dibujar(); guardar(); ganchos.alVolar?.({ num: que, txt: mas }); if (ren && p.lista) metaLista();
+  }
+  function dibujarMaravillas() {
+    const g = $('maravillasGrid'), n = G.MARAVILLAS.filter(id => G.tieneMaravilla(p, id)).length, k = G.MARAVILLAS.map(id => +G.tieneMaravilla(p, id)).join('');
+    $('maravillasRes').textContent = `${n} de ${G.MARAVILLAS.length}`;
+    if (g._k === k) return; g._k = k;
+    g.innerHTML = G.MARAVILLAS.map(id => { const ok = G.tieneMaravilla(p, id); return `<button type="button" class="mv-ficha${ok ? ' ok' : ''}" data-mv="${id}"><canvas data-mv="${id}"></canvas><span><b>${MARAVILLA[id].nombre}</b>${MARAVILLA[id].corto}</span></button>`; }).join('');
+    pintarCartas(g);
+  }
+  $('maravillasGrid').addEventListener('click', e => { const b = e.target.closest('.mv-ficha'); if (b) mostrarAyuda('m_' + b.dataset.mv, p); });
+  // La cabeza encantada: de a una compra, cada CONF.maravillas.cabeza.cadaMs.
+  function compraSola() { return G.tieneMaravilla(p, 'cabeza') && !p.cabezaOff; }
+  let tCabeza = 0;
+  function tocaCabeza(ahora) {
+    if (!compraSola() || ahora - tCabeza < G.CONF.maravillas.cabeza.cadaMs) return;
+    tCabeza = ahora; const op = elegir(p); if (!op || !G.comprar(p, op)) return;
+    efectoVivo(); $('cabezaUlt').textContent = `Recién compró: ${op.nombre.toLowerCase()}`; ganchos.alComprarSola?.(op);
   }
   function gagsDePlata() {
     if (p.ganado >= 34) gagUnaVez('real', 'Tu granja juntó un real (34 maravedís). Con medio real se compraban los cuadernos de Cide Hamete en Toledo.');
@@ -198,9 +340,10 @@ export function montarTienda(root, ganchos = {}) {
     chimpance: () => 'Teclea letras al azar.',
     mandril: () => `Teclea ×${M.TIPOS.mandril.ritmo}${G.CONF.jefeFila ? ' y apura a su sector' : ''}.`,
     capuchino: () => 'Su sector gana más plata.',
-    macaco: op => (op.sec === 'palabras' ? 'Les muestra la frase a los aulladores.' : 'Les muestra la frase a los que teclean.'),
+    macaco: op => (op.sec === 'palabras' ? 'Les muestra la frase a los aulladores.' : 'Les muestra la primera línea a los que teclean.'),
     aullador: () => 'Grita palabras enteras.',
-    orangutan: () => 'Teclea parecido al castellano.',
+    orangutan: () => 'Se acuerda de lo que escribió, así que acierta más letras.',
+    memoria: () => 'Tus orangutanes se acuerdan de una letra más.',
     capataz: () => (G.CONF.reparto ? 'Te trae monos solo. Vos elegís cuáles.' : 'Te trae chimpancés solo.'),
     capatazP: () => 'Te trae aulladores solo.',
     gerente: () => 'Te trae capataces solo.',
@@ -209,7 +352,7 @@ export function montarTienda(root, ganchos = {}) {
   };
   function cuantos(op) {
     if (op.tipo) return p.sec[op.sec].monos[op.tipo] || 0;
-    return { banana: p.bananas, capataz: p.capataz, capatazP: p.capP, gerente: p.gerente, virrey: p.virrey }[op.id] ?? 0;
+    return { banana: p.bananas, capataz: p.capataz, capatazP: p.capP, memoria: p.sec.biblioteca.memoria, gerente: p.gerente, virrey: p.virrey }[op.id] ?? 0;
   }
   // F18a (D70): el número que salta. Reinicia la animación CSS aunque se compre dos veces seguidas.
   function saltar(el) { if (!el) return; el.classList.remove('salta'); void el.offsetWidth; el.classList.add('salta'); }
@@ -232,9 +375,9 @@ export function montarTienda(root, ganchos = {}) {
     const $$ = de('ingreso'), fr = de('proximo') ?? de('linea');
     if ($$) { const d = $$.despues - $$.antes; chip(d > 0, `Plata ${d > 0 ? '+' : '−'}${fmtCorto(Math.abs(d))}/s`); }
     if (fr && isFinite(fr.antes) && isFinite(fr.despues)) {
-      const x = Math.pow(10, fr.despues - fr.antes), pct = (x - 1) * 100, que = fr.clave === 'proximo' ? 'Próxima letra' : 'Frase';
-      if (x >= 2) chip(true, `${que} ×${fmtCorto(x)} más rápida`);
-      else if (Math.abs(pct) >= 0.1) chip(pct > 0, `${que} ${coma(String(+Math.abs(pct).toPrecision(2)))} % más ${pct > 0 ? 'rápida' : 'lenta'}`);
+      const x = Math.pow(10, fr.despues - fr.antes), pct = (x - 1) * 100, que = fr.clave === 'proximo' ? (G.porPalabras(p) ? 'Próxima palabra' : 'Próxima letra') : G.porPalabras(p) ? 'Renglón' : 'Frase';
+      const o = que === 'Renglón' ? 'o' : 'a'; if (x >= 2) chip(true, `${que} ×${fmtCorto(x)} más rápid${o}`);
+      else if (Math.abs(pct) >= 0.1) chip(pct > 0, `${que} ${coma(String(+Math.abs(pct).toPrecision(2)))} % más ${pct > 0 ? 'rápid' : 'lent'}${o}`);
     }
     for (const c of cambios) if (['capataces', 'mayordomos'].includes(c.clave)) chip(c.mejora, `${c.etq[0].toUpperCase()}${c.etq.slice(1)}: ${c.txt.split(' → ').pop()}`);
     const ct = de('contratos'); if (ct) chip(ct.mejora, ct.antes > 0 ? `Llegan ${Math.round(Math.abs(ct.despues / ct.antes - 1) * 100)} % ${ct.mejora ? 'más' : 'menos'} monos` : 'Empiezan a llegar monos');
@@ -253,7 +396,7 @@ export function montarTienda(root, ganchos = {}) {
     oficina: ['La oficina', 'deco', 'Con más ánimo, teclean más rápido.'],
   };
   const grupoDe = op => op.deco ? 'oficina' : op.sec ? (op.sec === 'palabras' ? 'palabras' : 'letras')
-    : op.id === 'capatazP' ? 'palabras' : op.id === 'capataz' && !G.CONF.reparto ? 'letras' : 'granja';
+    : op.id === 'memoria' ? 'letras' : op.id === 'capatazP' ? 'palabras' : op.id === 'capataz' && !G.CONF.reparto ? 'letras' : 'granja';
   const cajas = new Map();
   function armarGrupos() {
     for (const [k, [titulo, ayuda, sub]] of Object.entries(GRUPOS)) {
@@ -326,7 +469,7 @@ export function montarTienda(root, ganchos = {}) {
     caja.hidden = !ver; if (!ver) return;
     if (!$('repFilas').firstChild) armarReparto();
     const trae = G.traePorSeg(p), tot = G.REPARTIBLES.reduce((a, t) => a + (p.rep[t] || 0), 0);
-    $('repResumen').innerHTML = `Elegí qué monos traen tus ${fmtCorto(p.capataz)} capataces.` +
+    $('repResumen').innerHTML = (p.capataz === 1 ? 'Elegí qué monos trae tu capataz.' : `Elegí qué monos traen tus ${fmtCorto(p.capataz)} capataces.`) +
       (tot ? '' : ' <span class="aviso">Con todo en cero, no traen a nadie.</span>');
     for (const fila of $('repFilas').children) {
       const t = fila.dataset.t, w = p.rep[t] || 0, r = trae[t] || 0, inp = fila.querySelector('input');
@@ -342,18 +485,17 @@ export function montarTienda(root, ganchos = {}) {
   let leyAbierta = false;
   $('leyTexto').addEventListener('toggle', e => { if (e.target.matches('details.law-mate')) leyAbierta = e.target.open; }, true);
   function dibujarLey() {
-    const k = Math.min(p.mejor + 1, G.L), lgK = G.lgTasa(p, k), lgL = G.lgTasa(p, G.L);
+    const pal = G.porPalabras(p), k = G.proximo(p), tot = G.largo(p), lgK = G.lgTasa(p, k), lgL = G.lgTasa(p, tot);
     let R = 0, Rw = 0; for (const h of G.hojas(p)) { R += h.R; Rw += h.Rw; }
     const f = (a, b) => `<div class="fila"><span>${a}</span><b>${b}</b></div>`;
     const ic = G.indiceCervantes(p);
     const html =
-      (p.mejor < G.L ? f(`Próxima letra${botonAyuda('espera', 'se espera en')}`, `en ${fmtEsperaLg(lgK)}`) +
-        '' : f('La línea', '¡escrita!')) +
-      f(`La frase entera`, `en ${fmtEsperaLg(lgL)}`) +
+      (p.mejor < tot ? f(`${pal ? 'Próxima palabra' : 'Próxima letra'}${botonAyuda('espera', 'se espera en')}`, `en ${fmtEsperaLg(lgK)}`) +
+        f(pal ? 'El renglón entero' : 'La frase entera', `en ${fmtEsperaLg(lgL)}`) : f(pal ? 'El renglón' : 'La línea', '¡escrita!')) +
       // las tasas y los índices, plegados (como «Para matemáticos» en la pizarra); abierto o cerrado se conserva al redibujar
       `<details class="law-mate"${leyAbierta ? ' open' : ''}><summary>Para matemáticos</summary>` +
-      (p.mejor < G.L ? f(`Próximo comienzo: tasa λ${botonAyuda('lambda', 'la tasa λ')}`, `${fmtLg(lgK)} por segundo`) : '') +
-      f(`La línea entera: tasa λ${botonAyuda('lambda', 'la tasa λ')}`, `${fmtLg(lgL)} por segundo`) +
+      (p.mejor < tot ? f(`Próximo comienzo: tasa λ${botonAyuda('lambda', 'la tasa λ')}`, `${fmtLg(lgK)} por segundo`) : '') +
+      f(`${pal ? 'El renglón entero' : 'La línea entera'}: tasa λ${botonAyuda('lambda', 'la tasa λ')}`, `${fmtLg(lgL)} por segundo`) +
       f(`Letras por segundo${botonAyuda('letras', 'letras por segundo')}`, fmtNum(R)) +
       (Rw > 0 ? f(`Palabras gritadas por segundo${botonAyuda('palabrasSeg', 'palabras gritadas')}`, fmtNum(Rw)) : '') +
       f(`Índice Cervantes${botonAyuda('cervantes', 'el Índice Cervantes')}`, isFinite(ic) ? coma(ic.toFixed(2)) : '—') +
@@ -366,13 +508,14 @@ export function montarTienda(root, ganchos = {}) {
   function dibujarBorrador() {
     const req = G.requisito(p), lg = p.ganado > 0 ? Math.log10(p.ganado) : 0;
     // (2026-12-25) tres renglones y la barra; el porqué y el cuándo, en su «?».
-    const hoy = Math.pow(G.releerDe(p), p.mejor);
+    // lo que suma ESTE borrador (desde la segunda edición la primera línea ya está releída entera: no se promete otra vez)
+    const suma = Math.pow(G.releerDe(p), Math.max(0, Math.min(G.L, p.mejor) - (p.releidas || 0)));
     const txt = `<div>Empezás de nuevo, pero más fuerte.</div>` +
       `<div class="borr-r"><span class="mal">Perdés</span><span>la plata, los monos y las bananas</span></div>` +
-      `<div class="borr-r"><span class="bien">Ganás</span><span><b>1 tinta</b> y ritmo <b>×${coma(hoy.toFixed(2))}</b></span></div>` +
+      `<div class="borr-r"><span class="bien">Ganás</span><span><b>1 de tinta</b>${suma > 1.001 ? ` y los monos teclean <b>×${coma(suma.toFixed(2))}</b>` : ''}</span></div>` +
       `<div class="fila"><span>Ganado</span><b>${fmtCorto(p.ganado)} de ${fmtCorto(Math.pow(10, req))}</b></div>`;
     if ($('borrTexto').dataset.html !== txt) { $('borrTexto').innerHTML = txt; $('borrTexto').dataset.html = txt; }
-    $('borrBarra').style.width = `${Math.min(100, 100 * lg / req)}%`;
+    $('borrBarra').style.width = `${Math.min(100, 100 * Math.pow(10, lg - req))}%`;
     { const ok = G.puedeTirar(p); $('tirar').disabled = !ok; if (ok && !$('tirar')._ok) avisarPestana('borrador'); $('tirar')._ok = ok;
       if (ok && !gags.cartelBorrador) { gags.cartelBorrador = true; mostrarCartel('borrador'); } }
     const mt = $('mejorasTinta');
@@ -392,9 +535,9 @@ export function montarTienda(root, ganchos = {}) {
   });
   $('tirar').addEventListener('click', () => {
     if (!G.puedeTirar(p)) return;
-    if (!gags.tiroAntes && !confirm('Tirar el borrador: se pierden los maravedís, los monos y los capataces. Quedan el mejor comienzo y 1 tinta. ¿Seguro?')) return;
+    if (!gags.tiroAntes && !confirm('Tirar el borrador: perdés la plata, los monos, las bananas y los capataces. Te quedan lo que ya escribieron y 1 de tinta. ¿Seguro?')) return;
     gags.tiroAntes = true;
-    G.tirarBorrador(p); medir('borrador_tirado_' + p.borradores.length);
+    G.tirarBorrador(p); ganchos.cobroSala?.(); medir('borrador_tirado_' + p.borradores.length);
     anotar(`Borrador tirado (van ${p.borradores.length}). Una gota de tinta para la próxima versión.`, 'bien');
     if (p.borradores.length === 1) anotar('Cervantes también tachaba. Y escribía con la derecha: la izquierda le quedó inútil en Lepanto.', 'gag');
     dibujar(); guardar();
@@ -416,17 +559,19 @@ export function montarTienda(root, ganchos = {}) {
   $('borrarPartida').addEventListener('click', () => {
     if (!confirm('Borrar la partida guardada y empezar de cero. Esto no se puede deshacer. ¿Seguro?')) return;
     localStorage.removeItem(CLAVE); medir('partida_borrada');
-    if (ganchos.alBorrar) { arrancar(true); dibujarLogros(); dibujarAlbum(); pestana('comprar'); ganchos.alBorrar(); } else location.replace(location.pathname);
+    if (ganchos.alBorrar) { arrancar(true); ganchos.cobroSala?.(); capV = null; dibujarLogros(); dibujarMaravillas(); dibujarAlbum(); pestana('comprar'); ganchos.alBorrar(); } else location.replace(location.pathname);
   });
 
   // ---------------- Dibujo ----------------
   function dibujarComienzo() {
-    const L = M.LINEA, k = p.mejor;
+    const L = G.frase(p), k = Math.min(p.mejor, L.length);
     const nueva = ultimaNueva && performance.now() - ultimaNueva.t < 1500 ? ultimaNueva : null;
     const ya = nueva ? L.slice(0, nueva.desde) : L.slice(0, k);
     const html = `<span class="ya">${ya}</span>` + (nueva ? `<span class="nueva">${L.slice(nueva.desde, k)}</span>` : '') +
       `<span class="falta">${L.slice(k).replace(/ /g, '·')}</span>`;
-    if ($('comienzo').innerHTML !== html) $('comienzo').innerHTML = html;
+    $('comienzo').classList.toggle('renglon', G.porPalabras(p));
+    if ($('comienzo')._h !== html) { $('comienzo').innerHTML = html; $('comienzo')._h = html; }
+    if (tRenglon && !ultimaNueva && performance.now() - tRenglon > 2500) { $('festejo').textContent = ''; tRenglon = 0; }
     if (!nueva && ultimaNueva) { $('festejo').textContent = ''; ultimaNueva = null; }
   }
   function dibujarDiario() {
@@ -436,7 +581,7 @@ export function montarTienda(root, ganchos = {}) {
   function dibujar() {
     $('plata').textContent = fmtCorto(p.plata);
     const ing = G.ingreso(p);
-    $('ingreso').textContent = `${ing >= 0 ? '+' : ''}${fmtCorto(ing)}/s`; $('ingreso').title = 'En promedio: las palabras pagan a saltos y los sueldos se pagan juntos en el jornal';
+    $('ingreso').textContent = `${ing >= 0 ? '+' : ''}${fmtCorto(ing)}/s`; $('ingreso').title = 'En promedio: ya están descontados los sueldos';
     $('ingreso').className = ing >= 0 ? 'tenue' : 'mal';
     $('tinta').textContent = fmtCorto(p.tinta); $('tinta-caja').hidden = !(p.tinta > 0 || p.borradores.length); // antes del primer borrador no dice nada
     const j = $('jornal');
@@ -444,17 +589,17 @@ export function montarTienda(root, ganchos = {}) {
       const f = Math.ceil(G.jornalFalta(p)), monto = G.jornalProx(p);
       j.textContent = `${fmtCorto(monto)} en ${Math.floor(f / 60)}:${String(f % 60).padStart(2, '0')}`;
       j.className = p.plata < monto ? 'mal' : 'tenue';
-      const txt = 'Sueldos por jornal: ' + G.sueldosDetalle(p).map(x => `${fmtCorto(Math.floor(x.n))} ${nombreDe(x.quien, x.n)} ${fmtCorto(x.jornal)}`).join(' · ');
+      const txt = `Cada ${G.CONF.jornal / 60} minutos: ` + G.sueldosDetalle(p).map(x => `${fmtCorto(Math.floor(x.n))} ${nombreDe(x.quien, x.n)} ${fmtCorto(x.jornal)}`).join(' · ');
       if ($('sueldos').textContent !== txt) $('sueldos').textContent = txt;
     }
-    dibujarComienzo(); dibujarTienda(); dibujarReparto(); dibujarLey(); dibujarBorrador();
+    dibujarComienzo(); dibujarLibro(); dibujarTienda(); dibujarReparto(); dibujarLey(); dibujarBorrador();
   }
 
   // ---------------- Arranque ----------------
   function arrancar(deCero = false) {
     const guardado = !deCero && cargar();
     if (!guardado) {
-      p = G.primeraPartida(); diario = []; gags = {}; medir('partida_iniciada');
+      sinLibro = 0; p = G.primeraPartida(); diario = []; gags = {}; medir('partida_iniciada');
       anotar(`Una sala vacía, una máquina de escribir y ${fmtCorto(p.plata)} maravedís. Comprá el primer chimpancé: la meta es el Quijote entero. Empezamos por la primera línea.`);
       // la bienvenida: siempre que se empieza de cero a mano; la primera vez, si nunca se vio (después de que la
       // pantalla se reinicia y los monos se van: ~1,6 s)
@@ -463,11 +608,13 @@ export function montarTienda(root, ganchos = {}) {
     dibujarDiario(); dibujar();
   }
   arrancar();
+  // la edición quedó lista con el juego cerrado (o la partida es vieja y ya tenía la línea): se avisa al entrar
+  if (p.lista && !p.completo) setTimeout(() => { if (p.lista) ganchos.alMeta?.(p.edicion); setTimeout(cartelEdicion, 5000); }, 2500);
 
   // ---------------- Logros (2026-12-12) ----------------
   // Al arrancar se marcan sin festejo los que la partida ya cumplía; después, cada uno sale con su aviso y queda en la grilla.
   let tLogros = 0;
-  revisarLogros(p); dibujarLogros();
+  revisarLogros(p); dibujarLogros(); dibujarMaravillas();
   partidaDe = () => p;
   function logro(l) {
     anotar(`🏅 Logro${l.nivel === 'platino' ? ' de PLATINO' : ` de ${l.nivel}`}: «${l.nombre}». Maravedís ×${coma(String(G.CONF.logro))} (van ×${coma(multLogros(p).toFixed(2))}).`, 'gag');
@@ -507,24 +654,34 @@ export function montarTienda(root, ganchos = {}) {
   // mismo títere de la sala (retrato.js), en su pose.
   function dibujarFamosos() {
     const g = $('famososGrid'); if (!g) return;
-    const n = cuantosFamosos(p), k = FAMOSOS.map(f => +G.tieneFamoso(p, f.id)).join('');
+    const n = cuantosFamosos(p), k = FAMOSOS.map(f => (G.tieneFamoso(p, f.id) ? 1 : G.famosoAbierto(p, f.id) ? 0 : 'x')).join('');
     $('famososRes').textContent = `${n} de ${FAMOSOS.length}`;
-    if (g._k !== k) { if (g._k != null) avisarPestana('coleccion'); g._k = k;
+    if (g._k !== k) { if (g._k != null && n > (g._n || 0)) avisarPestana('coleccion'); g._k = k; g._n = n;
       g.innerHTML = FAMOSOS.map(f => { const ok = G.tieneFamoso(p, f.id);
-        return `<button type="button" class="famoso${ok ? ' ok' : ''}" data-famoso="${f.id}"><canvas data-f="${f.id}"></canvas><div><b>${ok ? f.nombre : '???'}</b><span>${ok ? f.poder() : f.pista}</span></div></button>`; }).join(''); }
+        return `<button type="button" class="famoso${ok ? ' ok' : ''}" data-famoso="${f.id}"><canvas data-f="${f.id}"></canvas><div><b>${ok ? f.nombre : '???'}</b><span>${ok ? f.poder() : `${desdeCuando(p, f)} ${f.pista}`}</span></div></button>`; }).join(''); }
     // el retrato se arma cuando la ficha se ve (con el panel cerrado el canvas mide 0)
     const faltan = [...g.querySelectorAll('canvas:not(.listo)')].filter(cv => cv.clientWidth > 0);
     if (faltan.length) { for (const cv of faltan) cv.classList.add('listo'); import('./retrato.js').then(r => { for (const cv of faltan) r.retrato(cv, { esp: cv.dataset.f, anim: 'parado' }).then(ok => ok || cv.classList.remove('listo')); }); }
   }
 
-  let ult = performance.now();
+  if (LIBRO.listo && p.renglon > 0) capV = capitulo(p.renglon - 1).k;
+  let ult = performance.now(), tLibro = ult + 1500; // el libro (0,8 MB) se baja en un rato libre; con el libro ya empezado, la página lo espera
   setInterval(() => {
     const ahora = performance.now(), dt = (ahora - ult) / 1000 * VEL; ult = ahora;
-    // si la compu durmió, se pone al día igual (como sin conexión), en a lo sumo 20.000 pasos
-    const nuevas = correrTiempo(dt, Math.max(0.1, Math.min(60, dt / 20), dt / 20000));
+    if (sinLibro) { // falta el libro: no corre el tiempo (se perdería lo escrito); se reintenta y se pone al día de una
+      if (ahora > tLibro) { tLibro = ahora + 5000; cargarLibro().then(ok => { if (!ok || !sinLibro) return; const d = sinLibro; sinLibro = 0; capV = capitulo(p.renglon - 1).k; ult = performance.now(); ponerseAlDia(d); dibujar(); guardar(); }); }
+      ganchos.cobroSala?.(); return;
+    }
+    // si la compu durmió, se pone al día igual (como sin conexión), en a lo sumo 10.000 pasos
+    const nuevas = dt > 20 ? pasarRato(dt, Math.max(1, dt / 10000)).nuevas : correrTiempo(dt, Math.max(0.1, dt / 20));
     const c = ganchos.cobroSala?.();
     if (c && (c.pagado || c.esperado)) { const d = c.pagado - c.esperado; p.plata = Math.max(0, p.plata + d); p.ganado = Math.max(0, p.ganado + d); }
-    if (nuevas > 0) festejar(nuevas);
+    if (dt <= 20 && document.visibilityState === 'hidden' && G.tieneMaravilla(p, 'molino')) { tMolino += dt; if (tMolino >= G.CONF.maravillas.molino.cadaS) { tMolino = 0; G.tomarDorada(p, true); } }
+    tocaCabeza(ahora);
+    const imp = p.impresos || 0; p.impresos = 0;
+    if (nuevas > 0 && G.indice(p) === 0) festejar(nuevas);
+    if (imp > 0) festejarRenglones(imp); else if (nuevas > 0 && G.indice(p) > 0) festejar(nuevas);
+    if (!LIBRO.listo && ahora > tLibro) { tLibro = ahora + 20000; cargarLibro().then(ok => { if (ok) { capV = null; dibujar(); } }); }
     gagsDePlata();
     if (ahora - (tLogros || 0) > 1000) { tLogros = ahora; for (const l of revisarLogros(p)) logro(l); dibujarAlbum(); dibujarFamosos(); }
     dibujar();
@@ -538,8 +695,8 @@ export function montarTienda(root, ganchos = {}) {
 
   // Para la sala, los tests y la consola. cargarPartida: pone una partida (estado de prueba) y la guarda.
   return {
-    get p() { return p; }, G, guardar, dibujar, anotar, pestana,
-    cargarPartida(q) { p = G.prepararPartida(q); dibujar(); guardar(); },
+    get p() { return p; }, G, guardar, dibujar, anotar, pestana, leer, volar, abrirPublicar,
+    cargarPartida(q) { p = G.prepararPartida(q); capV = LIBRO.listo && p.renglon > 0 ? capitulo(p.renglon - 1).k : null; ultimaNueva = null; dibujarMaravillas(); dibujar(); guardar(); },
   };
 }
 
@@ -622,13 +779,15 @@ const COLAS = new WeakMap();
 // (2026-12-25) mientras pasea un famoso, los logros esperan en la fila; el aviso de que llegó el famoso sale igual.
 let esperar = () => false;
 export const logrosEsperan = fn => { esperar = fn; };
-export function avisoLogro(donde, l) {
+export function avisoLogro(donde, l, sonar) {
   const c = COLAS.get(donde) || { fila: [], activo: false }; COLAS.set(donde, c);
+  if (sonar) c.sonar = sonar; // suena cuando el aviso sale, no cuando se gana
   c.fila.push(l); if (!c.activo) siguienteLogro(donde, c);
 }
 function siguienteLogro(donde, c) {
   if (!c.fila.length) { c.activo = false; return; }
   c.activo = true;
+  if (donde.querySelector('.ceremonia, .vuelo')) { setTimeout(() => siguienteLogro(donde, c), 400); return; } // con la ceremonia, todos esperan
   const i = esperar() ? c.fila.findIndex(x => x.famoso) : 0;
   if (i < 0) { setTimeout(() => siguienteLogro(donde, c), 400); return; }
   const [l] = c.fila.splice(i, 1);
@@ -640,7 +799,7 @@ function siguienteLogro(donde, c) {
   const titulo = l.famoso ? '¡Llegó un famoso!' : l.nivel === 'platino' ? '¡PLATINO!' : `¡Logro de ${l.nivel || 'oro'}!`;
   d.innerHTML = `<span class="medalla ok" style="--med:url(${medallaURL(true, l.nivel || 'oro')})"></span><span><small>${titulo}</small><b>${l.nombre}</b><em>${l.desc}</em><i class="toca">tocá para ver</i></span>`;
   d.addEventListener('click', e => { e.stopPropagation(); l.famoso ? mostrarFamoso(FAMOSO[l.id]) : mostrarLogro(l); });
-  donde.append(d);
+  donde.append(d); if (!l.famoso) c.sonar?.();
   let fin = performance.now() + ms + 50;
   const mirar = () => { if (d.matches(':hover')) { fin = performance.now() + 900; d.style.animationPlayState = 'paused'; } else d.style.animationPlayState = '';
     if (performance.now() >= fin) { d.remove(); siguienteLogro(donde, c); } else setTimeout(mirar, 150); };

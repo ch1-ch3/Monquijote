@@ -5,6 +5,7 @@
 // La parte sin DOM (vistos, yaVisto, marcarVisto) la usan los tests con un almacén falso.
 
 import { LINEA } from './modelo.js';
+import { CONF } from './granja.js';
 import { N } from '../engine.js';
 
 export const CLAVE_BASE = 'monkijote.incremental.v1';
@@ -37,15 +38,15 @@ export const CARTELES = {
     paginas: () => [
       { titulo: '¡Bienvenido a Monquijote!', epoca: 'El juego donde unos monos escriben el Quijote. O lo intentan.',
         corto: 'Un teorema dice que un mono tecleando al azar, con tiempo infinito, escribe el Quijote.',
-        puntos: ['Vos no tenés tiempo infinito.', 'Tenés una granja, unos maravedís y nada que perder.', `Primera prueba: que escriban <b>${LINEA}</b>.`] },
+        puntos: ['Vos no tenés tiempo infinito.', 'Tenés una granja, unos maravedís y 95.110 renglones por delante.', `Primera prueba: que escriban <b>${LINEA}</b>.`] },
       { titulo: 'Las cuentas', epoca: 'Spoiler: no dan.',
         corto: 'Que un mono la escriba de corrido, en un solo intento, tiene esta chance:', numero: `1 en ${CHANCE.uno}`,
         puntos: [`Tecleando sin parar: ${CHANCE.anios}, ${CHANCE.universos} la edad del universo.`, 'Que este juego saliera sin errores era igual de probable. Lo programó un mono.'] },
-      { titulo: 'Cómo se le gana al azar', epoca: 'Con trampa no. Con más monos.',
-        corto: 'Más monos, más rápido, más suerte. Así de científico.',
-        puntos: ['<b>Comprá monos</b>: cada uno es un intento más por segundo.', '<b>Bananas</b>: teclean más rápido. No preguntes cómo.', '<b>La ley</b> te dice cuánto falta. Nunca miente (los monos sí).'] },
+      { titulo: 'Cómo se le gana al azar', epoca: 'Con muchos monos.',
+        corto: 'Teniendo muchos monos, y que tecleen rápido.',
+        puntos: ['<b>Comprá monos</b>: cada uno es un intento más por segundo.', '<b>Bananas</b>: teclean más rápido. No preguntes cómo.', 'En el panel <b>La ley</b> ves cuánto falta para que salga la frase.'] },
       { titulo: '¿Aceptás el desafío?', epoca: 'Lo último, antes de soltar a los monos.',
-        corto: 'En la sala pasan cosas. Lo que tiene <b>?</b> se explica solo.',
+        corto: 'Si no entendés algo, tocá el <b>?</b> que tiene al lado.',
         puntos: ['La <b>banana dorada</b>: tocala rápido y todos teclean más.', 'La <b>fiesta</b>: el botón «Fiesta» de abajo se llena solo con las palabras que cobran los monos de la sala. Cuando late, tocalo.', 'Hay <b>monos famosos</b> escondidos. No te decimos cuáles.'] },
     ],
   },
@@ -66,16 +67,28 @@ export const CARTELES = {
     mono: { esp: 'chimpance', anim: 'tirar#bollo', variar: true },
     corto: 'Tirar el borrador es empezar la granja de nuevo, pero más fuerte que la vez anterior.',
     puntos: [
-      '<b>Perdés</b>: maravedís, monos, bananas y reclutadores.',
+      '<b>Perdés</b> la plata, los monos, las bananas, los capataces, los mayordomos y los virreyes.',
       '<b>Te quedás</b>: el mejor comienzo, los logros, los famosos, los adornos y una gota de <b>tinta</b>.',
-      '<b>Por qué conviene</b>: la tinta compra mejoras para siempre, y cada letra del mejor comienzo «releída» hace teclear más rápido a toda la granja nueva.',
+      'Con la tinta comprás mejoras que duran hasta que publicás. Además, por cada letra que ya salió, los monos nuevos teclean un poco más rápido.',
       '<b>Cuándo</b>: cuando la granja crece muy lento. Cada borrador pide 10 veces más que el anterior. Está en la pestaña «Borrador».',
     ],
   },
+  // Las ediciones (2026-12-28): sale la primera vez que hay algo para publicar.
+  edicion: {
+    titulo: 'Ya podés publicar', epoca: 'Es un renglón solo, pero por algo se empieza.',
+    mono: { esp: 'chimpance', anim: 'aplaudir#0', variar: true }, globo: '¡UH UH! ¡AH AH!',
+    corto: 'Los monos terminaron la primera edición. Si la publicás, empezás la granja de nuevo, mucho más fuerte.',
+    puntos: [
+      '<b>Qué perdés</b>: la plata, los monos, los capataces, la tinta y lo que compraste con ella.',
+      `<b>Qué ganás</b>: los monos teclean ×${CONF.ediciones.ritmo} y las palabras pagan ×${CONF.ediciones.plata}, para siempre. Y otra vez con cada edición.`,
+      '<b>Además</b> elegís un objeto del Quijote. Queda en la sala y te ayuda con algo.',
+      'Lo que ya escribieron no se borra. Siguen desde ahí.',
+    ],
+  },
   reparto: {
-    titulo: 'El Reparto',
-    epoca: 'Los capataces traían cualquier mono. Se terminó: ahora elegís vos.',
-    corto: 'Los capataces traen contratos, y vos decidís para qué especie.',
+    titulo: 'Reparto',
+    epoca: 'Ya tenés un capataz, que te trae monos solo.',
+    corto: 'Vos elegís qué monos traen los capataces.',
     puntos: [
       'Mové las barras del Reparto, en la tienda.',
       'El <b>mandril</b> apura, el <b>capuchino</b> da plata, el <b>aullador</b> grita palabras y el <b>chimpancé</b> es barato.',
@@ -106,7 +119,7 @@ function sello() {
       <circle cx="50" cy="50" r="40" stroke-width="1.2"/>
       <circle cx="50" cy="50" r="26" stroke-width="1.2"/>
       <text font-size="10.5" letter-spacing="1.4" fill="currentColor" stroke="none" font-family="Georgia, 'Times New Roman', serif">
-        <textPath href="#giro${k}">MONKIJOTE · LA GRANJA · 1605 ·</textPath></text>
+        <textPath href="#giro${k}">MONQUIJOTE · LA GRANJA · 1605 ·</textPath></text>
       <text x="50" y="61" text-anchor="middle" font-size="32" fill="currentColor" stroke="none" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">M</text>
     </g>
   </svg>`;
@@ -119,7 +132,7 @@ function sello() {
 // paginas (2026-12-16, la bienvenida): [{ titulo, epoca, html }], de a una; el botón dice botonSig hasta la última (que
 // dice boton) y el sello cae recién al llegar a la última (firmás). Con ◄ se vuelve.
 const cabeza = (titulo, epoca, i) => `<h2${i ? '' : ' id="cartel-titulo"'}>${titulo}</h2>${epoca ? `<p class="epoca">${epoca}</p>` : ''}<hr>`;
-export function abrirPergamino({ titulo, epoca = '', html, globo = '¡uh-uh!', boton = 'Acatar', clase = '', demora = 1400, alCerrar, mono, paginas = null, botonSig = 'Siguiente ►' }) {
+export function abrirPergamino({ titulo, epoca = '', html, globo = '¡uh-uh!', boton = 'Entendido', clase = '', demora = 1400, alCerrar, mono, paginas = null, empezar = 0, botonSig = 'Siguiente ►' }) {
   if (document.querySelector('.cartel-fondo')) return null;
   const fondo = document.createElement('div');
   fondo.className = `cartel-fondo ${clase}`.trim();
@@ -157,11 +170,12 @@ export function abrirPergamino({ titulo, epoca = '', html, globo = '¡uh-uh!', b
   const avanzar = () => (paginas && hoja < paginas.length - 1 ? ir(hoja + 1) : cerrar());
   const tecla = e => {
     if (e.key === 'Escape') cerrar();
-    else if (e.key === 'Enter' || (paginas && e.key === 'ArrowRight')) { e.preventDefault(); avanzar(); }
+    else if (e.key === 'Enter' && e.target !== btn && e.target.closest?.('.cartel-fondo button')) return; // otro botón del pergamino: que haga lo suyo
+    else if (e.key === 'Enter' || (paginas && e.key === 'ArrowRight')) { e.preventDefault(); btn.click(); }
     else if (paginas && e.key === 'ArrowLeft') ir(hoja - 1);
   };
   btn.addEventListener('click', avanzar);
-  if (paginas) { fondo.querySelector('.hojas .ant').addEventListener('click', () => ir(hoja - 1)); ir(0); }
+  if (paginas) { fondo.querySelector('.hojas .ant').addEventListener('click', () => ir(hoja - 1)); ir(empezar); }
   fondo.addEventListener('click', e => { if (e.target === fondo) cerrar(); });
   addEventListener('keydown', tecla);
   btn.focus();

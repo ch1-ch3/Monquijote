@@ -38,8 +38,8 @@ export const TIPOS = {
 };
 
 // Bits por letra que le cuesta al orangután acertar la siguiente letra de un texto castellano según su memoria k.
-// ESTIMADO (orden de magnitud de las medidas tipo Shannon). Se reemplaza midiendo n-gramas sobre el Quijote (DISENO §7).
-export const BITS_MEMORIA = [Math.log2(N), 3.3, 2.8, 2.4, 2.0];
+// Medido sobre el Quijote entero (tools/gen_libro.mjs, 2026-12-28): entropía condicional con k letras de memoria.
+export const BITS_MEMORIA = [Math.log2(N), 3.042, 2.576, 2.135, 1.802];
 
 // q de un sector según cuántos macacos tiene: cada uno convence a un 35 % de los que faltan.
 export const qMacacos = n => 1 - Math.pow(0.65, n);
@@ -110,6 +110,20 @@ export function lgPrefijoPalabras(q, k) {
     if (ult) lg += Math.log10(sumaP(w => w.startsWith(ult), q));
   }
   cache.set(key, lg);
+  return lg;
+}
+
+// Ediciones (2026-12-28): la tasa de un renglón del libro (js/incremental/libro.js: d) hasta su palabra j. Palabras: cada
+// una sale con probabilidad q/F + (1 − q)/V (el cartel deja las F que se escriben con las letras del renglón; sin mirarlo,
+// cualquiera de las V del vocabulario). Letras: el mismo cartel de siempre (la primera línea, enmarcada). Exacto.
+export function lgTasaRenglon(h, d, j, V) {
+  let lg = -Infinity;
+  if (h.Rw > 0) lg = Math.log10(h.Rw) + j * Math.log10(h.q / d.F + (1 - h.q) / V);
+  if (h.R > 0) {
+    let b = Math.log10(h.R); const n = d.acum[j - 1], orang = Math.pow(2, -BITS_MEMORIA[h.memoria]);
+    for (let i = 0; i < n; i++) { let p = 0; for (const m of h.letras) p += m.r / h.R * (m.t === 'orangutan' ? orang : pTecla(d.n[i], h.q, h.teclado)); b += Math.log10(p); }
+    lg = lgSuma(lg, b);
+  }
   return lg;
 }
 

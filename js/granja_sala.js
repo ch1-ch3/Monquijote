@@ -20,6 +20,8 @@ import * as G from './incremental/granja.js';
 import { repartir, ESPECIES_SALA, LUGARES } from './incremental/asientos.js';
 import { fmtEntero, fmtNum, fmtCorto } from './incremental/formato.js';
 import { botonAyuda } from './incremental/ayudas.js';
+import { LIBRO, renglon } from './incremental/libro.js';
+import { Maravillas } from './maravillas_sala.js';
 import { mostrarCartel } from './incremental/cartel.js';
 
 const ENTRADA = { x: 320, y: 372 };          // la puerta (la misma de los eventos y del jefe)
@@ -190,6 +192,7 @@ export class GranjaSala {
     c.innerHTML = `<div class="canto" style="transform:${tablaEnPared('canto')}"></div><div class="tabla" style="transform:${tablaEnPared('tabla')}">`
       + `<span class="t">La granja de afuera${botonAyuda('afuera', 'la granja de afuera')}</span><span class="n"></span> <span class="m">monos</span></div>`;
     stage.append(c);
+    this.maravillas = new Maravillas({ stage, sala: this, cue }); // 2026-12-28: la prensa y los objetos del Quijote
   }
 
   // Entra en modo granja con la partida p. animar: los que faltan entran caminando (si no, aparecen sentados).
@@ -250,6 +253,7 @@ export class GranjaSala {
     this.hp = G.hojas(p)[0]?.plata ?? 1; this.mp = G.multPlata(p);
     this._jornal(p, now);
     this._cartel(r);
+    this.maravillas.sincronizar(p);
   }
 
   // Cada cuadro: los que terminaron de caminar se sientan y salen los de la cola.
@@ -277,6 +281,7 @@ export class GranjaSala {
     this._dorada(now);
     this._fiesta(now);
     this._famosos(now);
+    this.maravillas.cuadro(now);
     // el pelaje lo pone la especie: si un evento (el Quijote) cambió el mono del lugar, al sentarse vuelve el de la granja
     if ((this._n = (this._n || 0) + 1) % 30 === 0) for (const [id, L] of this.lug.entries()) {
       if (L.estado !== 'sentado') continue;
@@ -319,10 +324,10 @@ export class GranjaSala {
   _dorada(now) {
     const p = this.p; if (!p) return;
     const D = G.CONF.dorada, b = this.dor;
-    if (b) { if (now >= b.fin) { this._sacarDorada(false); p.monoRacha = 0; } else b.el.classList.toggle('apurada', now > b.fin - 3000); }
+    if (b) { if (now >= b.fin) this._seVaDorada(now); else b.el.classList.toggle('apurada', now > b.fin - 3000); }
     else {
       this.proxDor ??= now + D.primera * 1000;
-      if (now >= this.proxDor && document.visibilityState === 'visible') this.ponerDorada(now);
+      if (now >= this.proxDor && document.visibilityState === 'visible' && !this.stage.querySelector('.ceremonia, .vuelo')) this.ponerDorada(now);
     }
     this._frenesi();
   }
@@ -351,13 +356,19 @@ export class GranjaSala {
     G.tomarDorada(this.p);
     // Mono (el maestro de kung fu) se fija en los reflejos: en menos de 1 s, varias seguidas
     const Fm = G.CONF.famosos.mono, p = this.p; p.monoRacha = now - this.dor.t0 < Fm.rapidoMs ? (p.monoRacha || 0) + 1 : 0;
-    if (p.monoRacha >= Fm.seguidas && !G.tieneFamoso(p, 'mono')) this._llega('mono', now + 1500);
+    if (p.monoRacha >= Fm.seguidas && !G.tieneFamoso(p, 'mono') && G.famosoAbierto(p, 'mono')) this._llega('mono', now + 1500);
     this._ritmos(this.p);              // los de la sala aceleran ya, sin esperar el próximo tic
     this.cue('frenesi', this.dor.id);
     this._festejo(12, now);
     this._sacarDorada(true);
     this.alDorada?.(); this.alTomarDorada?.();
     return true;
+  }
+  // Se está por ir sin que la toques: si está el molino de viento, la ataja (frenesí igual, pero no cuenta como tocada).
+  _seVaDorada(now) {
+    const p = this.p, mol = G.tieneMaravilla(p, 'molino'), id = this.dor.id; p.monoRacha = 0;
+    this._sacarDorada(mol); if (!mol) return;
+    G.tomarDorada(p, true); this._ritmos(p); this.maravillas.activar('molino', 2200); this.cue('molino', id); this._festejo(6, now); this.alDorada?.(); this.alAtajar?.();
   }
   _sacarDorada(tomada) {
     const el = this.dor?.el; this.dor = null; if (!el) return;
@@ -375,20 +386,20 @@ export class GranjaSala {
     }
     const p = this.p; if (!p) return;
     this._carteleria();
-    const C = G.CONF.famosos, tiene = id => G.tieneFamoso(p, id);
+    const C = G.CONF.famosos, tiene = id => G.tieneFamoso(p, id), falta = id => !tiene(id) && G.famosoAbierto(p, id); // falta: todavía no llegó y esta edición ya lo permite
     if (this._espera && now >= this._espera.t) { const q = this._espera; this._espera = null; this._llega(q.id, now); }
     if (now - (this._tFam || 0) > 500) { // las condiciones, dos veces por segundo
       this._tFam = now;
       if (!tiene('adivino') && p.mejor >= C.adivino.comienzo) this._llega('adivino', now);
-      if (!tiene('cesar') && ESPECIES_SALA.every(t => G.cuantosEsp(p, t) >= C.cesar.minimo)) this._llega('cesar', now);
+      if (falta('cesar') && ESPECIES_SALA.every(t => G.cuantosEsp(p, t) >= C.cesar.minimo)) this._llega('cesar', now);
       // (2026-12-16) los nuevos: Donkey Kong (bananas doradas tocadas), Rafiki (primer borrador), Mojo Jojo (una huelga)
       // (2026-12-17, pedido del usuario) Harambe, fuera
-      if (!tiene('dk') && (p.doradas || 0) >= C.dk.doradas) this._llega('dk', now);
-      if (!tiene('rafiki') && (p.borradores?.length || 0) >= 1) this._llega('rafiki', now);
-      if (!tiene('mojo') && (p.huelgas || 0) >= 1) this._llega('mojo', now);
+      if (falta('dk') && G.enEdicion(p, 'doradas') >= C.dk.doradas) this._llega('dk', now);
+      if (falta('rafiki') && (p.borradores?.length || 0) >= 1) this._llega('rafiki', now);
+      if (falta('mojo') && G.enEdicion(p, 'huelgas') >= 1) this._llega('mojo', now);
       // King Kong: con la sala llena, en plena fiesta y con frenesí, aparece (una vez por fiesta) y hay que tocarlo
       const F = this.fiestaEn;
-      if (!tiene('kong') && F && !F.kong && !this.hayCartel() && G.frenesiFalta(p) > 0 && this.lug.every(L => L.estado === 'sentado')) {
+      if (falta('kong') && F && !F.kong && !this.hayCartel() && G.frenesiFalta(p) > 0 && this.lug.every(L => L.estado === 'sentado')) {
         const inst = this.eventos.disparar('famoso', now, { quien: 'kong', ms: 9000, globo: '¡UUH! ¡UUH!' });
         if (inst) { F.kong = true; this._kong = inst; this.cue('rugido', 'jefe'); }
       }
@@ -482,7 +493,7 @@ export class GranjaSala {
     d.textContent = '?'; d.style.left = `calc(var(--k) * ${q.x.toFixed(1)}px)`; d.style.top = `calc(var(--k) * ${q.y.toFixed(1)}px)`;
     this.stage.append(d); setTimeout(() => d.remove(), 900);
     this.cue(ya ? 'curiosoYa' : 'curioso', -1);
-    if (!G.tieneFamoso(p, 'jorge') && CURIOSAS.every(id => p.curioso[id])) this._llega('jorge', now + 600);
+    if (!G.tieneFamoso(p, 'jorge') && G.famosoAbierto(p, 'jorge') && CURIOSAS.every(id => p.curioso[id])) this._llega('jorge', now + 600);
   }
 
   // La pizarrita de la pared izquierda (2026-12-13, antes un cartel en el medio de la sala que tapaba): lo que está
@@ -539,7 +550,7 @@ export class GranjaSala {
   // ---------------- Los carteles del medio, de a uno (2026-12-25, pedido del usuario: nada tapa nada) ----------------
   // Hito, álbum, premio de la fiesta y casi-récord esperan a que se vaya el famoso que pasea y a que no haya otro cartel.
   // Lo que cambia la partida (maravedís, ánimo, diario) pasa en el momento: solo espera lo que se ve y se oye.
-  hayCartel() { return !!this.stage.querySelector?.('.granja-hito, .granja-premio, .granja-foco'); }
+  hayCartel() { return !!this.stage.querySelector?.('.granja-hito, .granja-premio, .granja-foco, .ceremonia, .vuelo'); }
   _libre() { return !this.eventos.activo('famoso') && !this.hayCartel(); }
   _cuandoLibre(ver) {
     const c = this._carteles ||= [];
@@ -578,10 +589,13 @@ export class GranjaSala {
   // (sorteada entre las teclas que no son, con los pesos reales). Premio: la barra de la fiesta sube (10 % o 35 %). Un
   // récord nuevo la sube 10 % por letra (G.recordFiesta) y sale en el mismo foco, en dorado.
   _casi(p, now) {
-    const n = p.casi?.n || 0, mejor = p.mejor;
+    const n = p.casi?.n || 0, mejor = p.mejor, reng = `${p.edicion}|${G.indice(p)}`;
+    if (this.rengV !== reng) { const eraOtro = this.rengV != null; this.rengV = reng; if (eraOtro) { this.mejorV = mejor; this.casiN = n; return; } } // otro renglón: el récord empieza de nuevo
+    // de a palabras, los renglones pueden salir varios por minuto: el foco es solo para los que cuestan (más de 10 min)
+    if (G.porPalabras(p) && G.lgTasa(p, G.largo(p)) > -2.8) { this.mejorV = mejor; this.casiN = n; return; }
     if (this.casiN == null) { this.casiN = n; this.mejorV = mejor; return; }
     // récord nuevo: la barra sube un 10 % por letra (los de 1 o 2 letras salen enseguida; desde 10 letras, la llena)
-    if (mejor > this.mejorV) { this.mejorV = mejor; this.casiN = n; this.empujeRecord = this.fiestaEn ? 0 : G.recordFiesta(mejor); G.empujarFiesta(p, this.empujeRecord); this.foco('record', mejor, now); return; }
+    if (mejor > this.mejorV) { this.mejorV = mejor; this.casiN = n; this.empujeRecord = this.fiestaEn ? 0 : G.porPalabras(p) ? 0.1 : G.recordFiesta(mejor); G.empujarFiesta(p, this.empujeRecord); this.foco('record', mejor, now); return; }
     if (n === this.casiN) return;
     this.casiN = n;
     if (mejor < G.CONF.fiesta.casiDesde || this.fiestaEn) return;   // durante la fiesta no carga: si no, termina una y ya está la otra               // con récords cortos, igualar o quedar a una letra pasa a cada rato
@@ -599,7 +613,7 @@ export class GranjaSala {
   }
   _verFoco(tipo, k, empuje) {
     this._foco?.remove();
-    const frase = M.LINEA, ok = frase.slice(0, k), sig = frase[k];
+    const frase = G.frase(this.p), ok = frase.slice(0, k), sig = G.porPalabras(this.p) ? null : frase[k];
     // la tecla que falló: al azar entre las que no son, con los pesos del sector de letras (los del cartel de los macacos)
     let mala = '';
     if (tipo !== 'record' && sig != null) {
@@ -654,6 +668,9 @@ export class GranjaSala {
     if (b && p) {
       const f = Math.min(1, p.fiesta || 0), lista = f >= 1 && !this.fiestaEn, w = (f * 100).toFixed(1) + '%';
       if (b._w !== w) { b._w = w; b.firstChild.style.width = w; b.title = lista ? '¡Armá la fiesta!' : `Fiesta: ${Math.floor(f * 100)} % (se llena con las palabras de la sala)`; }
+      // el retablo de Maese Pedro: si nadie la toca, la fiesta arranca sola
+      const corte = now - (this._tMira ?? now) > 1000; this._tMira = now; // volvió de otra pestaña: los 15 s empiezan de nuevo
+      if (!lista || corte) this._tLista = null; else if (G.tieneMaravilla(p, 'retablo') && document.visibilityState === 'visible' && now - (this._tLista ??= now) > G.CONF.maravillas.retablo.espera * 1000 && !this.hayCartel() && !document.querySelector('.cartel-fondo')) { this._tLista = null; this.armarFiesta(now); }
       if (b._l !== lista && lista) mostrarCartel('fiesta'); // la primera vez que se llena: cómo se arma y qué da
       if (b._l !== lista) { b._l = lista; b.classList.toggle('lista', lista); b.querySelector('.txt').textContent = lista ? '¡FIESTA!' : 'Fiesta'; }
       if (lista && now - (this._tIco || 0) > 120) { this._tIco = now; dibujarBola(this.icoBola, now / 900); }
@@ -808,7 +825,7 @@ export class GranjaSala {
       if (this.eventos.ocupado(id, now) || this.engine.monkeys[id].forced) continue; // en otro evento: este grito no se ve
       if (now < (this._gritoLibre || 0)) { L.prox = this._gritoLibre + 30; continue; } // otro está gritando: espera su turno (si no, las palabras se mezclan)
       this._gritoLibre = now + 120;
-      const w = Math.random() < this.qAull ? FILTRADO_OK[Math.floor(Math.random() * FILTRADO_OK.length)] : VOCAB_OK[Math.floor(Math.random() * VOCAB_OK.length)]; // el aullador grita su vocabulario (modelo.pPalabra)
+      const [cerca, todas] = this._vocabulario(), lista = Math.random() < this.qAull ? cerca : todas, w = lista[Math.floor(Math.random() * lista.length)]; // el aullador grita su vocabulario (modelo.pPalabra)
       // la palabra sale de golpe (un grito): así queda junta en la pantalla y no mezclada con las letras de los demás
       this.engine.forzar(id, w + ' ', { from: now, rate: AULLA.letrasSeg, jitter: 0 });
       const fin = now + AULLA.graznidoMs;
@@ -818,6 +835,14 @@ export class GranjaSala {
       if (now - (this._sonoGrito || -1e9) > 1500) { this._sonoGrito = now; this.cue('grito', id); }
       this.gritos = (this.gritos || 0) + 1; this.ultimaPalabra = w;
     }
+  }
+  // Qué gritan: en la primera edición, su vocabulario de siempre; después, el del libro entero, y con el cartel, solo las
+  // palabras que se escriben con las letras del renglón (las mismas cuentas que modelo.lgTasaRenglon).
+  _vocabulario() {
+    const i = G.indice(this.p); if (!(i > 0) || !LIBRO.listo) return [FILTRADO_OK, VOCAB_OK];
+    this._vocLibro ||= [...new Set([...M.DICC, ...LIBRO.extra])].filter(sinTecla);
+    if (this._vocI !== i) { const s = renglon(i)?.letras; if (!s) return [FILTRADO_OK, VOCAB_OK]; this._vocI = i; this._vocCerca = this._vocLibro.filter(w => { for (const c of w) if (!s.has(c)) return false; return true; }); }
+    return [this._vocCerca, this._vocLibro];
   }
   // Ritmo y pesos de tecla reales (los del sector de letras), recalculados solo si cambiaron.
   _ritmos(p) {
@@ -962,7 +987,7 @@ export class GranjaSala {
     // (que fuerza un reflujo para reiniciar la animación) a lo sumo una vez por salto (F18a: costaba ~10 fps).
     const ahora = performance.now();
     if (ahora - (this._tTxt || 0) < 100 && r.totalAfuera > (this._afuera || 0) && this._afuera > 0) return;
-    const txt = fmtEntero(r.totalAfuera), n = c.querySelector('.n');
+    const txt = r.totalAfuera < 1e7 ? fmtEntero(r.totalAfuera) : fmtCorto(r.totalAfuera), n = c.querySelector('.n'); // con ocho cifras no entra en la tabla
     if (n.textContent !== txt) {
       this._tTxt = ahora;
       n.textContent = txt; c.querySelector('.m').textContent = r.totalAfuera === 1 ? 'mono' : 'monos';

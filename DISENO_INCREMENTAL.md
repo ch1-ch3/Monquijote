@@ -535,3 +535,36 @@ en js/incremental/famosos.js; cuándo llegan, en js/granja_sala.js (`_famosos`, 
 Los que ya están pasean por la sala cada 4 a 8 minutos (uno por vez; el mismo paseo que los reclutadores), y King Kong
 entra cada vez que se golpea el pecho. En la tienda, una ficha por famoso: silueta «???» con la pista hasta tenerlo.
 Riesgo anotado: César crece con los hitos (compuesto) y es el más fuerte de lejos al final de la partida.
+
+## Las ediciones: de la primera línea al Quijote entero (2026-12-28, pedido del usuario)
+
+**El problema.** Todo pasaba en la primera vuelta (los 10 famosos juntos) y después de «EN UN LUGAR DE LA MANCHA» no había nada. El usuario pidió llegar al Quijote entero, que cada reinicio sea más potente y que lo que se gana **haga algo**, no solo suba un número.
+
+**El libro.** `tools/gen_libro.mjs` corta el texto del Proyecto Gutenberg (n.º 2000) en **95.110 renglones** de dificultad pareja. Un renglón que sale entero queda impreso. Desde la segunda edición se avanza de a palabras: λ = palabras/s × Π P(palabra), con el vocabulario del libro entero (24.460 palabras) y, con cartel, solo las que se escriben con las letras del renglón. No se fija ninguna letra ni palabra.
+
+| Edición | Llega hasta | Renglón | Famosos que se suman |
+|---|---|---|---|
+| 1 | la primera línea | 1 | adivino, platillos, fundador |
+| 2 | la primera oración | 8 | Jorge, Rafiki; se venden orangutanes |
+| 3 | el primer párrafo | 56 | mono, DK |
+| 4 | el capítulo I | 469 | César, Mojo Jojo |
+| 5 | la Primera Parte | 46.259 | Kong |
+| 6 | la Segunda Parte | 95.110 | — (final, no reinicia) |
+
+**Publicar** reinicia granja, tinta y borradores. Queda para siempre ritmo ×2 y maravedís ×2 (se acumulan) y un **objeto del Quijote** a elección. Son cinco y al final se tienen todos: la estrategia es el orden.
+
+- Cabeza encantada: compra sola (se puede apagar).
+- Molino de viento: agarra las bananas doradas que se te pasan.
+- Clavileño: adelanta 1 h y descansa 4 h.
+- Bálsamo de Fierabrás: las granjas nuevas no arrancan de cero (trae 5 chimpancés para que los sueldos del resto se paguen solos).
+- Retablo de Maese Pedro: arma la fiesta solo, y paga el doble.
+
+En el código se llaman «maravillas» (`js/incremental/maravillas.js`, `js/maravillas_sala.js`, `js/maravillas_arte.js`); en los textos, «objetos del Quijote».
+
+**Memoria del orangután, medida** sobre el libro entero (cierra S23): 3,04 / 2,58 / 2,14 / 1,80 bits por letra con 1 a 4 letras.
+
+**Medido** (`node tools/simular_vueltas.mjs [semilla] [ritmo] [plata]`, jugador automático, sin contar bananas doradas ni fiestas): el libro entero lleva **~42 días** (9,5 / 7,0 / 5,8 / 5,8 / 8,3 / 5,9 por edición) y la espera más larga sin comprar es de 0,9 h. Con ×1,5 en lugar de ×2 se va a 52 días.
+
+**Textos** (pedido del usuario): nombres sin artículo, contado como a alguien que recién empieza, sin palabras que no se hayan explicado.
+
+**Pruebas:** `tests/ediciones.mjs`; capturas con `tools/captura_ediciones.mjs`.
