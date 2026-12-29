@@ -174,7 +174,7 @@ const resumen = {};
   ok(Math.abs(w.eng.totalRate - base) < 1e-9, `Corte de luz: al volver la luz, ritmo ${f1(w.eng.totalRate)} = base ${f1(base)}`);
   run(w, inst.end + 50);
   ok(limpio(w).ok && w.ev.dark === null, 'Corte de luz: después del parpadeo, todos en estado base');
-  const r = run(w, w.t + 5000).length / 5;
+  const r = run(w, w.t + 60000).length / 60; // 60 s: con 5 s, el azar solo ya se pasaba del 10 % de vez en cuando
   ok(Math.abs(r - base) / base < 0.1, `Corte de luz: ritmo medido después ${f1(r)} letras/s`);
   resumen.apagon = { duracionS: (inst.oscuroHasta - inst.t0) / 1000, ritmoBase: base };
 }
@@ -189,7 +189,7 @@ const resumen = {};
   ok(s.length > 5 && s.every(e => KEYS[e.key] === 'S'), `Paignton: escribe ${s.length} letras, todas S`);
   // F10 (D50): sin teclado hasta que llega uno nuevo (el jefe lo trae de la mesa de insumos; sin jefe, a los rotoMs)
   let maxR = 0, nuevo = null;
-  const roto = run(w, inst.end - 1, { onFrame: t => { if (nuevo == null && inst.fase === 'listo') nuevo = t; if (t > inst.golpe && nuevo == null) maxR = Math.max(maxR, w.eng.monkeys[id].rate); } }).filter(e => e.monkeyId === id && e.t > inst.golpe && e.t < nuevo);
+  const roto = run(w, inst.end - 1, { onFrame: t => { if (nuevo == null && inst.fase === 'listo') nuevo = t; if (t > inst.golpe && nuevo == null) maxR = Math.max(maxR, w.eng.monkeys[id].rate); } }).filter(e => e.monkeyId === id && e.t > inst.golpe && e.t <= nuevo - STEP); // en el cuadro en que se lo dan ya puede teclear
   ok(nuevo != null && maxR === 0 && roto.length === 0, `Paignton: teclado roto ${f1((nuevo - inst.golpe) / 1000)} s con ritmo 0 y 0 letras, hasta que le dan uno nuevo`);
   ok(w.ev.todo.some(l => l.text.startsWith('Pasó de verdad: Paignton Zoo, 2003')), 'Paignton: la bitácora dice «Pasó de verdad: Paignton Zoo, 2003»');
   run(w, inst.end + 50);
