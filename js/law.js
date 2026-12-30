@@ -134,7 +134,7 @@ export function leyGranja(p) {
 let inicioG = null;
 export function inicioGranjaLg(p = null) {
   const k = p ? `${p.edicion}|${G.indice(p)}|${G.frase(p)}` : '';
-  if (inicioG?.k !== k) { let q = G.nuevaPartida(); if (p && G.porPalabras(p)) { q = copiar(p); Object.assign(q, { pluma: 0, imprenta: 0, silbato: 0, frenesiHasta: 0, inspiraHasta: 0, kongHasta: 0 }); G.nuevaGranja(q); } inicioG = { k, v: -G.lgTasa(q, G.largo(q)) }; }
+  if (inicioG?.k !== k) { let q = G.nuevaPartida(); if (p && G.porPalabras(p)) { q = copiar(p); Object.assign(q, { pluma: 0, imprenta: 0, silbato: 0, frenesiHasta: 0, inspiraHasta: 0, kongHasta: 0, carta: null }); G.nuevaGranja(q); } inicioG = { k, v: -G.lgTasa(q, G.largo(q)) }; }
   return inicioG.v;
 }
 // Dónde va el mono del camino: 0 al empezar, 1 en el libro (escala log: cada potencia de 10 es el mismo paso).

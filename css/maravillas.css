@@ -117,3 +117,32 @@
 .mis-libros .un-libro.tocado { background: #ffe9a0; border-color: #9a2414; } .mis-libros .un-libro canvas { flex: none; width: 60px; height: 76px; image-rendering: pixelated; }
 .mis-libros .un-libro span { display: block; } .mis-libros .un-libro .nom { display: block; font-weight: normal; font-size: 21px; color: #9a2414; }
 .mis-libros .pergamino { width: min(720px, 96vw); height: min(680px, 96vh); } /* los seis, a la vista */
+/* Las cartas del borrador (2026-12-30): tres, una al lado de la otra; en verde lo que dan y en rojo lo que piden */
+.cartas .mv-carta > span { display: block; } .cartas .mv-carta canvas { width: 96px; height: 96px; } .cartas .mv-carta :is(.bien, .mal) { display: block; margin-top: 4px; }
+.cartas .mv-carta .bien { color: #1f6b33; } .cartas .mv-carta .mal { color: #9a2414; } .cartas .mv-carta.elegida canvas { animation: none; }
+.cartas .pergamino { width: min(760px, 96vw); height: min(600px, 96vh); }
+@media (max-height: 560px) { .cartas .mv-carta canvas { width: 56px; height: 56px; } }
+@media (max-width: 760px) and (max-height: 560px) { .cartas .mv-carta { padding: 2px 8px; font-size: 16px; line-height: 16px; } }
+#cartaCaja { margin-bottom: .4em; padding: .25em .45em; border: 1px solid #c98a3e; background: rgba(217, 154, 72, .12); line-height: 1.2; } #cartaCaja[hidden], #carrera[hidden] { display: none; }
+#cartaCaja .fila { display: flex; justify-content: space-between; gap: .4em; } #cartaCaja b { font-weight: normal; color: #ffd98a; } #cartaCaja .bien, #carrera .bien { color: #7be08a; } #cartaCaja .mal, #carrera .mal { color: #ff9a86; }
+#cartaCaja .elegir-carta { width: 100%; padding: .35em; font: inherit; color: #fff; cursor: pointer; background: linear-gradient(#b8301c, #7a1f12); border: 2px solid #ffd23a; animation: publicaLate .8s ease-in-out infinite alternate; }
+/* La carrera contra la edición anterior */
+#carrera { margin-bottom: .5em; padding-bottom: .4em; border-bottom: 1px dashed #4b586b; line-height: 1.2; } #carrera b { font-weight: normal; }
+#carrera .pista { position: relative; height: 2em; margin: .3em 1em .1em; border-bottom: 2px solid #c98a3e; } #carrera .pista i { position: absolute; bottom: -4px; width: 2px; height: 7px; margin-left: -1px; background: #c98a3e; } #carrera .pista i:last-of-type { height: 1.7em; width: 4px; background: repeating-linear-gradient(#fff 0 3px, #2a2433 3px 6px); }
+#carrera .pista img { position: absolute; bottom: 1px; width: 24px; height: 24px; margin-left: -12px; image-rendering: pixelated; transition: left .6s; } #carrera .pista .fantasma { opacity: .4; }
+/* El premio de la fiesta: plantarse o doble o nada */
+.granja-premio.apuesta { pointer-events: auto; min-width: calc(var(--u) * 330); max-width: calc(var(--u) * 400); animation: premioEntra .5s cubic-bezier(.3, 1.7, .5, 1); }
+.granja-premio .moneda { display: block; width: calc(var(--u) * 84); height: calc(var(--u) * 84); margin: calc(var(--u) * 26) auto calc(var(--u) * 4); image-rendering: pixelated; } .granja-premio .moneda[hidden] { display: none; }
+.granja-premio .botones { display: flex; justify-content: center; gap: calc(var(--u) * 10); margin-top: calc(var(--u) * 8); }
+.granja-premio .botones button { padding: calc(var(--u) * 5) calc(var(--u) * 14); font: inherit; font-size: calc(var(--u) * 24); line-height: 1; color: #fff; cursor: pointer; white-space: nowrap; background: linear-gradient(#3f8f4f, #1f6b33); border: calc(var(--u) * 2) solid #2a2433; }
+.granja-premio .botones .doble { background: linear-gradient(#c8402a, #8a2414); } .granja-premio .botones button:is(:hover, :focus-visible):not(:disabled) { filter: brightness(1.18); } .granja-premio .botones button:disabled { opacity: .45; cursor: default; }
+.granja-premio .cuenta { height: calc(var(--u) * 5); margin-top: calc(var(--u) * 7); background: rgba(90, 53, 16, .25); } .granja-premio .cuenta i { display: block; height: 100%; background: #9a2414; transform-origin: 0 50%; } @keyframes cuentaBaja { to { transform: scaleX(0); } }
+.granja-premio.apuesta .i { color: #5a3510; line-height: 1.05; } .granja-premio.cerrando :is(.botones, .cuenta) { visibility: hidden; } .granja-premio.cobrado .i { color: #1f6b33; }
+.granja-premio.perdio { background: linear-gradient(#d8d4cc, #a8a098); box-shadow: calc(var(--u) * 4) calc(var(--u) * 4) 0 rgba(30, 24, 40, .45); } .granja-premio.gano .n { animation: salta .35s cubic-bezier(.3, 1.6, .5, 1); }
+.granja-premio.apuesta.sale { animation: premioSale .5s ease-in forwards; }
+/* En pantalla chica el panel tapa media sala: la apuesta va adelante y al medio, porque hay que contestarla */
+@media (max-width: 900px), (max-height: 560px) {
+  #stage .granja-premio.apuesta { left: 50% !important; top: 50%; z-index: 60; padding: calc(var(--u) * 4) calc(var(--u) * 16); }
+  .granja-premio.apuesta .moneda { width: calc(var(--u) * 60); height: calc(var(--u) * 60); margin-top: calc(var(--u) * 16); } .granja-premio.apuesta .m { display: none; }
+}
+@media (max-height: 560px) { .cartas :is(.pide, .epoca) { display: none; } .cartas .mv-cartas { gap: 4px; } .cartas .mv-carta canvas { width: 50px; height: 50px; } .cartas .mv-carta :is(.bien, .mal) { margin-top: 1px; } }

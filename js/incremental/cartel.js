@@ -58,7 +58,7 @@ export const CARTELES = {
     puntos: [
       '<b>Cómo se llena</b>: solo, con cada palabra que cobran los monos de esta sala. Las largas la hacen saltar. Un récord o un «casi» también la empujan.',
       '<b>Qué pasa</b>: bola de disco, luces y baile. Siguen tecleando, así que la ley no cambia.',
-      '<b>El premio</b>: al terminar, un montón de maravedís de golpe y un rato de monos inspirados que teclean el doble.',
+      '<b>El premio</b>: al terminar, un montón de maravedís de golpe (te los llevás o los jugás a doble o nada) y un rato de monos inspirados que teclean el doble.',
     ],
   },
   // El borrador (2026-12-16, pedido del usuario: que se entienda a largo plazo): sale la primera vez que se puede tirar.
@@ -68,7 +68,7 @@ export const CARTELES = {
     corto: 'Tirar el borrador es empezar la granja de nuevo, pero más fuerte que la vez anterior.',
     puntos: [
       '<b>Perdés</b> la plata, los monos, las bananas, los capataces, los mayordomos y los virreyes.',
-      '<b>Te quedás</b>: el mejor comienzo, los logros, los famosos, los adornos y una gota de <b>tinta</b>.',
+      '<b>Te quedás</b>: el mejor comienzo, los logros, los famosos, los adornos y una gota de <b>tinta</b>. Además elegís una <b>carta</b> de tres.',
       'Con la tinta comprás mejoras que duran hasta que publicás. Además, por cada letra que ya salió, los monos nuevos teclean un poco más rápido.',
       '<b>Cuándo</b>: cuando la granja crece muy lento. Cada borrador pide 10 veces más que el anterior. Está en la pestaña «Borrador».',
     ],

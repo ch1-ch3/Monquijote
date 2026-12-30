@@ -10,6 +10,7 @@ import { Engine } from '../js/engine.js';
 import { Jefe } from '../js/herramientas.js';
 import { buildSlots } from '../js/scene.js';
 import * as T3 from '../js/titere3d.js';
+import { CARTA } from '../js/incremental/cartas.js';
 import { LOGROS } from '../js/incremental/logros.js';
 let mal = 0; const ok = (c, t) => { console.log((c ? 'OK   ' : 'FALLA ') + t); if (!c) mal++; };
 const cerca = (a, b, e) => Math.abs(a / b - 1) < e;
@@ -88,4 +89,32 @@ ok(new Set(LOGROS.map(l => l.id)).size === LOGROS.length, 'logros sin repetidos'
   ok(va && !otra && fin > 0 && !mal2, `el jefe entra, hojea y se va (${(fin / 1000).toFixed(1)} s)`);
   ok(pasos.filter((x, i) => x !== pasos[i - 1]).join() === 'agarra,lee,hoja,gusta,guarda,fuerza,apoya,senala' && ['hojea', 'saca', 'senala'].every(a => acc.has(a)), 'los pasos del final, en orden y una sola vez: ' + pasos.join(' '));
   ok(new RegExp(`JHOJEA_MS = ${T3.JHOJEA_MS}, JSACA_MS = ${T3.JSACA_MS}, JSACA_APOYA = ${T3.JSACA_APOYA};`).test(readFileSync(new URL('../js/herramientas.js', import.meta.url), 'utf8')), 'los tiempos del jefe son los de sus poses'); }
+// 10. las cartas del borrador (2026-12-30)
+{ const C = G.CONF.cartas, ids = Object.keys(C); ok(ids.length === Object.keys(CARTA).length && ids.every(id => CARTA[id] && CARTA[id].bien() && CARTA[id].mal() && !/undefined|NaN/.test(CARTA[id].bien() + CARTA[id].mal())), `las ${ids.length} cartas tienen sus textos`);
+  const p = armar(2, { ganado: 1e30, carta: 'coro' }), r = semilla(5); ok(G.tirarBorrador(p, r) && p.oferta.length === 3 && new Set(p.oferta).size === 3 && !p.oferta.includes('coro') && !p.carta, 'al tirar salen tres distintas, sin la que se usó recién');
+  const [a, b] = p.oferta, otra = ids.find(x => !p.oferta.includes(x)); ok(!G.elegirCarta(p, otra) && G.elegirCarta(p, a) && p.carta === a && !p.oferta && !G.elegirCarta(p, b), 'se elige una sola, de las que salieron');
+  const g = G.prepararPartida(JSON.parse(JSON.stringify({ ...p, carta: 'noexiste', oferta: ['coro', 'nada'] }))); ok(!g.carta && g.oferta.join() === 'coro', 'una carta guardada que ya no existe se descarta');
+  const n = {}; for (let i = 0; i < 9000; i++) for (const id of G.repartirCartas({ cartaAnt: 'coro' }, r)) n[id] = (n[id] || 0) + 1; ok(!n.coro && Object.values(n).every(x => cerca(x, 3000, 0.08)), 'todas salen igual de seguido');
+  const con = (c, x = {}) => { const q = armar(1, { carta: c, t: 0, tBorr: 0, ...x }); q.sec.plata.monos = { chimpance: 60, mandril: 60, capuchino: 60, macaco: 60 }; q.sec.palabras.monos = { aullador: 60, macaco: 3 }; return q; }, R = q => G.hojas(q)[0].R, W = q => G.hojas(q)[1].Rw, z = con(null);
+  ok(cerca(W(con('coro')) / W(z), C.coro.esp.aullador, 1e-9) && cerca(R(con('coro')) / R(z), C.coro.esp.chimpance, 1e-9) && cerca(W(con('apuro')) / W(z), C.apuro.ritmo, 1e-9), 'coro y café: el ritmo cambia lo que dicen');
+  ok(cerca(G.multPlata(con('usurero')), 2, 1e-9) && cerca(G.contratosPorSeg(con('contratos', { capataz: 5 })) / G.contratosPorSeg(con(null, { capataz: 5 })), C.contratos.reclut, 1e-9), 'usurero y docena: plata y contratos, lo que dicen');
+  ok(G.ritmoCarta(con('equipo')) === C.equipo.equipo.si && (() => { const q = con('equipo'); q.sec.plata.monos.mandril = 49; return G.ritmoCarta(q) === C.equipo.equipo.no; })(), 'equipo: hace falta el número justo de cada especie');
+  // un paso largo que cruza el fin del pique (y las horas de los aprendices) da lo mismo que muchos cortos
+  for (const c of ['pique', 'aprendices']) { const x = con(c, { plata: 1e9, ganado: 0, animo: null }), y = con(c, { plata: 1e9, ganado: 0, animo: null }); G.avanzar(x, 6 * 3600, () => 1 - 1e-16); for (let i = 0; i < 6 * 360; i++) G.avanzar(y, 10, () => 1 - 1e-16); ok(cerca(x.ganado, y.ganado, 1e-6) && Math.abs(x.t - 6 * 3600) < 1e-3, `${c}: seis horas de una dan lo mismo que de a 10 s`); }
+  { const q = con('siesta'); G.tomarDorada(q); ok(cerca(G.frenesiFalta(q), 2 * G.CONF.dorada.dura, 1e-9), 'banana madura: el frenesí dura el doble'); }
+  { const q = con('coro', { lista: true, renglon: 1, mejor: 24, oferta: null }); G.publicar(q, 'molino'); ok(!q.carta && !q.oferta, 'al publicar, la carta se va'); } }
+
+// 11. el premio de la fiesta: plantarse o doble o nada
+{ const p = armar(1), plata = p.plata = 1000; const { monto } = G.armarPozo(p); ok(p.plata === plata && monto > 0 && G.inspiraFalta(p) > 0, 'el premio espera en la mano y no toca los maravedís');
+  ok(G.doblarPozo(p, () => 0) && p.pozo.monto === 2 * monto && G.cobrarPozo(p) === 2 * monto && p.plata === plata + 2 * monto && !p.pozo && G.cobrarPozo(p) === 0, 'ganar lo dobla y se cobra una sola vez');
+  G.armarPozo(p); const antes = p.plata; ok(G.doblarPozo(p, () => 0.99) === false && !p.pozo && p.plata === antes && G.doblarPozo(p, () => 0) === null, 'perder deja sin premio, pero nunca sin ahorros');
+  G.armarPozo(p); let k = 0; while (G.doblarPozo(p, () => 0)) k++; ok(k === G.CONF.fiesta.doble.max, `se dobla hasta ${k} veces`);
+  const r = semilla(8); let s = 0; const N = 40000; for (let i = 0; i < N; i++) { const q = { pozo: { monto: 1, n: 0 }, plata: 0, ganado: 0 }; while (G.doblarPozo(q, r)); s += G.cobrarPozo(q); } ok(cerca(s / N, 1, 0.05), `apostando siempre se gana lo mismo en promedio (×${(s / N).toFixed(3)})`);
+  const q = G.prepararPartida(JSON.parse(JSON.stringify({ ...armar(1), plata: 5, pozo: { monto: 70, n: 1 } }))); ok(q.plata === 75 && !q.pozo, 'si se cierra el juego con el premio en la mano, se cobra al volver'); }
+
+// 12. la carrera contra la edición anterior
+{ const p = armar(1, { t: 1000, tEd: 0, borradores: [{ t: 100 }, { t: 300 }], renglon: 1, lista: true, mejor: 24 }); ok(G.carrera(p) === null, 'en la primera edición no hay contra quién correr'); G.publicar(p, 'molino'); ok(p.ediciones[0].marcas.join() === '100,300', 'al publicar se guarda a qué hora se tiró cada borrador');
+  p.t = 1050; ok(G.carrera(p).dif === null && G.carrera(p).prox === 50, 'antes del primer borrador no hay ventaja que contar'); p.t = 1130; ok(G.carrera(p).dif === -30 && G.carrera(p).fantasma === 1, 'si la otra ya lo tiró y vos no, vas atrás');
+  p.borradores = [{ t: 1060 }]; ok(G.carrera(p).dif === 40 && G.carrera(p).prox === 170, 'si lo tiraste antes, vas adelante'); p.t = 2100; ok(G.carrera(p).dif === -100, 'si la otra ya había publicado, el atraso es contra eso');
+  delete p.ediciones[0].marcas; p.t = 1500; ok(G.carrera(p).dif === null && G.carrera(p).falta === 500 && !G.carrera(p).borradores, 'una edición publicada antes de este cambio: queda lo que tardó'); }
 console.log(mal ? `\n${mal} FALLA(S)` : '\nTodo bien'); process.exit(mal ? 1 : 0);

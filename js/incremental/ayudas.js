@@ -16,6 +16,7 @@ import { N } from '../engine.js';
 import { repartir, ESPECIES_SALA, LUGARES } from './asientos.js';
 import { FAMOSOS, cuantosFamosos } from './famosos.js';
 import { MARAVILLA } from './maravillas.js';
+import { CARTA, estadoCarta } from './cartas.js';
 import { LIBRO } from './libro.js';
 // Hitos (2026-12-12): la línea «ahora» de las especies que teclean.
 const hitoAhora = t => p => G.CONF.hitos.efecto === 1 ? '' : `Cuando juntás 10, 25, 50, 100, 250… de estos llegás a un hito, y cada hito los hace teclear ×${coma(String(G.efectoHito(p)))}. Ya van ×${fmtNum(G.multHito(p, t))}. El próximo es a los ${fmtNum(G.umbralHito(G.hitosDe(p, t)))}.`;
@@ -52,6 +53,13 @@ export const AYUDAS = {
       'Desde la segunda, los renglones se arman de a palabras enteras, no letra por letra.',
     ],
     ahora: p => `Vas por la ${G.ORDINAL[p.edicion - 1]} edición: ritmo ×${fmtNum(G.edMult(p, 'ritmo'))} y maravedís ×${fmtNum(G.edMult(p, 'plata'))}. ${p.renglon === 1 ? 'Hay 1 renglón impreso' : `Hay ${fmtNum(p.renglon || 0)} renglones impresos`}${LIBRO.listo ? ` de ${fmtNum(LIBRO.texto.length)}` : ''}.`,
+  },
+  carta: {
+    mono: { esp: 'chimpance', anim: 'atento', variar: true },
+    titulo: 'La carta',
+    corto: 'Cada vez que tirás el borrador salen tres cartas y te quedás con una.',
+    puntos: () => ['Todas dan algo bueno y algo malo. Las otras dos se van.', 'Dura hasta el próximo borrador. Ahí elegís otra.', 'Mirá cuánto pensás jugar: unas rinden al principio y otras más tarde. Hay dos que solo sirven si estás mirando la sala.'],
+    ahora: p => (CARTA[p.carta] ? `Tenés «${CARTA[p.carta].nombre}». ${CARTA[p.carta].bien()} ${CARTA[p.carta].mal()}${estadoCarta(p) ? ` ${estadoCarta(p)}.` : ''}` : 'Todavía no elegiste ninguna.'),
   },
   maravillas: {
     mono: { esp: 'macaco', anim: 'pantalla#0', variar: true },
@@ -136,7 +144,7 @@ export const AYUDAS = {
     corto: 'Cuando agarrás una banana dorada, todos los monos teclean mucho más rápido por un rato.',
     puntos: p => [
       `Cada tanto aparece una banana dorada en una mesa. Dura ${G.CONF.dorada.vida} segundos: si la tocás, frenesí.`,
-      `Durante ${G.CONF.dorada.dura} segundos, todos los monos teclean ${G.efectoFrenesi(p)} veces más rápido. Si tocás otra, se alarga.`,
+      `Durante ${G.duraFrenesi(p)} segundos, todos los monos teclean ${G.efectoFrenesi(p)} veces más rápido. Si tocás otra, se alarga.`,
       'Siguen tecleando al azar. La frase puede salir antes porque prueban más veces.',
       'Mientras dura, el tiempo que falta y lo que ganás ya lo tienen en cuenta.',
     ],
@@ -500,7 +508,7 @@ export const AYUDAS = {
     corto: 'Empezar la granja de nuevo, pero más fuerte que la vez anterior.',
     puntos: p => [
       '<b>Perdés</b> la plata, las bananas, los monos, los capataces, los mayordomos y los virreyes.',
-      '<b>Te quedás</b> con lo escrito, los logros, los famosos, los objetos del Quijote, los adornos y 1 de <b>tinta</b>.',
+      '<b>Te quedás</b> con lo escrito, los logros, los famosos, los objetos del Quijote, los adornos, 1 de <b>tinta</b> y una <b>carta</b>.',
       `Con la tinta comprás mejoras que duran hasta publicar. Además teclean ×${coma(String(G.releerDe(p)))} por cada letra de la primera línea ya escrita.`,
       'Conviene cuando la granja ya crece muy lento. Cada borrador te pide ganar 10 veces más que el anterior.',
     ],

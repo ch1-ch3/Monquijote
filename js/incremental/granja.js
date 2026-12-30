@@ -60,7 +60,8 @@ export const CONF = {
   // Álbum de palabras (2026-12-12): la primera vez que la sala cobra una palabra paga ×x; cada `pagina` palabras
   // nuevas, maravedís ×efecto para siempre.
   album: { x: 2, pagina: 50, efecto: 1.01 },      // (2026-12-12) maravedís ×1,02 por cada logro (js/incremental/logros.js), se multiplican
-  fiesta: { minChimp: 3, porLetra: 0.1, casiDesde: 4, llenaS: 420, dura: 20, premioS: 240, inspira: 2, inspiraS: 90, casi: 0.05, iguala: 0.15 },
+  fiesta: { minChimp: 3, porLetra: 0.1, casiDesde: 4, llenaS: 420, dura: 20, premioS: 240, inspira: 2, inspiraS: 90, casi: 0.05, iguala: 0.15,
+    doble: { max: 3, chance: 0.5, espera: 12 } },
   memoria: [5e4, 5e6, 5e8, 5e10],
   capataz: { precio: 2e4, crece: 1.4, sueldo: 2, tasa: 0.05 },          // contrata chimpancés
   capatazP: { precio: 5e6, crece: 1.5, sueldo: 50, tasa: 0.00012 },     // contrata aulladores
@@ -91,6 +92,23 @@ export const CONF = {
     balsamo: { chimpances: 5, macacos: 5, capuchinos: 5, capataces: 3, bananas: 2 }, // con qué arranca cada granja nueva
     retablo: { espera: 15, premio: 2 },                         // arma la fiesta solo y paga ×premio
   },
+  // Cartas del borrador (2026-12-30): al tirar el borrador salen tres y se elige una, que dura hasta el próximo (textos en
+  // cartas.js). Todas dan algo y piden algo. Solo tocan ritmo, maravedís, sueldos y contratos (regla 1), y entran en las
+  // mismas funciones que usa la ley. ritmo, plata, sueldo, reclut, premio (fiesta), frenesi (segundos): multiplican.
+  // esp: ritmo por especie. pique: ×antes las primeras `horas` y ×despues el resto. crece: +suma por hora, hasta `tope`.
+  // equipo: ×si con al menos `cada` monos de cada una de las cinco especies, ×no mientras tanto.
+  cartas: {
+    coro: { esp: { aullador: 2, chimpance: 0.7, mandril: 0.7 } },
+    usurero: { plata: 2, ritmo: 0.75 },
+    apuro: { ritmo: 1.35, reclut: 0.92 },
+    contratos: { reclut: 1.15, plata: 0.75 },
+    pique: { pique: { antes: 2, horas: 4, despues: 0.85 } },
+    aprendices: { crece: { desde: 0.8, suma: 0.05, tope: 1.8 } },
+    equipo: { equipo: { cada: 50, si: 1.35, no: 0.85 } },
+    chimpances: { esp: { chimpance: 1.8, aullador: 0.75 } },
+    siesta: { frenesi: 2, plata: 0.9 },
+    parranda: { premio: 2, ritmo: 0.9 },
+  },
   repDefecto: { chimpance: 1, mandril: 1, capuchino: 1, aullador: 1 },   // el de partidas nuevas y guardadas sin p.rep
 };
 export function configurar(c) {
@@ -102,7 +120,7 @@ export function configurar(c) {
 // ---------------- Estado ----------------
 export function nuevaGranja(p) {
   Object.assign(p, {
-    plata: CONF.plataInicial, ganado: 0, tBorr: p.t || 0,
+    plata: CONF.plataInicial, ganado: 0, pozo: null, tBorr: p.t || 0,
     sec: { plata: { monos: { chimpance: 1 } }, palabras: { monos: {} }, biblioteca: { monos: {}, memoria: 0 } },
     compras: {}, bananas: 0, capataz: 0, capCompras: 0, gerente: 0, gerCompras: 0, virrey: 0, capP: 0,
     gerFrac: 0, capFrac: 0, chimpFrac: 0, aullFrac: 0, repFrac: {}, deuda: 0, jornalT: (p.t || 0) + CONF.jornal,
@@ -126,6 +144,9 @@ export function prepararPartida(p) {
   delete p.sinPaga;
   if (!(p.edicion >= 1)) Object.assign(p, { edicion: 1, renglon: p.mejor >= L ? 1 : 0, lista: p.mejor >= L }); // guardada antes de las ediciones
   if (p.edicion === 1 && p.mejor >= L && !p.lista) { p.lista = true; p.renglon = 1; }
+  if (p.carta && !CONF.cartas[p.carta]) p.carta = null;
+  if (p.oferta && (p.oferta = p.oferta.filter(id => CONF.cartas[id])).length < 1) p.oferta = null;
+  if (p.pozo) cobrarPozo(p); // se cerró el juego con el premio en la mano: se planta
   p.maravillas ||= {}; p.ediciones ||= []; p.sec.biblioteca ||= { monos: {}, memoria: 0 };
   return p;
 }
@@ -147,7 +168,39 @@ export const precioMono = (p, t) => M.TIPOS[t].precio * Math.pow(M.TIPOS[t].crec
 export const releerDe = p => (p?.famosos?.rafiki ? CONF.famosos.rafiki.releer : CONF.releer);
 export const edMult = (p, cual) => Math.pow(CONF.ediciones[cual], (p.edicion || 1) - 1);
 export const ritmoPerm = p => edMult(p, 'ritmo') * Math.pow(CONF.pluma.efecto, p.pluma) * Math.pow(releerDe(p), p.releidas);
-export const reclut = p => Math.pow(CONF.silbato.efecto, p.silbato);
+// ---------------- La carta del borrador ----------------
+const cartaDe = p => CONF.cartas[p?.carta] || null;
+export const porCarta = (p, k) => cartaDe(p)?.[k] ?? 1;
+const horasBorr = p => Math.max(0, (p.t || 0) - (p.tBorr || 0) + 1e-6) / 3600;
+export const EQUIPO = ['chimpance', 'mandril', 'capuchino', 'macaco', 'aullador'];
+export const equipoListo = p => EQUIPO.every(t => cuantosEsp(p, t) >= CONF.cartas.equipo.equipo.cada);
+// Lo que la carta multiplica el ritmo de todos en este momento.
+export function ritmoCarta(p) {
+  const c = cartaDe(p); if (!c) return 1; let x = c.ritmo ?? 1;
+  if (c.pique) x *= horasBorr(p) < c.pique.horas ? c.pique.antes : c.pique.despues;
+  if (c.crece) x *= Math.min(c.crece.tope, c.crece.desde + c.crece.suma * Math.floor(horasBorr(p)));
+  if (c.equipo) x *= equipoListo(p) ? c.equipo.si : c.equipo.no;
+  return x;
+}
+export const ritmoCartaEsp = (p, t) => cartaDe(p)?.esp?.[t] ?? 1;
+// Cuándo cambia sola la carta (para partir el paso ahí): el fin del pique o la próxima hora de los aprendices.
+function cambiaCarta(p) {
+  const c = cartaDe(p), h = horasBorr(p); if (!c) return 0;
+  if (c.pique && h < c.pique.horas) return p.tBorr + c.pique.horas * 3600;
+  if (c.crece && c.crece.desde + c.crece.suma * Math.floor(h) < c.crece.tope) return p.tBorr + (Math.floor(h) + 1) * 3600;
+  return 0;
+}
+// Tres cartas distintas al azar, sin la que se acaba de usar. Quedan guardadas: recargar la página no las cambia.
+export function repartirCartas(p, rnd) {
+  const m = Object.keys(CONF.cartas).filter(id => id !== p.cartaAnt);
+  for (let i = m.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [m[i], m[j]] = [m[j], m[i]]; }
+  return (p.oferta = m.slice(0, 3));
+}
+export function elegirCarta(p, id) {
+  if (!p.oferta?.includes(id)) return false;
+  p.carta = id; p.oferta = null; (p.cartasN ||= {})[id] = (p.cartasN[id] || 0) + 1; return true;
+}
+export const reclut = p => Math.pow(CONF.silbato.efecto, p.silbato) * porCarta(p, 'reclut');
 // Reparto: maravedís de precio base por segundo que traen los capataces, y monos por segundo de cada especie.
 export const contratosPorSeg = p => p.capataz * CONF.valor * reclut(p);
 export function traePorSeg(p) {
@@ -167,8 +220,9 @@ export const kongFalta = p => Math.max(0, (p.kongHasta || 0) - p.t);
 export function sumarFamoso(p, id) { p.famosos ||= {}; if (p.famosos[id]) return false; p.famosos[id] = Math.round(p.t) || 1; if (id === 'kong') p.kongProx = p.t + CONF.famosos.kong.cadaS; return true; }
 export const frenesi = p => (p.t < (p.frenesiHasta || 0) ? efectoFrenesi(p) : 1);
 export const frenesiFalta = p => Math.max(0, (p.frenesiHasta || 0) - p.t);
+export const duraFrenesi = p => CONF.dorada.dura * porCarta(p, 'frenesi');
 // sola: la atajó el molino (no cuenta como tocada: ni para Donkey Kong ni para los logros)
-export function tomarDorada(p, sola = false) { p.frenesiHasta = Math.max(p.frenesiHasta || 0, p.t) + CONF.dorada.dura; if (sola) p.atajadas = (p.atajadas || 0) + 1; else p.doradas = (p.doradas || 0) + 1; subirAnimo(p, CONF.animo.dorada); }
+export function tomarDorada(p, sola = false) { p.frenesiHasta = Math.max(p.frenesiHasta || 0, p.t) + duraFrenesi(p); if (sola) p.atajadas = (p.atajadas || 0) + 1; else p.doradas = (p.doradas || 0) + 1; subirAnimo(p, CONF.animo.dorada); }
 // Inspirados (después de la fiesta): ×inspira mientras p.t < p.inspiraHasta.
 export const inspira = p => (p.t < (p.inspiraHasta || 0) ? CONF.fiesta.inspira : 1);
 export const inspiraFalta = p => Math.max(0, (p.inspiraHasta || 0) - p.t);
@@ -185,24 +239,36 @@ export function empujarFiesta(p, cuanto) { if ((p.fiesta || 0) >= 1) return fals
 export function empezarFiesta(p) { if (!fiestaLista(p)) return false; p.fiesta = 0; return true; }
 // El premio, al terminar: maravedís (premioS segundos de lo bruto de ahora, con todo lo que esté activo) y la inspiración.
 export const recordFiesta = k => Math.min(1, CONF.fiesta.porLetra * k);
-export function premioFiesta(p) {
+// (2026-12-30) El premio queda en p.pozo hasta que el jugador se planta (cobrarPozo) o lo pierde a doble o nada (doblarPozo).
+// La moneda es justa: en promedio da lo mismo plantarse que arriesgar, así que la economía no cambia. Nunca toca p.plata.
+export function premioFiesta(p) { armarPozo(p); return cobrarPozo(p); }
+export function cobrarPozo(p) { const m = p.pozo?.monto || 0; p.pozo = null; p.plata += m; p.ganado += m; return m; }
+export const puedeDoblar = p => p.pozo?.monto > 0 && p.pozo.n < CONF.fiesta.doble.max;
+export function doblarPozo(p, rnd) {
+  if (!puedeDoblar(p)) return null;
+  const gana = rnd() < CONF.fiesta.doble.chance; p.apuestas = (p.apuestas || 0) + 1;
+  if (gana) { p.pozo.monto *= 2; p.pozo.n++; } else p.pozo = null;
+  return gana;
+}
+export function armarPozo(p) {
   // al principio la granja casi no gana: el premio nunca baja de lo que cuestan 3 chimpancés ahora
-  const plata = Math.max(bruto(p) * CONF.fiesta.premioS, CONF.fiesta.minChimp * precioMono(p, 'chimpance')) * (tieneMaravilla(p, 'retablo') ? CONF.maravillas.retablo.premio : 1);
-  p.plata += plata; p.ganado += plata;
+  const plata = Math.max(bruto(p) * CONF.fiesta.premioS, CONF.fiesta.minChimp * precioMono(p, 'chimpance')) * (tieneMaravilla(p, 'retablo') ? CONF.maravillas.retablo.premio : 1) * porCarta(p, 'premio');
+  if (p.pozo) cobrarPozo(p); // el de la fiesta anterior, si quedó sin cobrar
+  p.pozo = { monto: plata, n: 0 };
   p.inspiraHasta = Math.max(p.inspiraHasta || 0, p.t) + CONF.fiesta.inspiraS; p.fiestas = (p.fiestas || 0) + 1; subirAnimo(p, CONF.animo.fiesta);
-  return plata;
+  return p.pozo;
 }
 export const tieneDeco = (p, id) => (p.deco || []).includes(id);
 export const pisoAnimo = p => Math.min(1, CONF.deco.reduce((a, d) => a + (tieneDeco(p, d.id) ? d.piso : 0), 0) + (p.gabinetes || 0) * CONF.gabinetes.piso);
 export const animo = p => Math.min(1, Math.max(pisoAnimo(p), p.animo ?? 0));
 export const multAnimo = p => 1 + CONF.animo.efecto * animo(p);
 export function subirAnimo(p, x) { p.animo = Math.min(1, animo(p) + x); return p.animo; }
-export const mult = p => Math.pow(CONF.banana.efecto, p.bananas) * ritmoPerm(p) * frenesi(p) * inspira(p) * multAnimo(p) * kong(p);
+export const mult = p => Math.pow(CONF.banana.efecto, p.bananas) * ritmoPerm(p) * frenesi(p) * inspira(p) * multAnimo(p) * kong(p) * ritmoCarta(p);
 export const paginasAlbum = p => Math.floor((p.albumN || 0) / CONF.album.pagina);
-export const multPlata = p => edMult(p, 'plata') * Math.pow(CONF.imprenta.efecto, p.imprenta) * Math.pow(CONF.logro, Object.keys(p.logros || {}).length) *
+export const multPlata = p => porCarta(p, 'plata') * edMult(p, 'plata') * Math.pow(CONF.imprenta.efecto, p.imprenta) * Math.pow(CONF.logro, Object.keys(p.logros || {}).length) *
   Math.pow(CONF.album.efecto, paginasAlbum(p)) * (p.logros?.platino ? CONF.platino : 1) * (tieneFamoso(p, 'fundador') ? CONF.famosos.fundador.plata : 1);
 // (2026-12-16) Mojo Jojo: el plan malvado baja los sueldos
-export const multSueldo = p => (tieneFamoso(p, 'mojo') ? CONF.famosos.mojo.sueldo : 1);
+export const multSueldo = p => (tieneFamoso(p, 'mojo') ? CONF.famosos.mojo.sueldo : 1) * porCarta(p, 'sueldo');
 // Devuelve true si la palabra es nueva para el álbum (y la anota). p.album: { palabra: segundo de juego }.
 export function anotarAlbum(p, w) { p.album ||= {}; if (p.album[w]) return false; p.album[w] = Math.round(p.t) || 1; p.albumN = (p.albumN || 0) + 1; return true; }
 // Hitos: umbral i (desde 0) = 10, 25, 50, 100, 250, 500, 1000, … (la serie 1 · 2,5 · 5 por diez).
@@ -210,12 +276,12 @@ export const umbralHito = i => [1, 2.5, 5][i % 3] * Math.pow(10, 1 + Math.floor(
 export const cuantosEsp = (p, t) => Object.values(p.sec).reduce((a, s) => a + (s.monos[t] || 0), 0);
 export function hitosDe(p, t) { if (!CONF.hitos.especies.includes(t)) return 0; const n = cuantosEsp(p, t); let i = 0; while (n >= umbralHito(i)) i++; return i; }
 export const multHito = (p, t) => Math.pow(efectoHito(p), hitosDe(p, t));
+// Todo lo que multiplica a una sola especie: sus hitos y la carta del borrador (la sala usa lo mismo).
+export const multEsp = (p, t) => multHito(p, t) * ritmoCartaEsp(p, t);
 export const hojas = p => Object.values(p.sec).map(s => {
   const h = M.hoja(s, { bananas: mult(p) }), c = s.monos;
-  if (CONF.hitos.efecto !== 1) {
-    for (const m of h.letras) m.r *= multHito(p, m.t);
-    h.R = h.letras.reduce((a, m) => a + m.r, 0); h.Rw *= multHito(p, 'aullador');
-  }
+  for (const m of h.letras) m.r *= multEsp(p, m.t);
+  h.R = h.letras.reduce((a, m) => a + m.r, 0); h.Rw *= multEsp(p, 'aullador');
   if (CONF.jefeFila && c.mandril) {
     const f = Math.pow(1 + c.mandril, CONF.jefeFila);
     h.R *= f; h.Rw *= f; for (const m of h.letras) m.r *= f;
@@ -301,17 +367,28 @@ export function publicar(p, cual) {
   if (!puedePublicar(p)) return false;
   const libres = maravillasLibres(p), fin = ultimaEdicion(p);
   if (!fin && libres.length && !libres.includes(cual)) return false;
-  p.ediciones.push({ n: p.edicion, t: p.t, durac: p.t - (p.tEd || 0), borradores: p.borradores.length, renglones: p.renglon - desdeDe(p.edicion) });
+  p.ediciones.push({ n: p.edicion, t: p.t, durac: p.t - (p.tEd || 0), borradores: p.borradores.length, renglones: p.renglon - desdeDe(p.edicion),
+    marcas: p.borradores.map(b => Math.round((b.t || 0) - (p.tEd || 0))) });
   if (fin) { p.completo = Math.round(p.t) || 1; return true; }
   if (libres.length) p.maravillas[cual] = Math.round(p.t) || 1;
   Object.assign(p, { edicion: p.edicion + 1, lista: false, mejor: 0, hitos: [], tinta: 0, pluma: 0, imprenta: 0, silbato: 0, borradores: [], releidas: L,
-    tEd: p.t, frenesiHasta: 0, inspiraHasta: 0, kongHasta: 0, casi: null, monoRacha: 0, fiesta: 0, base: { doradas: p.doradas || 0, huelgas: p.huelgas || 0 } });
+    tEd: p.t, frenesiHasta: 0, inspiraHasta: 0, kongHasta: 0, casi: null, monoRacha: 0, fiesta: 0, carta: null, cartaAnt: null, oferta: null, base: { doradas: p.doradas || 0, huelgas: p.huelgas || 0 } });
   if (!tieneFamoso(p, 'jorge')) p.curioso = {};
   nuevaGranja(p);
   return true;
 }
 // Lo hecho en esta edición (los famosos que piden cantidades empiezan a contar cuando se publica la anterior).
 export const enEdicion = (p, k) => (p[k] || 0) - (p.base?.[k] || 0);
+// La carrera contra la edición anterior (2026-12-30): se compara a qué hora de cada edición se tiró cada borrador (piden lo
+// mismo en todas: `requisito`) y, al final, cuándo se publicó. dif: segundos de ventaja (negativo: vas atrás; null: todavía
+// no hay con qué comparar). fantasma: cuántos borradores llevaba la otra a esta altura. Las publicadas antes de este cambio
+// no tienen marcas: queda solo lo que tardaron.
+export function carrera(p) {
+  const ant = p.completo ? null : p.ediciones?.[p.ediciones.length - 1]; if (!ant) return null;
+  const T = p.t - (p.tEd || 0), ellos = ant.marcas || [], k = p.borradores.length, n = ellos.length;
+  const dif = T > ant.durac ? ant.durac - T : k < n && T > ellos[k] ? ellos[k] - T : k > 0 && k <= n ? ellos[k - 1] - (p.borradores[k - 1].t - (p.tEd || 0)) : null;
+  return { n: ant.n, k, dif, borradores: n, fantasma: T >= ant.durac ? n + 1 : ellos.filter(t => t <= T).length, falta: ant.durac - T, prox: k < n ? ellos[k] - T : null };
+}
 // Clavileño: adelanta la granja una hora de verdad (los mismos sorteos) y después descansa.
 export const vueloFalta = p => Math.max(0, (p.vueloProx || 0) - p.t);
 export function volar(p, rnd) {
@@ -382,11 +459,13 @@ export function comprar(p, op) {
 // ---------------- Borradores ----------------
 export const requisito = p => CONF.tinta.desde + CONF.tinta.paso * p.borradores.length; // log10 de los maravedís a ganar
 export const puedeTirar = p => p.ganado > 0 && Math.log10(p.ganado) >= requisito(p);
-export function tirarBorrador(p) {
+export function tirarBorrador(p, rnd = Math.random) {
   if (!puedeTirar(p)) return false;
   p.borradores.push({ t: p.t, durac: p.t - p.tBorr, mejor: p.mejor });
   p.tinta += 1; p.releidas = Math.max(p.releidas || 0, Math.min(L, p.mejor));
+  p.cartaAnt = p.carta || null; p.carta = null;
   nuevaGranja(p);
+  repartirCartas(p, rnd);
   return true;
 }
 export const MEJORAS_TINTA = {
@@ -408,7 +487,7 @@ export function avanzar(p, dt, rnd, junto = false) { // junto: ya viene partido 
   // (y con King Kong: su golpe de pecho empieza y termina en el medio de un paso)
   const kp = tieneFamoso(p, 'kong') ? (p.kongProx ??= p.t + CONF.famosos.kong.cadaS) : 0;
   if (kp && kp <= p.t) { p.kongHasta = p.t + CONF.famosos.kong.dura; p.kongProx = p.t + CONF.famosos.kong.cadaS; p.kongN = (p.kongN || 0) + 1; }
-  const t0 = p.t, fh = Math.min(...[p.frenesiHasta || 0, p.inspiraHasta || 0, p.kongHasta || 0, p.kongProx || 0].filter(x => x > t0), Infinity);
+  const t0 = p.t, fh = Math.min(...[p.frenesiHasta || 0, p.inspiraHasta || 0, p.kongHasta || 0, p.kongProx || 0, cambiaCarta(p)].filter(x => x > t0), Infinity);
   if (fh < t0 + dt) { const a = avanzar(p, fh - t0, rnd, junto); p.t = fh; return a + avanzar(p, t0 + dt - fh, rnd, junto); }
   // con el ánimo bajando hacia el piso, de a 30 s, o más si el paso es largo (volver después de días: 2026-12-28) (tau = 900 s: el ritmo cambia de a poco; así la cuenta sigue la curva)
   if (!junto && dt > 30 && p.animo != null && p.animo > pisoAnimo(p) + 1e-9) { const tr = Math.max(30, dt / 4); let a = 0, r = dt; while (r > 1e-6) { const d = Math.min(tr, r); a += avanzar(p, d, rnd, true); r -= d; } return a; }

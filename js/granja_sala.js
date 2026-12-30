@@ -23,6 +23,7 @@ import { botonAyuda } from './incremental/ayudas.js';
 import { LIBRO, renglon } from './incremental/libro.js';
 import { Maravillas } from './maravillas_sala.js';
 import { mostrarCartel } from './incremental/cartel.js';
+import { randFloat } from './rng.js';
 
 const ENTRADA = { x: 320, y: 372 };          // la puerta (la misma de los eventos y del jefe)
 const VEL = 30, ESCALON = 450;               // px/s a escala 1 (el mono nuevo del Quijote va a 28); ms entre uno y otro
@@ -100,6 +101,17 @@ function lienzoPlatillos() {
 // Bola de disco (2026-12-12): pixel art por código, 28×28: esfera de espejitos (meridianos y paralelos) con luz de
 // arriba a la izquierda; fase hace girar los espejitos y algunos se prenden de colores (reflejos de la pista).
 const BOLA_PAL = ['#2a2f3e', '#4a5368', '#6f7b95', '#a2aec6', '#d5deee', '#ffffff'], BOLA_REFLEJO = ['#ff6bd6', '#5fe0ff', '#ffe46a', '#8dff7a'];
+// La moneda de doble o nada: de un lado, la cara de un mono (ganás); del otro, una cáscara de banana (nada). a: el giro.
+const CARA = ['..#######..', '.#ooooooo#.', '#oonnnnnoo#', '#on#nnn#no#', '#on#nnn#no#', '.#nnnnnnn#.', '.#nn###nn#.', '..#nnnnn#..', '...#####...'];
+const CECA = ['.....#.....', '....#y#....', '....#y#....', '...#yyy#...', '..#yYyYy#..', '.#yY#y#Yy#.', '#yY#.#.#Yy#', '#y#.....#y#', '.#.......#.'];
+export function dibujarMoneda(cv, a) {
+  const c = cv.getContext('2d'), f = Math.cos(a), an = Math.max(1, Math.round(Math.abs(f) * 13)), g = document.createElement('canvas'); g.width = g.height = 28; const x = g.getContext('2d');
+  const A = f >= 0 ? ['#ffe88a', '#b8781a', '#fff0a0', '#ffd23a', '#e8b02a'] : ['#c8ccd6', '#5e6478', '#aab0c0', '#8a90a2', '#747a8e'];
+  for (let j = 0; j < 28; j++) for (let i = 0; i < 28; i++) { const r = Math.hypot(i - 13.5, j - 13.5); if (r > 13.6) continue; x.fillStyle = r > 12.4 ? '#2a2433' : r > 10.8 ? (i + j < 27 ? A[0] : A[1]) : i + j < 20 ? A[2] : i + j < 36 ? A[3] : A[4]; x.fillRect(i, j, 1, 1); }
+  const P = { '#': '#2a2433', o: '#8a4a22', n: '#f0b888', y: '#ffe65a', Y: '#d9a21e' };
+  (f >= 0 ? CARA : CECA).forEach((fila, j) => [...fila].forEach((ch, i) => { if (P[ch]) { x.fillStyle = P[ch]; x.fillRect(8 + i, 9 + j, 1, 1); } }));
+  c.imageSmoothingEnabled = false; c.clearRect(0, 0, 28, 28); c.drawImage(g, 0, 0, 28, 28, 14 - an - 1, 0, an * 2 + 2, 28);
+}
 export function dibujarBola(cv, fase) {
   const c = cv.getContext('2d'), N = 28, r = 13, cx = 14, cy = 14; c.clearRect(0, 0, N, N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -502,7 +514,7 @@ export class GranjaSala {
   _frenesi(now = performance.now()) {
     const p = this.p, F = this.fiestaEn, items = [], C = G.CONF;
     if (F) items.push({ k: 'fiesta', html: `<span class="t">¡FIESTA!</span>${botonAyuda('fiesta', 'la fiesta')}`, s: Math.max(0, (F.fin - now) / 1000), tot: C.fiesta.dura });
-    if (p && G.frenesiFalta(p) > 0) items.push({ k: 'frenesi', html: `<span class="t">FRENESÍ</span> <b>×${G.efectoFrenesi(p)}</b>${botonAyuda('frenesi', 'el frenesí')}`, s: G.frenesiFalta(p), tot: C.dorada.dura });
+    if (p && G.frenesiFalta(p) > 0) items.push({ k: 'frenesi', html: `<span class="t">FRENESÍ</span> <b>×${G.efectoFrenesi(p)}</b>${botonAyuda('frenesi', 'el frenesí')}`, s: G.frenesiFalta(p), tot: G.duraFrenesi(p) });
     if (p && G.kongFalta(p) > 0) items.push({ k: 'kong', html: `<span class="t">KING KONG</span> <b>×${C.famosos.kong.efecto}</b>${botonAyuda('famosos', 'los famosos')}`, s: G.kongFalta(p), tot: C.famosos.kong.dura });
     // el mono adivino anota cuándo viene la próxima banana dorada (si no hay una en la sala)
     if (p && G.tieneFamoso(p, 'adivino') && !this.dor && this.proxDor) items.push({ k: 'adivino', html: `<span class="t">DORADA EN</span>${botonAyuda('famosos', 'los famosos')}`, s: Math.max(0, (this.proxDor - now) / 1000), tot: C.dorada.cadaMax });
@@ -675,6 +687,7 @@ export class GranjaSala {
       if (b._l !== lista) { b._l = lista; b.classList.toggle('lista', lista); b.querySelector('.txt').textContent = lista ? '¡FIESTA!' : 'Fiesta'; }
       if (lista && now - (this._tIco || 0) > 120) { this._tIco = now; dibujarBola(this.icoBola, now / 900); }
     }
+    if (p?.pozo && !this.fiestaEn && now - (this._tPozo ??= now) > 60000 && !this.stage.querySelector('.granja-premio')) { const m = G.cobrarPozo(p); this.alFiesta?.(m, 0); } // el cartel no llegó a salir
     const F = this.fiestaEn; if (!F) return;
     if (now - F.tBola > 90) { F.tBola = now; dibujarBola(F.cv, now / 700); }
     if (now >= F.tGlobo) {
@@ -719,28 +732,59 @@ export class GranjaSala {
     for (const id of this.lug.keys()) this.engine.removeModifiers(id, { tag: 'granja:fiesta' });
     F.luces.classList.remove('on'); F.bola.classList.remove('baja'); F.bola.classList.add('sube');
     setTimeout(() => { F.luces.remove(); F.bola.remove(); }, 1600);
-    const plata = G.premioFiesta(p);
-    this._ritmos(p);
-    this._cuandoLibre(() => { this.cue('fiestaPremio', null); this._festejo(14, performance.now()); this._premio(plata); });
-    this.alFiesta?.(plata);
+    const plata = G.armarPozo(p).monto;
+    this._ritmos(p); this._tPozo = now; this.alDorada?.();
+    this._cuandoLibre(() => { if (p.pozo) { this.cue('fiestaPremio', null); this._festejo(14, performance.now()); this._premio(p); } });
     return plata;
   }
-  // El premio: cartel grande con el número que sube y monedas que llueven.
-  _premio(plata) {
-    const d = document.createElement('div'); d.className = 'granja-premio'; d.setAttribute('role', 'status');
-    d.innerHTML = `<div class="t">¡QUÉ FIESTA!</div><div class="n">+0</div><div class="m">maravedís</div>`
-      + `<div class="i">Inspirados: ritmo ×${G.CONF.fiesta.inspira} por ${G.CONF.fiesta.inspiraS} s</div>`;
+  // El premio: cartel grande con el número que sube. (2026-12-30) Te plantás o lo jugás a doble o nada con una moneda justa
+  // (hasta 3 veces). Si no tocás nada en 12 s, se planta solo: el que no está mirando nunca pierde. El resultado se guarda
+  // apenas se tira (recargar la página no lo cambia).
+  _premio(p) {
+    const D = G.CONF.fiesta.doble, d = document.createElement('div'); d.className = 'granja-premio apuesta'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'El premio de la fiesta');
+    d.innerHTML = `<div class="t">¡QUÉ FIESTA!</div><canvas class="moneda" width="28" height="28" hidden></canvas><div class="n">+0</div><div class="m">maravedís</div>`
+      + `<div class="botones"><button type="button" class="planto">Me los llevo</button><button type="button" class="doble">Doble o nada</button></div><div class="cuenta"><i></i></div>`
+      + `<div class="i">Una moneda: la mitad de las veces ganás el doble y la otra mitad, nada.</div>`;
+    for (const ev of ['click', 'pointerdown', 'mousedown', 'touchstart']) d.addEventListener(ev, e => e.stopPropagation());
     this.stage.append(d);
-    const n = d.querySelector('.n'), t0 = performance.now(), dur = 1400;
-    const paso = () => { const u = Math.min(1, (performance.now() - t0) / dur), e = 1 - (1 - u) ** 3; n.textContent = '+' + fmtNum(plata * e); if (u < 1 && d.isConnected) requestAnimationFrame(paso); };
-    requestAnimationFrame(paso);
-    for (let i = 0; i < 28; i++) {
+    const de = s => d.querySelector(s), n = de('.n'), bs = [de('.planto'), de('.doble')], moneda = de('.moneda'); let visto = 0, vence = null;
+    const sube = (hasta, dur = 1200) => { const a = visto, t0 = performance.now(); visto = hasta;
+      const paso = () => { const u = Math.min(1, (performance.now() - t0) / dur), e = 1 - (1 - u) ** 3; n.textContent = '+' + (hasta < 1e6 ? fmtNum : fmtCorto)(a + (hasta - a) * e); if (u < 1 && d.isConnected && visto === hasta) requestAnimationFrame(paso); }; paso(); };
+    const cerrar = ms => { clearTimeout(vence); d.classList.add('cerrando'); setTimeout(() => d.classList.add('sale'), ms); setTimeout(() => d.remove(), ms + 500); };
+    const espera = () => { for (const b of bs) b.disabled = false; const c = de('.cuenta i'); c.style.animation = 'none'; void c.offsetWidth; c.style.animation = `cuentaBaja ${D.espera}s linear forwards`; clearTimeout(vence); vence = setTimeout(planto, D.espera * 1000); };
+    const planto = () => {
+      if (d.classList.contains('cerrando')) return; if (this.p !== p || !p.pozo) { cerrar(0); return; }
+      const veces = p.pozo.n, plata = G.cobrarPozo(p); d.classList.add('cobrado'); de('.t').textContent = '¡COBRADO!'; de('.i').textContent = `Inspirados: teclean ×${G.CONF.fiesta.inspira} un rato`;
+      this.cue(veces ? 'fiestaPremio' : 'compraGrande', null); this._monedas(28 + veces * 12); this.alFiesta?.(plata, veces); cerrar(1900);
+    };
+    const doblo = () => {
+      if (d.classList.contains('cerrando') || bs[1].disabled) return; if (this.p !== p || !p.pozo) { cerrar(0); return; }
+      clearTimeout(vence); for (const b of bs) b.disabled = true; de('.cuenta i').style.animation = 'none';
+      const antes = p.pozo.monto, gana = G.doblarPozo(p, randFloat); this.alDorada?.();
+      moneda.hidden = false; d.classList.add('tira'); de('.t').textContent = 'CARA O CECA…'; this.cue('moneda', null);
+      const t0 = performance.now(), giro = () => { const t = performance.now() - t0, u = Math.min(1, t / 1500), a = (1 - (1 - u) ** 2) * Math.PI * (gana ? 10 : 11); dibujarMoneda(moneda, a); moneda.style.transform = `translateY(${(-Math.sin(u * Math.PI) * 28).toFixed(0)}%)`; if (u < 1 && d.isConnected) requestAnimationFrame(giro); }; giro();
+      setTimeout(() => {
+        d.classList.remove('tira'); if (this.p !== p) { cerrar(0); return; }
+        if (!gana) { visto = 0; n.textContent = '0'; d.classList.add('perdio'); de('.t').textContent = '¡NADA!'; de('.i').textContent = 'Los monos siguen inspirados un rato igual.'; this.cue('casi', null); this._quejas(8); this.alFiesta?.(0, 1, antes); cerrar(2400); return; }
+        d.classList.remove('gano'); void d.offsetWidth; d.classList.add('gano'); de('.t').textContent = ['¡EL DOBLE!', '¡CUATRO VECES!', '¡OCHO VECES!'][p.pozo.n - 1] ?? '¡EL DOBLE!'; sube(p.pozo.monto, 900); this.cue('hito', null); this._festejo(8 + p.pozo.n * 5); this._monedas(10);
+        if (G.puedeDoblar(p)) espera(); else setTimeout(planto, 1300);
+      }, 1550);
+    };
+    bs[0].addEventListener('click', planto); bs[1].addEventListener('click', doblo);
+    sube(p.pozo.monto, 1400); this._monedas(28); espera();
+  }
+  _monedas(cuantas) {
+    for (let i = 0; i < cuantas; i++) {
       const m = document.createElement('div'); m.className = 'moneda-cae';
       m.style.animationDelay = (0.15 + Math.random() * 0.7).toFixed(2) + 's';
       m.style.setProperty('--x', ((Math.random() - 0.5) * 320).toFixed(0)); m.style.setProperty('--y', (40 + Math.random() * 60).toFixed(0));
       this.stage.append(m); setTimeout(() => m.remove(), 3200);
     }
-    setTimeout(() => d.remove(), 4800);
+  }
+  // Unos cuantos monos protestan (solo sonidos de mono).
+  _quejas(cuantas, now = performance.now()) {
+    const ids = this.lug.map((L, id) => (L.estado === 'sentado' ? id : -1)).filter(id => id >= 0 && !this.eventos.ocupado(id, now));
+    for (let i = 0; i < cuantas && ids.length; i++) { const [id] = ids.splice(Math.floor(Math.random() * ids.length), 1), t = now + i * 130; this.eventos._bubble(null, id, ['¡IIIH!', '¡UUUH!', '¡AU AU!'][i % 3], t, t + 1300, 'normal', true); }
   }
   // Hace pasar ya al reclutador de ese rango (si no hay uno paseando); el próximo paseo se cuenta desde este.
   paseo(rango, now = performance.now()) {
@@ -850,7 +894,7 @@ export class GranjaSala {
     const pal = p.sec.palabras?.monos || {}, nA = pal.aullador || 0;
     if (nA >= 1) { const h = G.hojas({ ...p, sec: { palabras: p.sec.palabras } })[0]; this.rAull = h.Rw / nA; this.qAull = h.q; } else this.rAull = 0;
     const c = p.sec.plata.monos, f = G.CONF.jefeFila && c.mandril ? Math.pow(1 + c.mandril, G.CONF.jefeFila) : 1;
-    this.mh = Object.fromEntries([...TECLEAN].map(t => [t, G.multHito(p, t)]));
+    this.mh = Object.fromEntries([...TECLEAN].map(t => [t, G.multEsp(p, t)]));
     const m = G.mult(p) * f, q = M.qMacacos(c.macaco || 0), clave = m + ':' + q + ':' + Object.values(this.mh).join(',');
     if (clave === this.clave) return;
     this.clave = clave; this.m = m; this.w = KEYS.map(ch => M.pTecla(ch, q, null)); this.ppl = M.plataPorLetra(q, null); this.escala = M.escalaPago(q, null);

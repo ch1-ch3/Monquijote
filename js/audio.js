@@ -284,6 +284,7 @@ export class Audio {
         this._tono({ x: W / 2, tipo: 'sawtooth', f: [180, 620, 160], dur: 1.7, cuando: 0.8, gain: 0.03, filtro: 700, trino: 5 }); break;
       case 'molino': this._tono({ x: 90, tipo: 'sawtooth', f: [120, 340, 180], dur: 0.6, gain: 0.03, filtro: 600, trino: 9 }); this._cue('frenesi', null); break;
       case 'cabeza': this._tono({ x: 190, tipo: 'sine', f: [196, 247], dur: 0.16, gain: 0.02, trino: 14 }); this._tono({ x: 190, tipo: 'square', f: [1319, 1319], dur: 0.05, cuando: 0.14, gain: 0.012, filtro: 3000 }); break;
+      case 'moneda': this._tono({ x: W / 2, tipo: 'triangle', f: [2200, 3100], dur: 0.12, gain: 0.04, filtro: 7000 }); for (let i = 0; i < 11; i++) this._tono({ x: W / 2, tipo: 'square', f: [i % 2 ? 2500 : 2900, i % 2 ? 2500 : 2900], dur: 0.03, cuando: 0.12 + i * 0.1 + i * i * 0.003, gain: 0.012, filtro: 6000 }); this._tono({ x: W / 2, tipo: 'sine', f: [300, 120], dur: 0.09, cuando: 1.5, gain: 0.08 }); break;
       case 'fiestaLista': for (const [i, n] of [1319, 1760, 2637].entries()) this._tono({ x: 60, tipo: 'triangle', f: [n, n], dur: i === 2 ? 0.3 : 0.09, cuando: i * 0.09, gain: 0.03, filtro: 6000 }); break;
       case 'fiestaMusica': {
         const beat = 0.5, n = Math.round((id || 20) / beat), BAJO = [110, 110, 131, 147, 98, 98, 123, 147], ACORDE = [[440, 523, 659], [392, 494, 587], [349, 440, 523], [392, 494, 587]];

@@ -573,3 +573,29 @@ En el código se llaman «maravillas» (`js/incremental/maravillas.js`, `js/mara
 - **Estante de libros**: un mueble bajo en el piso libre de la izquierda, a la vista con el panel Granja abierto. Seis lugares, uno por edición; sale de `p.ediciones`, así que una partida guardada ya muestra los suyos. Aparece con el primer libro. Al cerrar la ceremonia el libro vuela del medio de la pantalla a su lugar, con golpe y campanitas. Si lo tocás, un pergamino muestra la colección: qué edición es, cuántos renglones tiene y cuánto tardaron.
 - **El final**: guardado el sexto libro, entra el jefe (cuando está libre y no hay otra cosa grande en la sala), lo hojea, asiente, lo guarda y saca del maletín una pila de hojas en blanco más alta que él. Los monos protestan. Solo gestos y sonidos. La pila queda al lado del estante para siempre.
 - Código: `js/maravillas_sala.js` (`_estante`, `_guardarLibro`, `verLibros`, `_final`), `js/herramientas.js` (`Jefe.hojear`), poses `jhojea`, `jsaca` y `jpila` en `js/titere3d.js`. Capturas: `node tools/captura_ediciones.mjs estante|final <carpeta>`.
+
+## Cartas, doble o nada y la carrera (2026-12-30, pedido del usuario)
+Salen de repasar 20 mecánicas de juegos. Ninguna toca la probabilidad de una letra: solo ritmo, maravedís y contratos (regla 1).
+
+**Cartas del borrador.** Al tirar el borrador salen tres de diez (nunca la que se acaba de usar) y se elige una, que dura hasta el próximo. Todas dan algo y piden algo. La oferta y la elección se guardan: recargar no las cambia. Números en `G.CONF.cartas`, textos en `js/incremental/cartas.js`.
+
+| Carta | Da | Pide | Rinde |
+|---|---|---|---|
+| Coro de aulladores | aulladores ×2 | chimpancés y mandriles ×0,7 | para cerrar la edición |
+| Capuchino usurero | palabras ×2 | ritmo ×0,75 | para llegar antes al próximo borrador |
+| Café doble | ritmo ×1,35 | reclutadores ×0,92 | borradores cortos |
+| Monos por docena | reclutadores ×1,15 | palabras ×0,75 | borradores largos |
+| Pique corto | ritmo ×2 por 4 h | después, ×0,85 | los primeros borradores |
+| Monos aprendices | +0,05 por hora, hasta ×1,8 | arranca en ×0,8 | borradores largos |
+| Equipo completo | ×1,35 con 50 de cada una de cinco especies | ×0,85 mientras tanto | al final |
+| Chimpancés primero | chimpancés ×1,8 | aulladores ×0,75 | para llegar antes al próximo borrador |
+| Banana madura | frenesí ×2 de largo | palabras ×0,9 | si estás mirando |
+| Noche de parranda | premio de la fiesta ×2 | ritmo ×0,9 | si estás mirando |
+
+**Medido** (`tools/simular_vueltas.mjs`, 3 semillas, libro entero): sin cartas, 41,6 días; eligiendo al azar (`CARTA=azar`), 40,1; eligiendo con criterio (`CARTA=astuto`), 38,6. La mejor carta cambia según la edición y el borrador (`tools/medir_cartas.mjs`). El simulador no cuenta bananas doradas ni fiestas: «Banana madura» y «Noche de parranda» no están medidas con alguien jugando.
+
+**Doble o nada.** El premio de la fiesta queda en `p.pozo`: te plantás o lo jugás con una moneda justa, hasta 3 veces. En promedio da lo mismo, así que la economía no cambia. Sin tocar nada se cobra solo a los 12 s, y también si se cierra el juego. Nunca se arriesgan los ahorros. El resultado se guarda al tirar.
+
+**La carrera.** En la pestaña «Borrador»: a qué hora de la edición tiraste cada borrador contra la edición anterior (`G.carrera`; las marcas se guardan al publicar, en `p.ediciones[].marcas`). Las ediciones publicadas antes de este cambio solo comparan cuánto tardaron.
+
+Pruebas: `tests/ediciones.mjs` (10 a 12). Capturas: `node tools/captura_cartas.mjs cartas|apuesta <carpeta>`.

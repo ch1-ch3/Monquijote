@@ -1,5 +1,5 @@
 import { Engine, KEYS } from './engine.js';
-import { fmtNum as fmtNumFiesta } from './incremental/formato.js';
+import { fmtCorto, fmtNum as fmtNumFiesta } from './incremental/formato.js';
 import { Screen, Hallazgos } from './screen.js';
 import { Scene, W, H, escalaTexto } from './scene.js';
 import { LawPanel, TARGET, velTxt } from './law.js';
@@ -187,6 +187,7 @@ function abrirGranja(animar) {
     },
     alTinta: (k, efecto) => { eventos.cue('compraGrande', null); granja.respuesta({ nombre: { pluma: 'Pluma', imprenta: 'Imprenta', silbato: 'Silbato' }[k] }, efecto); },
     alTirar: () => granja.sincronizar(tienda.p),
+    alCarta: () => { eventos.cue('compraGrande', null); granja.sincronizar(tienda.p); },
     alBorrar: () => { screen.reiniciar(performance.now()); setTimeout(() => { hallazgos.items.length = 0; hallazgos.ver++; }, 480); granja.sincronizar(tienda.p, performance.now(), true, { todos: true }); }, // empezar de cero: la tele se apaga y se prende vacía; los monos se van
     alTic: () => granja.sincronizar(tienda.p),
     // Las ediciones (2026-12-28): la prensa, los capítulos, el vuelo y la ceremonia de publicar (js/maravillas_sala.js)
@@ -208,13 +209,13 @@ function abrirGranja(animar) {
     cobroSala: () => granja.cobro(),
   });
   granja.alDorada = () => { tienda.guardar(); tienda.dibujar(); };
-  granja.alTomarDorada = () => tienda.anotar?.(`Agarraste una banana dorada. Todos teclean ×${tienda.G.efectoFrenesi(tienda.p ?? {})} por ${tienda.G.CONF.dorada.dura} segundos.`);
+  granja.alTomarDorada = () => tienda.anotar?.(`Agarraste una banana dorada. Todos teclean ×${tienda.G.efectoFrenesi(tienda.p ?? {})} por ${tienda.G.duraFrenesi(tienda.p ?? {})} segundos.`);
   granja.alAtajar = () => tienda.anotar?.('Se te pasó una banana dorada, pero la agarró el molino.');
   granja.maravillas.alLeer = () => tienda.leer(); granja.maravillas.alVolar = () => tienda.volar();
-  granja.alFiesta = plata => { tienda.guardar(); tienda.dibujar(); tienda.anotar?.(`¡Fiesta! Premio: ${fmtNumFiesta(plata)} maravedís y ritmo ×${tienda.G.CONF.fiesta.inspira} por ${tienda.G.CONF.fiesta.inspiraS} s.`); };
+  granja.alFiesta = (plata, veces, perdido) => { tienda.guardar(); tienda.dibujar(); tienda.anotar?.(perdido ? `Jugaste el premio de la fiesta a doble o nada y salió nada. Eran ${fmtCorto(perdido)} maravedís.` : `¡Fiesta! Premio: ${fmtCorto(plata)} maravedís${veces ? `, doblado ${veces === 1 ? 'una vez' : `${veces} veces`}` : ''}. Todos teclean ×${tienda.G.CONF.fiesta.inspira} por ${tienda.G.CONF.fiesta.inspiraS} segundos.`, perdido ? 'gag' : ''); };
   granja.alAlbum = pag => tienda.anotar?.(`Álbum: página ${pag} completa. Maravedís ×${String(tienda.G.CONF.album.efecto).replace('.', ',')} más.`, 'gag');
   granja.jefe = tools.jefe;
-  logrosEsperan(() => !!eventos.activo('famoso') || granja.maravillas.enFinal());
+  logrosEsperan(() => !!eventos.activo('famoso') || granja.maravillas.enFinal() || !!stage.querySelector('.granja-premio'));
   // Los famosos (2026-12-16): el aviso de arriba (como un logro, con su poder), el diario y la galería
   granja.alFamoso = f => { avisoLogro(stage, { id: f.id, nombre: f.nombre, desc: f.poder(), famoso: true }); tienda.anotar?.(`¡Llegó ${f.nombre}! ${f.poder()}`); if (f.gag) tienda.anotar?.(f.gag, 'gag'); tienda.guardar(); tienda.dibujar(); };
   granja.alHito = (t, n) => { tienda.anotar?.(`¡Hito! ${fmtNumFiesta(n)} ${{ chimpance: 'chimpancés', mandril: 'mandriles', aullador: 'aulladores', orangutan: 'orangutanes' }[t]}: teclean ×${String(tienda.G.efectoHito(tienda.p ?? {})).replace('.', ',')}.`); tienda.dibujar(); };

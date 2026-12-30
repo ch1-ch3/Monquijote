@@ -16,6 +16,7 @@ import { medir } from '../medir.js';
 import { LIBRO, cargarLibro, renglon, capitulo } from './libro.js';
 import { elegir } from './cabeza.js';
 import { MARAVILLA } from './maravillas.js';
+import { CARTA, estadoCarta } from './cartas.js';
 import { dibujar as dibujarMaravilla } from '../maravillas_arte.js';
 
 export const CLAVE = CLAVE_BASE;
@@ -48,6 +49,7 @@ export const HTML = `
   <section id="tienda" aria-label="Comprar" data-pestana="comprar">
     <h2>Comprar</h2>
     <div id="cabezaCaja" hidden><label><input type="checkbox" id="cabezaSi"> Que la cabeza encantada compre sola</label> <span id="cabezaUlt" class="tenue"></span></div>
+    <div id="cartaCaja" hidden></div>
     <div id="compras"></div>
     <section id="reparto" aria-label="Reparto" hidden>
       <h2>Reparto <button type="button" class="ayuda" data-ayuda="reparto" aria-label="Qué es el Reparto">?</button></h2>
@@ -59,6 +61,7 @@ export const HTML = `
     <section id="ley" aria-label="La ley" data-pestana="borrador"><h2>Cuánto falta</h2><div id="leyTexto"></div></section>
     <section id="borrador" aria-label="Borrador" data-pestana="borrador">
       <h2>Borrador <button type="button" class="ayuda" data-ayuda="borrador" aria-label="Qué es el borrador">?</button></h2>
+      <div id="carrera" hidden></div>
       <div id="borrTexto"></div>
       <div class="barra"><div id="borrBarra"></div></div>
       <button id="tirar" type="button">Tirar el borrador</button>
@@ -281,6 +284,7 @@ export function montarTienda(root, ganchos = {}) {
     anotar(final ? `¡Terminaron el Quijote! Son ${fmtNum(p.renglon)} renglones y tardaron ${fmtDur(p.t)}. La última palabra del libro es «Vale».`
       : `Publicaste la ${G.ORDINAL[n - 1]} edición en ${fmtDur(x.durac)}. Te llevaste: ${MARAVILLA[id].nombre}.`, 'gag');
     if (!final) anotar(MARAVILLA[id].gag, 'gag');
+    { const ant = p.ediciones[p.ediciones.length - 2], d = ant && ant.durac - x.durac; if (d && Math.abs(d) >= 60) anotar(`Tardaste ${fmtDur(Math.abs(d))} ${d > 0 ? 'menos' : 'más'} que en la ${G.ORDINAL[ant.n - 1]}.`, d > 0 ? 'bien' : ''); }
     pestana(final ? 'diario' : 'comprar'); dibujarMaravillas(); dibujar(); guardar();
     ganchos.alPublicar?.({ n, id, final, frase: txt, renglones: final ? p.renglon : x.renglones, durac: x.durac, total: p.t, borradores: final ? p.ediciones.reduce((a, e) => a + e.borradores, 0) : x.borradores, nuevos });
   }
@@ -505,6 +509,54 @@ export function montarTienda(root, ganchos = {}) {
   }
 
   // ---------------- Borrador ----------------
+  // Las cartas (2026-12-30): al tirar el borrador salen tres; la elegida dura hasta el próximo. Arriba de Comprar se ve cuál
+  // está en juego o, si todavía no elegiste, el botón para elegir.
+  function dibujarCarta() {
+    const caja = $('cartaCaja'), c = CARTA[p.carta], e = c && estadoCarta(p);
+    const h = p.oferta ? '<button type="button" class="elegir-carta">Elegí tu carta</button>'
+      : c ? `<div class="fila"><b>${c.nombre}</b><span>${e ? `<span class="tenue">${e}</span> ` : ''}${botonAyuda('carta', 'la carta')}</span></div><div><span class="bien">${c.bien()}</span> <span class="mal">${c.mal()}</span></div>` : '';
+    if (caja._h !== h) { caja._h = h; caja.innerHTML = h; caja.hidden = !h; }
+  }
+  $('cartaCaja').addEventListener('click', e => { if (e.target.closest('.elegir-carta')) abrirCartas(); });
+  function abrirCartas() {
+    if (!p.oferta) return false;
+    let elegida = null; const de = p;
+    const f = abrirPergamino({ titulo: 'Elegí una carta', epoca: 'Dura hasta que tires el próximo borrador.', globo: null, boton: 'Todavía no', clase: 'publicar cartas', demora: 450, mono: { esp: 'chimpance', anim: 'atento', variar: true },
+      html: `<p class="pide">Las otras dos se van.</p><div class="mv-cartas">${p.oferta.map(id => `<button type="button" class="mv-carta" data-m="${id}"><canvas></canvas><span><b>${CARTA[id].nombre}</b><span class="bien">${CARTA[id].bien()}</span><span class="mal">${CARTA[id].mal()}</span></span></button>`).join('')}</div>` });
+    if (!f) return false;
+    const btn = f.querySelector('.entendido'), bs = [...f.querySelectorAll('.mv-carta')];
+    import('./retrato.js').then(r => { for (const b of bs) r.retrato(b.querySelector('canvas'), CARTA[b.dataset.m].mono); }).catch(() => {});
+    f.querySelector('.mv-cartas').addEventListener('click', e => {
+      const b = e.target.closest('.mv-carta'); if (!b) return; elegida = b.dataset.m; ganchos.alElegir?.();
+      for (const x of bs) { x.classList.toggle('elegida', x === b); x.setAttribute('aria-pressed', x === b); }
+      btn.textContent = '¡Esta!'; btn.classList.add('final');
+    });
+    btn.addEventListener('click', () => {
+      if (!elegida || de !== p || !G.elegirCarta(p, elegida)) return;
+      medir('carta_' + elegida); efectoVivo(); anotar(`Elegiste la carta «${CARTA[elegida].nombre}». ${CARTA[elegida].bien()} ${CARTA[elegida].mal()}`, 'bien');
+      pestana('comprar'); dibujar(); guardar(); ganchos.alCarta?.(elegida);
+    });
+    return true;
+  }
+  // Se abre sola después de tirar (cuando los monos ya se están yendo) o al volver al juego con la elección pendiente.
+  function cartasLuego(ms) {
+    const de = p; setTimeout(() => {
+      if (de !== p || !p.oferta) return;
+      if (document.visibilityState !== 'visible' || document.querySelector('.cartel-fondo, .ceremonia, .vuelo, .granja-premio') || !abrirCartas()) cartasLuego(1500);
+    }, ms);
+  }
+  // La carrera contra la edición anterior: dos monos en una pista con una marca por borrador; el de atrás del tiempo, transparente.
+  function dibujarCarrera() {
+    const caja = $('carrera'), c = G.carrera(p); let h = '';
+    if (c) {
+      const quien = `tu ${G.ORDINAL[c.n - 1]} edición`, tot = Math.max(c.borradores, c.k) + 1, x = i => (100 * Math.min(i, tot) / tot).toFixed(1), min = Math.abs(c.dif ?? 0) >= 60;
+      const txt = c.dif == null ? '' : !min ? `Vas igual que ${quien}.` : c.dif > 0 ? `<b class="bien">Vas ${fmtDur(c.dif)} adelante</b> de ${quien}.` : `<b class="mal">Vas ${fmtDur(-c.dif)} atrás</b> de ${quien}.`;
+      const el = c.borradores ? 'El mono transparente es esa edición' : 'Esa edición';
+      const sig = c.falta <= 0 ? 'A esta altura, esa edición ya estaba publicada.' : c.prox > 0 ? `${el}: tira su borrador ${c.k + 1} dentro de ${fmtDur(c.prox)}.` : `${el}: se publica dentro de ${fmtDur(c.falta)}.`;
+      h = `<div>${txt || `Corrés contra ${quien}.`} <span class="tenue">${sig}</span></div>` + (c.borradores ? `<div class="pista">${Array.from({ length: tot + 1 }, (_, i) => `<i style="left:${x(i)}%"></i>`).join('')}<img class="fantasma" alt="" src="${iconoGrupo('mono')}" style="left:${x(c.fantasma)}%"><img alt="" src="${iconoGrupo('mono')}" style="left:${x(c.k)}%"></div>` : '');
+    }
+    if (caja._h !== h) { caja._h = h; caja.innerHTML = h; caja.hidden = !h; }
+  }
   function dibujarBorrador() {
     const req = G.requisito(p), lg = p.ganado > 0 ? Math.log10(p.ganado) : 0;
     // (2026-12-25) tres renglones y la barra; el porqué y el cuándo, en su «?».
@@ -512,7 +564,7 @@ export function montarTienda(root, ganchos = {}) {
     const suma = Math.pow(G.releerDe(p), Math.max(0, Math.min(G.L, p.mejor) - (p.releidas || 0)));
     const txt = `<div>Empezás de nuevo, pero más fuerte.</div>` +
       `<div class="borr-r"><span class="mal">Perdés</span><span>la plata, los monos y las bananas</span></div>` +
-      `<div class="borr-r"><span class="bien">Ganás</span><span><b>1 de tinta</b>${suma > 1.001 ? ` y los monos teclean <b>×${coma(suma.toFixed(2))}</b>` : ''}</span></div>` +
+      `<div class="borr-r"><span class="bien">Ganás</span><span><b>1 de tinta</b>, <b>una carta</b>${suma > 1.001 ? ` y los monos teclean <b>×${coma(suma.toFixed(2))}</b>` : ''}</span></div>` +
       `<div class="fila"><span>Ganado</span><b>${fmtCorto(p.ganado)} de ${fmtCorto(Math.pow(10, req))}</b></div>`;
     if ($('borrTexto').dataset.html !== txt) { $('borrTexto').innerHTML = txt; $('borrTexto').dataset.html = txt; }
     $('borrBarra').style.width = `${Math.min(100, 100 * Math.pow(10, lg - req))}%`;
@@ -535,13 +587,14 @@ export function montarTienda(root, ganchos = {}) {
   });
   $('tirar').addEventListener('click', () => {
     if (!G.puedeTirar(p)) return;
-    if (!gags.tiroAntes && !confirm('Tirar el borrador: perdés la plata, los monos, las bananas y los capataces. Te quedan lo que ya escribieron y 1 de tinta. ¿Seguro?')) return;
+    if (!gags.tiroAntes && !confirm('Tirar el borrador: perdés la plata, los monos, las bananas y los capataces. Te quedan lo que ya escribieron, 1 de tinta y una carta a elección. ¿Seguro?')) return;
     gags.tiroAntes = true;
-    G.tirarBorrador(p); ganchos.cobroSala?.(); medir('borrador_tirado_' + p.borradores.length);
+    G.tirarBorrador(p, randFloat); ganchos.cobroSala?.(); medir('borrador_tirado_' + p.borradores.length);
     anotar(`Borrador tirado (van ${p.borradores.length}). Una gota de tinta para la próxima versión.`, 'bien');
     if (p.borradores.length === 1) anotar('Cervantes también tachaba. Y escribía con la derecha: la izquierda le quedó inútil en Lepanto.', 'gag');
+    { const c = G.carrera(p); if (c?.dif != null && Math.abs(c.dif) >= 60 && c.k <= c.borradores) anotar(`Borrador ${c.k}: vas ${fmtDur(Math.abs(c.dif))} ${c.dif > 0 ? 'adelante' : 'atrás'} de tu ${G.ORDINAL[c.n - 1]} edición.`, c.dif > 0 ? 'bien' : ''); }
     dibujar(); guardar();
-    ganchos.alTirar?.();
+    ganchos.alTirar?.(); cartasLuego(1800);
   });
   $('mejorasTinta').addEventListener('click', e => {
     const b = e.target.closest('[data-mejora]'); if (!b) return;
@@ -592,7 +645,7 @@ export function montarTienda(root, ganchos = {}) {
       const txt = `Cada ${G.CONF.jornal / 60} minutos: ` + G.sueldosDetalle(p).map(x => `${fmtCorto(Math.floor(x.n))} ${nombreDe(x.quien, x.n)} ${fmtCorto(x.jornal)}`).join(' · ');
       if ($('sueldos').textContent !== txt) $('sueldos').textContent = txt;
     }
-    dibujarComienzo(); dibujarLibro(); dibujarTienda(); dibujarReparto(); dibujarLey(); dibujarBorrador();
+    dibujarComienzo(); dibujarLibro(); dibujarTienda(); dibujarCarta(); dibujarReparto(); dibujarLey(); dibujarCarrera(); dibujarBorrador();
   }
 
   // ---------------- Arranque ----------------
@@ -605,7 +658,7 @@ export function montarTienda(root, ganchos = {}) {
       // pantalla se reinicia y los monos se van: ~1,6 s)
       if (deCero || (!qs.has('nueva') && !yaVisto(globalThis.localStorage, 'bienvenida'))) setTimeout(() => mostrarCartel('bienvenida', { forzar: true }), deCero ? 1600 : 900);
     } else ponerseAlDia(guardado);
-    dibujarDiario(); dibujar();
+    dibujarDiario(); dibujar(); if (p.oferta) cartasLuego(3000);
   }
   arrancar();
   // la edición quedó lista con el juego cerrado (o la partida es vieja y ya tenía la línea): se avisa al entrar
@@ -695,7 +748,7 @@ export function montarTienda(root, ganchos = {}) {
 
   // Para la sala, los tests y la consola. cargarPartida: pone una partida (estado de prueba) y la guarda.
   return {
-    get p() { return p; }, G, guardar, dibujar, anotar, pestana, leer, volar, abrirPublicar,
+    get p() { return p; }, G, guardar, dibujar, anotar, pestana, leer, volar, abrirPublicar, abrirCartas,
     cargarPartida(q) { p = G.prepararPartida(q); capV = LIBRO.listo && p.renglon > 0 ? capitulo(p.renglon - 1).k : null; ultimaNueva = null; dibujarMaravillas(); dibujar(); guardar(); },
   };
 }
@@ -707,6 +760,7 @@ const ICO = {
   letras: ['............', '.##########.', '.#wwwwwwww#.', '.#wwwkkwww#.', '.#wwkwwkww#.', '.#wwkkkkww#.', '.#wwkwwkww#.', '.#wwkwwkww#.', '.#wwwwwwww#.', '.#gggggggg#.', '.##########.', '............'],
   palabras: ['..########..', '.#wwwwwwww#.', '#wwwwwwwwww#', '#wnnnnnnnww#', '#wwwwwwwwww#', '#wnnnnnwwww#', '#wwwwwwwwww#', '.#wwwwwwww#.', '..###ww###..', '....#w#.....', '....##......', '............'],
   granja: ['.....##.....', '....#rr#....', '...#rrrr#...', '..#rrRrrr#..', '.#rrrrrrRr#.', '#rrRrrrrrrr#', '.#rwwwwwwr#.', '.#rwkwwkwr#.', '.#rwwkkwwr#.', '.#rwkwwkwr#.', '.#rwwwwwwr#.', '.##########.'],
+  mono: ['............', '...######...', '..#oooooo#..', '.##occcco##.'.replace(/c/g, 'n'), '#o#n#nn#n#o#', '#o#n#nn#n#o#', '.##nnnnnn##.', '..#n####n#..', '..#nnnnnn#..', '...######...', '............', '............'],
   oficina: ['...vv..vv...', '..vVvv.vVv..', '...vVvvVv...', '....vVVv....', '.vv..vV..vv.', '.vVv.vV.vVv.', '..vvvvVvvv..', '..########..', '...#oooO#...', '...#oooO#...', '....#oO#....', '....####....'],
 };
 const ICOS = {};
